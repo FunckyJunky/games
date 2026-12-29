@@ -1933,3 +1933,13 @@ the Pilot and the harbour, `audio.h` sound, `main.c` the seven nights (`SH[]` is
 host (240×240 SMOOTH/SHARP scaling, buttons, saves in /mnt/FunKey/.fkp8, lid / Instant Play, draw skipping when late,
 fixes for the FunKey's broken libm). See tools/fkp8/README.md. Published here: Pico World Race (PAK-9) and Air Pico
 (Mot), both CC BY-NC-SA 4.0. Only carts whose licence allows sharing go on error.blue.
+
+## Max en DOOS (error.blue/other/max)
+
+Two separate AIs in a drawn attic: Max, a brilliant nihilist game developer, and DOOS, his computer, who is sure that he is alive. Max writes prompts, Claude rewrites DOOS (who he is, his voice, his 3D body), and both know everything that happened before. Hidden, only with the owner's personal link; the key itself is not in this repository.
+
+- Page: `public/other/max/index.html`, built by `tools/max/bouw.mjs` from `tools/max/src` (never edit the built file). Server: `src/max.js`, with the limits for each day.
+- `LEND` in `src/max.js` decides whether the app may use the keys of the family app; otherwise it needs `MAX_ANTHROPIC_KEY` and `MAX_ELEVENLABS_KEY`.
+- What Claude writes for DOOS's body is never run by the browser: `src/bak.js` walks through it with a budget of steps.
+- DOOS learns to walk by trial and error (`src/natuur.js`); `node tools/max/loop.mjs 0` measures it.
+- The trailer hangs on one soundtrack, `tools/max/geluid/mix.sh`; what happens at which second is in `src/trailer.js`.

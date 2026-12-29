@@ -1,0 +1,32 @@
+// DOOS 1.0 (c) 1994. Niet aankomen.
+const beige = "#e8d9b0", donker = "#b79f74";
+const kast = add("box", { x: 0, y: 0.22, z: 0, w: 1.5, h: 0.4, d: 1.1, color: beige });
+add("box", { x: 0.38, y: 0.25, z: 0.56, w: 0.5, h: 0.07, d: 0.04, color: "#4a4038" });
+const lampje = add("ball", { x: -0.6, y: 0.22, z: 0.56, w: 0.08, h: 0.08, d: 0.05, color: "#7dff9a", glow: true });
+add("can", { x: 0, y: 0.48, z: 0, w: 0.6, h: 0.14, d: 0.6, color: donker });
+const kop = add("box", { x: 0, y: 1.12, z: 0, w: 1.4, h: 1.14, d: 0.86, color: beige });
+add("box", { to: kop, x: 0, y: 0, z: -0.52, w: 1.0, h: 0.8, d: 0.4, color: donker });
+add("box", { to: kop, x: 0, y: 0.05, z: 0.43, w: 1.16, h: 0.86, d: 0.06, color: "#5b4f45" });
+screen({ to: kop, x: 0, y: 0.05, z: 0.47, w: 1.04, h: 0.76 });
+const antenne = add("can", { to: kop, x: 0.45, y: 0.75, z: -0.1, w: 0.04, h: 0.45, d: 0.04, rz: -0.25, color: "#8a7a66" });
+add("ball", { to: antenne, x: 0, y: 0.25, z: 0, w: 0.12, h: 0.12, d: 0.12, color: "#ff6b4a", glow: true });
+
+function tick(t, praat) {
+  kop.ry = Math.sin(t * 0.7) * 0.08;
+  kop.rz = Math.sin(t * 9) * 0.03 * praat;
+  kop.y = 1.12 + Math.sin(t * 2) * 0.012;
+  antenne.rz = -0.25 + Math.sin(t * 3) * 0.06;
+  lampje.visible = Math.sin(t * 6) > -0.4;
+}
+
+function gezicht(g, t, praat) {
+  g.fill("#123a35");
+  const knip = Math.sin(t * 1.3) > 0.985 ? 2 : 17;
+  for (const x of [62, 138]) {
+    g.rect(x - 11, 60 - knip, 22, knip * 2, "#9dffce");
+    g.rect(x - 3 + Math.sin(t) * 4, 56, 7, 9, "#123a35");
+  }
+  g.line(48, 34, 78, 40, "#9dffce", 5);
+  g.line(152, 34, 122, 40, "#9dffce", 5);
+  g.rect(70, 104 - praat * 9, 60, 5 + praat * 20, "#9dffce");
+}
