@@ -14,10 +14,11 @@
 //   POST /api/praat/hear           body: a WAV -> {ok, text, lang}: Whisper (stt.js), when the live one is not there. It guesses the language and
 //                                  is often wrong about short sentences, so when it is not sure they are listened to again in each language
 //   POST /api/praat/share {on}     the person's own choice: may family read a short report? Off also deletes it
+//   POST /api/praat/voice {text, lang, before?} -> an MP3: one piece of an answer in a voice of ElevenLabs. Anything else: the phone uses its own
 //   POST /api/praat/prefs {lang, name, size, loud, stay} -> {ok, at}   stay = a phone that is always on: screen stays lit, new messages sound
 // Header X-Praat-Family (the main app):
 //   GET  /api/praat/hoofd          -> everything it shows
-//   POST /api/praat/hoofd {tips?, facts?, auto?, fname?, cap?, prefs?, humor?, talk?}   settings of both apps
+//   POST /api/praat/hoofd {tips?, facts?, auto?, fname?, cap?, prefs?, humor?, talk?, nice?}   settings of both apps
 //   POST /api/praat/eartest {} -> {ok, why?}   does the live speech recognition work?
 //   POST /api/praat/restart {}     the simple app reloads itself within half a minute, as soon as nobody is using it
 //   POST /api/praat/send {text}    a message to the simple app
@@ -128,7 +129,7 @@ let ready = null;
 const tables = (env) => (ready ||= env.DB.batch([
   `praat_link (h TEXT PRIMARY KEY, cap INTEGER NOT NULL, at INTEGER NOT NULL)`,
   `praat_use (month TEXT NOT NULL, h TEXT NOT NULL, micro INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (month, h))`,
-  `praat_family (h TEXT PRIMARY KEY, fam TEXT NOT NULL UNIQUE, share INTEGER, tips TEXT NOT NULL DEFAULT '', facts TEXT NOT NULL DEFAULT '', auto INTEGER NOT NULL DEFAULT 1, fname TEXT NOT NULL DEFAULT '', prefs TEXT NOT NULL DEFAULT '', humor INTEGER NOT NULL DEFAULT 1, talk INTEGER NOT NULL DEFAULT 1, seen INTEGER NOT NULL DEFAULT 0, info TEXT NOT NULL DEFAULT '', restart INTEGER NOT NULL DEFAULT 0)`,
+  `praat_family (h TEXT PRIMARY KEY, fam TEXT NOT NULL UNIQUE, share INTEGER, tips TEXT NOT NULL DEFAULT '', facts TEXT NOT NULL DEFAULT '', auto INTEGER NOT NULL DEFAULT 1, fname TEXT NOT NULL DEFAULT '', prefs TEXT NOT NULL DEFAULT '', humor INTEGER NOT NULL DEFAULT 1, talk INTEGER NOT NULL DEFAULT 1, seen INTEGER NOT NULL DEFAULT 0, info TEXT NOT NULL DEFAULT '', restart INTEGER NOT NULL DEFAULT 0, nice INTEGER NOT NULL DEFAULT 1)`,
   `praat_log (h TEXT NOT NULL, at INTEGER NOT NULL, line TEXT NOT NULL, call INTEGER NOT NULL DEFAULT 0)`,
   `praat_msg (id INTEGER PRIMARY KEY AUTOINCREMENT, h TEXT NOT NULL, up INTEGER NOT NULL, claude INTEGER NOT NULL DEFAULT 0, text TEXT NOT NULL, at INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0)`,
   `praat_bell_her (endpoint TEXT PRIMARY KEY, h TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL)`,
@@ -284,6 +285,21 @@ async function earTest(env) {
     try { ws.close(); } catch (x) {} return ok ? { ok: true, straight } : { ok: false, why: seen.at(-1) || "geen antwoord" };
   } catch (x) { return { ok: false, why: "geen antwoord" }; }
 }
+// one voice per language (ElevenLabs' library), spoken by the first model that takes it. At most VOICE_DAY letters a day for one phone
+const VOICES = { nl: "5sOQIpQbG4XwqbEbuGNB", uk: "JOQst3wrnXwBfeTEW2ts", ru: "9Qg71AxWimygDaO45OQf", en: "EXAVITQu4vr4xnSDxMaL" }, VOICE_DAY = 15000;
+async function voice(env, h, b) {
+  if (!env.PRAAT_ELEVENLABS_KEY) return json({ error: "off", why: "geen sleutel" });
+  if (!Object.hasOwn(VOICES, b.lang) || typeof b.text !== "string" || !b.text.trim() || b.text.length > 1500) return BAD();
+  const n = await env.DB.prepare(`INSERT INTO praat_ears (day, h, n) VALUES (?, ?, ?) ON CONFLICT(day, h) DO UPDATE SET n = n + excluded.n RETURNING n`).bind(new Date().toISOString().slice(0, 10), "voice:" + h, b.text.length).first();
+  if (n.n > VOICE_DAY) return json({ error: "off", why: "genoeg voor vandaag" });
+  const text = b.text.replace(/[\[\]<>*]/g, "").trim(), before = typeof b.before === "string" ? b.before.slice(-200) : ""; let why = "geen antwoord"; const t = Date.now();
+  for (const model_id of ["eleven_v4_turbo", "eleven_flash_v2_5"]) {
+    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICES[b.lang]}/stream?output_format=mp3_44100_64`, { method: "POST", headers: { "xi-api-key": env.PRAAT_ELEVENLABS_KEY, "content-type": "application/json" }, body: JSON.stringify({ text, model_id, language_code: b.lang, ...(before ? { previous_text: before } : {}) }), signal: AbortSignal.timeout(8000) }).catch(() => null);
+    if (r && r.ok) { console.log("praat: voice", model_id, b.lang, Date.now() - t); return new Response(r.body, { headers: { "content-type": "audio/mpeg", "cache-control": "no-store" } }); }
+    why = r ? r.status + " " + (await r.text().catch(() => "")).slice(0, 220) : why; console.log("praat: no voice", model_id, why); if (!r || r.status === 401 || r.status === 429) break;
+  }
+  return json({ error: "off", why: /missing the permission/.test(why) ? "Text to Speech staat uit" : why.slice(0, 40) });
+}
 async function bell(env, h, b, push, table) {
   if (typeof b.endpoint !== "string" || !push.ok(b.endpoint)) return BAD();
   if (b.off) { await env.DB.prepare(`DELETE FROM ${table} WHERE endpoint = ? AND h = ?`).bind(b.endpoint, h).run(); return json({ ok: true }); }
@@ -303,7 +319,7 @@ async function simple(request, env, url, f, what, push, ctx) {
     }
     const after = Math.max(0, Number(url.searchParams.get("after")) || 0);
     const msgs = (await lastMsgs(env, h, 30)).filter((m) => !m.up && m.id > after).slice(-10).map(({ id, claude, text, at }) => ({ id, claude, text, at }));
-    return json({ ok: true, ready: !!env.PRAAT_ANTHROPIC_KEY, share: f.share, prefs: readPrefs(f), fname: f.fname, restart: f.restart, msgs });
+    return json({ ok: true, ready: !!env.PRAAT_ANTHROPIC_KEY, share: f.share, prefs: readPrefs(f), fname: f.fname, restart: f.restart, nice: !!f.nice && !!env.PRAAT_ELEVENLABS_KEY, msgs });
   }
   if (what === "hear" && request.method === "POST") {
     const wav = await request.arrayBuffer(); if (wav.byteLength > 3e6) return json({ error: "big" }, 413);
@@ -328,6 +344,7 @@ async function simple(request, env, url, f, what, push, ctx) {
     if (n.n > EARS_DAY) return json({ error: "off" });
     const e = await ear(env, 900); return json(e.token ? { ok: true, url: earsUrl(e.token, Object.hasOwn(SPEAKS, b.lang) ? b.lang : "nl") } : { error: "off" });
   }
+  if (what === "voice") return f.nice ? voice(env, h, b) : json({ error: "off" });
   if (what === "share") {
     if (typeof b.on !== "boolean") return BAD();
     await env.DB.prepare(`UPDATE praat_family SET share = ? WHERE h = ?`).bind(b.on ? 1 : 0, h).run();
@@ -393,14 +410,14 @@ async function home(request, env, f, what, push) {
   const h = f.h;
   if (what === "hoofd" && request.method === "GET") {
     const u = await env.DB.prepare(`SELECT micro FROM praat_use WHERE month = ? AND h = ?`).bind(month(), h).first();
-    return json({ ok: true, ready: !!env.PRAAT_ANTHROPIC_KEY, share: f.share, used: (u ? u.micro : 0) / 1e6, cap: f.cap / 1e6, tips: f.tips, facts: f.facts, auto: !!f.auto, fname: f.fname, humor: f.humor, talk: f.talk, seen: f.seen, info: f.info ? JSON.parse(f.info) : null, prefs: readPrefs(f), msgs: await lastMsgs(env, h, 200), lines: await reportLines(env, f, 300) });
+    return json({ ok: true, ready: !!env.PRAAT_ANTHROPIC_KEY, share: f.share, used: (u ? u.micro : 0) / 1e6, cap: f.cap / 1e6, tips: f.tips, facts: f.facts, auto: !!f.auto, nice: !!f.nice, fname: f.fname, humor: f.humor, talk: f.talk, seen: f.seen, info: f.info ? JSON.parse(f.info) : null, prefs: readPrefs(f), msgs: await lastMsgs(env, h, 200), lines: await reportLines(env, f, 300) });
   }
   const b = await body(request); if (!b) return BAD();
   if (what === "hoofd") {
     const set = [];
     for (const [k, max] of [["tips", 600], ["facts", 2000], ["fname", 30]]) if (b[k] !== undefined) { if (typeof b[k] !== "string" || b[k].length > max) return BAD(); set.push([k, b[k].trim()]); }
     for (const k of ["humor", "talk"]) if (b[k] !== undefined) { if (![0, 1, 2].includes(b[k])) return BAD(); set.push([k, b[k]]); }
-    if (b.auto !== undefined) { if (typeof b.auto !== "boolean") return BAD(); set.push(["auto", b.auto ? 1 : 0]); }
+    for (const k of ["auto", "nice"]) if (b[k] !== undefined) { if (typeof b[k] !== "boolean") return BAD(); set.push([k, b[k] ? 1 : 0]); }
     if (b.prefs !== undefined) { const p = okPrefs(b.prefs); if (!p) return BAD(); set.push(["prefs", JSON.stringify(p)]); }
     if (b.cap !== undefined && !(Number.isInteger(b.cap) && b.cap >= 1 && b.cap <= 20)) return BAD();
     for (const [k, v] of set) await env.DB.prepare(`UPDATE praat_family SET ${k} = ? WHERE h = ?`).bind(v, h).run();
@@ -414,6 +431,7 @@ async function home(request, env, f, what, push) {
   }
   if (what === "restart") { await env.DB.prepare(`UPDATE praat_family SET restart = ? WHERE h = ?`).bind(Date.now(), h).run(); return json({ ok: true }); }
   if (what === "bell") return bell(env, h, b, push, "praat_bell");
+  if (what === "voicetest") return voice(env, h, { lang: b.lang, text: { nl: "Hallo! Zo klink ik voortaan. Fijn om met je te praten.", uk: "Вітаю! Тепер я звучатиму так. Рада з вами поговорити.", ru: "Здравствуйте! Теперь я буду звучать так. Рада с вами поговорить." }[b.lang] });
   if (what === "eartest") return json({ done: true, ...(await earTest(env)) });
   if (what !== "chat") return json({ error: "bad" }, 404);
   const q = clean(b.messages); if (!q) return BAD();

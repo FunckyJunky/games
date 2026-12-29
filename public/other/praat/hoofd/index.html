@@ -56,6 +56,8 @@ label small{font-weight:400}#set{display:flex;flex-direction:column;gap:16px}#se
   <label>Taal <select id="lang"><option value="nl">Nederlands</option><option value="uk">Oekraïens</option><option value="en">Engels</option></select></label>
   <label>Letters <select id="size"><option value="1">Groot</option><option value="1.2">Groter</option><option value="1.4">Heel groot</option></select></label>
   <label class="t"><input type="checkbox" id="loud"><span>Antwoorden voorlezen</span></label>
+  <label class="t"><input type="checkbox" id="nice"><span>Mooie stem van ElevenLabs <small>Dit kost credits bij ElevenLabs. Uit: de stem van haar telefoon.</small></span></label>
+  <div>Luister naar de stem<br><button class="sec" data-v="uk">Oekraïens</button> <button class="sec" data-v="ru">Russisch</button> <button class="sec" data-v="nl">Nederlands</button> <small id="voiceS"></small></div>
   <label>Humor van Claude <select id="humor"><option value="0">Weinig</option><option value="1">Gewoon</option><option value="2">Veel</option></select></label>
   <label>Hoe Claude praat <select id="talk"><option value="0">Heel kort</option><option value="1">Gewoon</option><option value="2">Gezellig, praat meer</option></select></label>
   <label class="t"><input type="checkbox" id="stay"><span>Vaste telefoon, altijd aan <small>Het scherm blijft aan, zolang de app open staat.</small></span></label>
@@ -132,15 +134,25 @@ function phone() {
 }
 $("again").onclick = async () => { const d = await api("restart", {}); $("againS").textContent = d.ok ? "Gebeurt binnen een halve minuut, als ze niet bezig is." : E.busy; };
 $("ear").onclick = async () => { $("earS").textContent = "Even testen"; const d = await api("eartest", {}); $("earS").textContent = !d.done ? E.busy : d.ok ? "ElevenLabs werkt." : "ElevenLabs werkt nog niet (" + d.why + "). Haar app luistert nu met Whisper."; };
+const player = new Audio();
+for (const b of document.querySelectorAll("[data-v]")) b.onclick = async () => {
+  $("voiceS").textContent = "Even wachten"; player.src = "data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQgAAAAAAAAAAAAAAA=="; player.play().catch(() => {});   // iPhone: sound only after a tap
+  try {
+    const r = await fetch("/api/praat/voicetest", { method: "POST", headers: { "content-type": "application/json", "x-praat-family": S.key }, body: JSON.stringify({ lang: b.dataset.v }) });
+    if (!/audio/.test(r.headers.get("content-type"))) { const d = await r.json(); $("voiceS").textContent = "De stem werkt nog niet" + (d.why ? " (" + d.why + ")." : "."); return; }
+    player.src = URL.createObjectURL(await r.blob()); await player.play(); $("voiceS").textContent = "Zo klinkt het.";
+  } catch (e) { $("voiceS").textContent = E.busy; }
+};
 function fill() {
   if (!D) return; const p = D.prefs || { lang: "nl", name: "", size: "1", loud: true, stay: false };
-  $("fname").value = D.fname; $("facts").value = D.facts; $("auto").checked = D.auto; $("tips").value = D.tips; $("cap").value = D.cap;
+  $("fname").value = D.fname; $("facts").value = D.facts; $("auto").checked = D.auto; $("nice").checked = D.nice; $("tips").value = D.tips; $("cap").value = D.cap;
   $("name").value = p.name; $("lang").value = p.lang; $("size").value = p.size; $("loud").checked = p.loud; $("stay").checked = !!p.stay; $("humor").value = D.humor; $("talk").value = D.talk;
   $("used").textContent = "Deze maand gebruikt: " + D.used.toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " dollar.";
   $("tipS").textContent = (D.share ? "Tips gaan over hoe Claude praat en over handige feiten." : "Tips werken pas als zij meekijken goed vindt.") + " Als ze ernaar vraagt, vertelt Claude welke tips er zijn.";
 }
 async function put(b) { $("st").textContent = "Bewaren"; const d = await api("hoofd", b); if (d.ok) { Object.assign(D, b); $("st").textContent = "Bewaard"; } else $("st").textContent = E[d.error] || E.busy; }
 for (const k of ["fname", "facts", "tips"]) $(k).onchange = () => put({ [k]: $(k).value.trim() });
+$("nice").onchange = () => put({ nice: $("nice").checked });
 $("auto").onchange = () => put({ auto: $("auto").checked }); $("cap").onchange = () => put({ cap: Number($("cap").value) });
 for (const k of ["name", "lang", "size", "loud", "stay"]) $(k).onchange = () => put({ prefs: { name: $("name").value.trim(), lang: $("lang").value, size: $("size").value, loud: $("loud").checked, stay: $("stay").checked } });
 for (const k of ["humor", "talk"]) $(k).onchange = () => put({ [k]: Number($(k).value) });
