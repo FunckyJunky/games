@@ -78,6 +78,7 @@ import { handleFeed } from "./feed.js";
 import { handleMend, mendCron } from "./mend.js";
 import { handleWhoami } from "./whoami.js";
 import { handlePraat } from "./praat.js";
+import { handleMc } from "./mc.js";
 import { handleNova } from "./nova.js";
 import { handleHindenburg } from "./hindenburg.js";
 import { handleEcho } from "./echo.js";
@@ -1204,6 +1205,8 @@ export default {
       if (path.startsWith("/api/mend/")) return await handleMend(request, env, url, fundaPush(env));
       // WHOAMI.EXE (error.blue/other/whoami): cloud copy, the rounds of questions, the eyes and the voice (src/whoami.js)
       if (path === "/api/whoami" || path.startsWith("/api/whoami/")) return await handleWhoami(request, env, url);
+      // MC (error.blue/other/mc): a rapping Claude who runs the band on the FM-1, only with a personal link (src/mc.js)
+      if (path.startsWith("/api/mc/")) return await handleMc(request, env, url);
       // Praat (error.blue/other/praat): a simple Claude for on a phone, only with a personal link (src/praat.js)
       if (path === "/api/praat" || path.startsWith("/api/praat/")) return await handlePraat(request, env, url, fundaPush(env));
       // m.glovia: the same Glovia as three dots, for on the go

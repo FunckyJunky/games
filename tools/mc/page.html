@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><title>FM-1 MC</title>
+<meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'self' wss://api.elevenlabs.io; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FM-1 MC"><meta name="theme-color" content="#f3bd16">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23f3bd16'/%3E%3Ccircle cx='32' cy='32' r='24' fill='%23171410'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%23f3bd16'/%3E%3C/svg%3E">
+<style>
+:root{--geel:#f3bd16;--inkt:#171410;--rood:#c8321c;--dof:#8a6a08}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--geel);color:var(--inkt);font:600 16px/1.35 "Avenir Next","Segoe UI",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#app{height:100dvh;display:grid;grid-template:auto 1fr auto auto/1fr;padding:calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));gap:12px}
+#stand{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid;padding-bottom:9px;min-height:36px}
+#band{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bpm{white-space:nowrap;font-variant-numeric:tabular-nums}
+#regel{align-self:center;min-height:0;min-width:0;font-family:"HelveticaNeue-CondensedBlack","Avenir Next Condensed",Impact,"Arial Narrow",sans-serif;font-weight:900;font-size:60px;line-height:.92;text-transform:uppercase;letter-spacing:-.01em;overflow-wrap:break-word}
+#regel span{color:var(--dof);opacity:.45}#regel span.nu{color:inherit;opacity:1}
+#praat{justify-self:center;width:min(56vw,30dvh,270px);aspect-ratio:1;border:0;border-radius:50%;background:var(--inkt);color:var(--geel);padding:0;position:relative;font:inherit;cursor:pointer;touch-action:manipulation}
+#praat i{position:absolute;border-radius:50%;pointer-events:none}
+#praat .rand{inset:5%;border:2px dashed #5b4d2c}
+#praat .conus{inset:11%;background:radial-gradient(circle,#2b2519 0 34%,#3a3222 35%,#1f1a12 62%,#40372a 63%,#241f16 100%);will-change:transform}
+#praat .dop{inset:35%;background:var(--geel);will-change:transform;transition:background .2s}
+.aan #praat .dop{background:var(--rood)}
+#praat:focus-visible,#tik:focus-visible,.klein:focus-visible{outline:4px solid var(--rood);outline-offset:4px}
+#hint{position:absolute;left:0;right:0;top:100%}
+#onder{display:grid;gap:10px}#wat{text-align:center;min-height:22px}
+#rij{display:flex;gap:10px}
+#tik{flex:1;border:3px solid var(--inkt);background:none;color:inherit;font:inherit;min-height:58px;display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer;touch-action:manipulation}
+#tik b{width:13px;height:13px;border-radius:50%;border:2px solid;flex:none}#tik b.v{background:currentColor}
+#tik.los{background:var(--inkt);color:var(--geel)}
+.klein{border:3px solid var(--inkt);background:none;color:inherit;font:inherit;width:74px;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+@media (orientation:landscape) and (max-height:560px){#app{grid-template:auto 1fr auto/1fr auto;column-gap:26px}#stand{grid-column:1/3}#regel{grid-row:2;grid-column:1}#praat{grid-row:2/4;grid-column:2;align-self:center;width:min(58dvh,34vw)}#onder{grid-row:3;grid-column:1}#wat{text-align:left}}
+@media (prefers-reduced-motion:reduce){#praat i{transform:none!important}}
+</style></head><body>
+<main id="app"><div id="stand"><span id="band">FM-1</span><span id="bpm"></span></div>
+<div id="regel" aria-live="polite"></div>
+<button id="praat" aria-label="Praten aan of uit"><i class="rand"></i><i class="conus"></i><i class="dop"></i></button>
+<div id="onder"><div id="wat"></div><div id="rij"><button class="klein" id="eer" hidden>Eerder</button><button id="tik" aria-label="Tik mee op de beat"><b></b><b></b><b></b><b></b><span id="tikt"></span></button><button class="klein" id="lat" hidden>Later</button></div></div></main>
+<script>
+/*FLOW*/
+const $ = (q) => document.querySelector(q), store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const KEY = location.hash.slice(1).split("&")[0] || store.get("mc_key") || ""; if (KEY) store.set("mc_key", KEY);
+const S = { st: null, bpm: 0, real: 0, one: null, taps: [], kb: 0, sb: 0, nudge: +(store.get("mc_nudge") || 0), ws: null, on: false, turnAt: "", lines: [], busy: 0 };
+const api = async (w, o) => { const r = await fetch("/api/mc/" + w, { ...o, headers: { "x-mc": KEY, ...(o && o.body ? { "content-type": "application/json" } : {}) } }); if (!r.ok) throw new Error(r.status === 404 ? "sleutel" : "weg"); return r.json(); };
+const wat = (t) => { $("#wat").textContent = t; };
+
+// ---- what the synth is doing ----
+const fresh = (s) => s.seen && Date.now() - s.seen < 75000;
+const bandOf = (s) => +(/ (\d+) bpm/.exec(s.band || "") || [])[1] || 0;
+function stand(s) {
+  const y = s.style || {}, t = (s.turns || []).slice(-2).map((x) => x.you).join(" / ");
+  return `Synth ${fresh(s) ? "verbonden" : "NIET verbonden"}. Band ${s.band === "off" ? "uit" : "aan: " + s.band}. Tempo ${Math.round(S.bpm)}. Toonsoort ${s.key}.` +
+    ["prog", "comp", "bassline", "dark", "colour", "busy", "solo", "bars"].filter((k) => y[k] !== undefined).map((k) => ` ${k}=${y[k]}`).join(",") + (t ? ` Laatste noten van hem: ${t}.` : " Hij speelde nog niets.");
+}
+function take(s) {
+  const kb = (s.knobs && s.knobs.bpm) || 0, sb = (s.style && s.style.band && s.style.bpm) || 0, was = S.bpm; let b = S.bpm;
+  if (!S.st) b = sb || kb || bandOf(s); else if (sb && sb !== S.sb) b = sb; else if (kb && kb !== S.kb) b = kb; else if (S.sb && !sb) b = kb || bandOf(s);
+  b = b || bandOf(s) || 90; S.kb = kb; S.sb = sb; S.st = s; S.bpm = b;
+  if (was && Math.abs(was - b) > .5) { S.one = null; S.real = b; } if (!S.real) S.real = b;
+  const m = s.band === "off" ? null : /^(\S+) \d+ bpm: (.*)$/.exec(s.band);
+  $("#band").textContent = !fresh(s) ? "Zet CLAUDE aan op de FM-1" : m ? m[1] + ", " + s.key : "Band uit"; $("#bpm").textContent = Math.round(S.real) + " bpm"; pad();
+}
+let pollT; async function poll() {
+  clearTimeout(pollT); pollT = setTimeout(poll, S.on ? 4000 : 9000); if (document.hidden || !KEY) return;
+  try {
+    const s = await api("kijk"); take(s); const l = (s.turns || []).at(-1), sig = (l ? l.at : "") + s.band + Math.round(S.bpm);
+    if (S.on && sig !== S.turnAt) { S.turnAt = sig; send({ type: "contextual_update", text: "Stand van nu, alleen ter informatie: " + stand(s) }); }
+  } catch (e) { if (e.message === "sleutel") { clearTimeout(pollT); wat("Deze link klopt niet. Vraag Claude om je eigen link."); } else $("#band").textContent = "Geen verbinding"; }
+}
+
+// ---- the beat: he taps along, the first tap is the one ----
+const beat = () => 60 / S.real;
+function pad() {
+  const n = S.taps.length, b = document.querySelectorAll("#tik b"), los = S.one === null;
+  $("#tik").classList.toggle("los", los && S.st && S.st.band !== "off"); $("#eer").hidden = $("#lat").hidden = los;
+  $("#tikt").textContent = n ? "Tik door" : los ? "Tik 4 keer mee, begin op de 1" : "";
+  if (n || los) b.forEach((e, i) => e.classList.toggle("v", i < n));
+}
+let tapT; $("#tik").addEventListener("pointerdown", (e) => {
+  const now = e.timeStamp || performance.now(), t = S.taps; if (t.length && now - t.at(-1) > 2200) t.length = 0;
+  t.push(now); clearTimeout(tapT); tapT = setTimeout(() => { t.length = 0; pad(); }, 2300);
+  if (t.length >= 4) { const r = fromTaps(t.slice(0, 16), [S.bpm, S.kb, bandOf(S.st || {})]); if (r) { S.real = r.bpm; S.one = r.one; $("#bpm").textContent = Math.round(r.bpm) + " bpm"; } }
+  pad(); wake();
+});
+$("#tik").addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); $("#tik").dispatchEvent(new PointerEvent("pointerdown")); } });
+const nudge = (d) => { S.nudge = clamp(S.nudge + d, -400, 400); store.set("mc_nudge", S.nudge); wat(S.nudge ? Math.abs(S.nudge) + " ms " + (S.nudge < 0 ? "eerder" : "later") : "Precies op de tik"); };
+$("#eer").onclick = () => nudge(-20); $("#lat").onclick = () => nudge(20);
+
+// ---- sound ----
+let ctx, out, meter, buf8, mic, node;
+function wake() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
+    const low = ctx.createBiquadFilter(), mud = ctx.createBiquadFilter(), air = ctx.createBiquadFilter(), c = ctx.createDynamicsCompressor(), g = ctx.createGain();
+    low.type = "lowshelf"; low.frequency.value = 150; low.gain.value = 6; mud.type = "peaking"; mud.frequency.value = 380; mud.gain.value = -2.5; mud.Q.value = 1; air.type = "highshelf"; air.frequency.value = 4200; air.gain.value = 2.5;
+    c.threshold.value = -22; c.ratio.value = 4; c.attack.value = .004; c.release.value = .16; g.gain.value = 1.25;
+    meter = ctx.createAnalyser(); meter.fftSize = 512; buf8 = new Uint8Array(512); low.connect(mud).connect(air).connect(c).connect(g).connect(meter).connect(ctx.destination); out = low;
+  }
+  if (ctx.state !== "running") ctx.resume().catch(() => {});
+}
+// the moment in the audio clock that is heard at a moment of the screen clock
+function toCtx(perf) {
+  const o = ctx.getOutputTimestamp && ctx.getOutputTimestamp(), lag = ctx.outputLatency || ctx.baseLatency || 0, rough = ctx.currentTime - lag + (perf - performance.now()) / 1000;
+  if (o && o.contextTime > 0 && o.performanceTime > 0) { const t = o.contextTime + (perf - o.performanceTime) / 1000; if (Math.abs(t - rough) < .5) return t; }
+  return rough;
+}
+let clock0 = 0;
+function slot(from, unit) {   // the first start of a unit (in beats) at or after a moment in the audio clock
+  const b = beat(), one = S.one !== null ? toCtx(S.one) + S.nudge / 1000 : (clock0 = clock0 || ctx.currentTime);
+  return one + Math.ceil((from - one) / (b * unit) - 1e-3) * b * unit;
+}
+function playLine(l) {
+  const b = beat(), pts = lineWarp(l.words.map((w) => w.t), l.pcm.length / RATE, b), x = stretch(l.pcm, RATE, pts), B = ctx.createBuffer(1, x.length, RATE); B.copyToChannel(x, 0);
+  const at = slot(Math.max(ctx.currentTime + .05, S.busy), b * 2 > 1.05 && S.real < 105 ? 2 : 4), n = ctx.createBufferSource(); n.buffer = B; n.connect(out); n.start(at);
+  S.busy = at + x.length / RATE - .06; const L = { n, at, words: l.words.map((w) => ({ w: w.w, at: at + mapTo(pts, w.t) })), end: at + x.length / RATE }; S.lines.push(L); n.onended = () => { L.done = true; };
+}
+function hush() { for (const l of S.lines) if (!l.done) try { l.n.stop(); } catch {} S.lines = []; S.busy = 0; cur = fresh0(); }
+
+// ---- the voice comes in as pieces with a time per letter: cut it into lines ----
+let RATE = 24000; const fresh0 = () => ({ pcm: [], n: 0, ch: [] }); let cur = fresh0(), flushT;
+function cut(chars) {   // letters with times -> words; skips [tags]
+  const w = []; let tag = 0, open = null;
+  for (const c of chars) { if (c.c === "[") tag = 1; if (tag) { if (c.c === "]") tag = 0; open = null; continue; } if (/\s/.test(c.c) || c.c === "/") { open = null; continue; } if (!open) w.push(open = { w: "", t: c.t }); open.w += c.c; }
+  return w.filter((x) => /[\p{L}\p{N}]/u.test(x.w));
+}
+function give(endMs, chars, rest) {
+  const all = new Float32Array(cur.n); let o = 0; for (const p of cur.pcm) { all.set(p, o); o += p.length; }
+  const k = Math.min(all.length, Math.round(endMs * RATE / 1000)), words = cut(chars), pcm = all.slice(0, k);
+  cur = { pcm: [all.slice(k)], n: all.length - k, ch: rest.map((c) => ({ c: c.c, t: c.t - endMs / 1000 })) };
+  if (words.length) playLine({ pcm, words });
+  else if (!chars.length && k > RATE * .25) playLine({ pcm, words: [{ w: "", t: 0 }] });
+}
+function lines() {
+  for (let i = 0; i < cur.ch.length - 1; i++) {
+    const c = cur.ch[i], nx = cur.ch[i + 1]; if (/[.!?\n/\s]/.test(nx.c) || !/[.!?\n/]\s*$/.test(cur.ch.slice(Math.max(0, i - 3), i + 1).map((x) => x.c).join(""))) continue;
+    if (!cut(cur.ch.slice(0, i + 1)).length) continue;
+    const e = Math.max(0, nx.t - .02); if (e * RATE > cur.n) return; give(e * 1000, cur.ch.slice(0, i + 1), cur.ch.slice(i + 1)); i = -1;
+  }
+}
+function flush() { clearTimeout(flushT); if (cur.n) give(cur.n / RATE * 1000, cur.ch, []); cur = fresh0(); }
+function audio(ev) {
+  const s = atob(ev.audio_base_64), a = new Float32Array(s.length >> 1), off = cur.n / RATE, al = ev.alignment;
+  for (let i = 0; i < a.length; i++) { const v = s.charCodeAt(2 * i) | s.charCodeAt(2 * i + 1) << 8; a[i] = (v > 32767 ? v - 65536 : v) / 32768; }
+  cur.pcm.push(a); cur.n += a.length; if (al && al.chars) al.chars.forEach((c, i) => cur.ch.push({ c, t: off + (al.char_start_times_ms[i] || 0) / 1000 }));
+  lines(); clearTimeout(flushT); flushT = setTimeout(flush, 700);
+}
+
+// ---- the talk ----
+const send = (o) => { if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify(o)); };
+async function tool(c) {
+  let r, bad = false;
+  try {
+    if (c.tool_name === "kijk") { const s = await api("kijk"); take(s); r = stand(s) + " Alle stukjes: " + (s.turns || []).map((t) => `${t.you} (${t.key})`).join(" | "); }
+    else if (c.tool_name === "stuur") { const had = S.one !== null, s = await api("stuur", { method: "POST", body: JSON.stringify(c.parameters || {}) }); take(s); r = "Gelukt. " + stand(s) + (had && S.one === null ? " Het tempo is anders, dus vraag hem in je laatste regel om vier keer mee te tikken op het scherm." : ""); }
+    else throw 0;
+  } catch { r = "Mislukt: geen verbinding met de band. Er is niets veranderd."; bad = true; }
+  send({ type: "client_tool_result", tool_call_id: c.tool_call_id, result: r, is_error: bad });
+}
+const WORK = `registerProcessor("mic",class extends AudioWorkletProcessor{constructor(){super();this.p=0;this.s=0;this.n=0;this.b=[]}process(i){const x=i[0][0];if(!x)return true;const r=sampleRate/16000;for(const v of x){this.s+=v;this.n++;this.p++;if(this.p>=r){this.p-=r;const m=Math.max(-1,Math.min(1,this.s/this.n));this.b.push(m*32767);this.s=0;this.n=0}}if(this.b.length>=1600){const a=Int16Array.from(this.b);this.b=[];this.port.postMessage(a.buffer,[a.buffer])}return true}})`;
+async function start(textOnly) {
+  if (S.on) return; S.on = true; document.body.classList.add("aan"); wat("Even verbinden"); wake(); cur = fresh0(); S.lines = []; S.busy = 0;
+  try {
+    try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch {}
+    if (!textOnly) try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch { throw new Error("Geef de microfoon toestemming en probeer het nog eens."); }
+    const [cf, s] = await Promise.all([api("conf"), api("kijk")]); if (!S.on) return; take(s);
+    if (mic) { const u = URL.createObjectURL(new Blob([WORK], { type: "text/javascript" })); if (!ctx.mcMod) { await ctx.audioWorklet.addModule(u); ctx.mcMod = 1; } const src = ctx.createMediaStreamSource(mic); node = new AudioWorkletNode(ctx, "mic", { numberOfOutputs: 1 }); const z = ctx.createGain(); z.gain.value = 0; src.connect(node).connect(z).connect(ctx.destination); }
+    const ws = S.ws = new WebSocket("wss://api.elevenlabs.io/v1/convai/conversation?agent_id=" + cf.agent, "convai"); let ready = false;
+    if (node) node.port.onmessage = (e) => { if (!ready) return; const b = new Uint8Array(e.data); let t = ""; for (let i = 0; i < b.length; i += 4096) t += String.fromCharCode(...b.subarray(i, i + 4096)); send({ user_audio_chunk: btoa(t) }); };
+    ws.onopen = () => send({ type: "conversation_initiation_client_data", dynamic_variables: { stand: stand(s) } });
+    ws.onmessage = (m) => {
+      const d = JSON.parse(m.data); if (window.mcLog) window.mcLog(d);
+      if (d.type === "conversation_initiation_metadata") { ready = true; const f = /pcm_(\d+)/.exec(d.conversation_initiation_metadata_event.agent_output_audio_format || ""); if (f) RATE = +f[1]; wat("Zeg het maar"); }
+      else if (d.type === "ping") setTimeout(() => send({ type: "pong", event_id: d.ping_event.event_id }), d.ping_event.ping_ms || 0);
+      else if (d.type === "audio") audio(d.audio_event);
+      else if (d.type === "interruption") hush();
+      else if (d.type === "user_transcript") { const t = d.user_transcription_event.user_transcript; if (t && /[\p{L}]/u.test(t)) { hush(); wat("Jij: " + t); } }
+      else if (d.type === "agent_response_complete") setTimeout(flush, 250);
+      else if (d.type === "client_tool_call") tool(d.client_tool_call);
+    };
+    ws.onclose = (e) => { if (S.ws !== ws) return; stop(e.code === 1000 ? "Gestopt. Tik op de speaker om te praten" : /quota|credit|limit/i.test(e.reason) ? "Het tegoed of het maximum voor vandaag is op" : "Verbinding weg. Tik op de speaker"); };
+    if (navigator.wakeLock) navigator.wakeLock.request("screen").then((l) => { S.lock = l; }).catch(() => {});
+  } catch (e) { stop(e.message === "sleutel" ? "Deze link klopt niet" : e.message === "weg" || e.name === "TypeError" ? "Geen verbinding. Probeer het nog eens" : e.message); }
+}
+function stop(t) {
+  const w = S.ws; S.ws = null; S.on = false; if (w) try { w.close(); } catch {} if (mic) mic.getTracks().forEach((x) => x.stop()); if (node) try { node.port.onmessage = null; node.disconnect(); } catch {} mic = node = null; hush(); clearTimeout(flushT);
+  if (S.lock) S.lock.release().catch(() => {}); S.lock = null; document.body.classList.remove("aan"); wat(t || "Tik op de speaker om te praten"); groot("Zeg wat je wil horen.");
+}
+$("#praat").onclick = () => S.on ? stop() : start();
+let away; document.addEventListener("visibilitychange", () => { clearTimeout(away); if (document.hidden) away = setTimeout(() => S.on && stop(), 60000); else { poll(); if (ctx && ctx.state !== "running") ctx.resume().catch(() => {}); } });
+
+// ---- the picture ----
+let shown = null, spans = [];
+function fit(e) { const box = $("#app").clientHeight, max = innerHeight < 560 && innerWidth > innerHeight ? innerHeight * .5 : box * .37; let lo = 26, hi = 150; for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; e.style.fontSize = m + "px"; (e.scrollHeight <= max && e.scrollWidth <= e.clientWidth + 1) ? lo = m : hi = m; } e.style.fontSize = Math.floor(lo) + "px"; }
+function groot(t, words) { const e = $("#regel"); e.textContent = ""; spans = words ? words.map((w, i) => { const s = document.createElement("span"); s.textContent = w.w; if (i) e.append(" "); e.append(s); return s; }) : []; if (!words) e.textContent = t; fit(e); }
+addEventListener("resize", () => fit($("#regel")));
+const cone = $(".conus"), dop = $(".dop"), dots = document.querySelectorAll("#tik b"); let lvl = 0;
+function frame() {
+  requestAnimationFrame(frame); let hit = 0;
+  if (S.st && (S.one !== null || S.on)) { const b = beat() * 1000, n = (performance.now() - (S.one ?? 0) - S.nudge) / b, f = n - Math.floor(n); hit = S.st.band !== "off" && S.one !== null ? Math.exp(-f * 7) : 0; if (S.one !== null && !S.taps.length) { const k = ((Math.floor(n) % 4) + 4) % 4; dots.forEach((e, i) => e.classList.toggle("v", i === k)); } }
+  if (ctx && meter) {
+    meter.getByteTimeDomainData(buf8); let s = 0; for (const v of buf8) s += (v - 128) ** 2; lvl = Math.max(Math.sqrt(s / buf8.length) / 128, lvl * .82);
+    const now = toCtx(performance.now()); let l = null; for (const x of S.lines) if (now >= x.at - .05) l = x;
+    if (l) { if (l !== shown) { shown = l; if (l.words.some((w) => w.w)) groot("", l.words); } if (spans.length) l.words.forEach((w, i) => spans[i] && spans[i].classList.toggle("nu", now >= w.at - .03)); if (S.lines.length > 12) S.lines = S.lines.filter((x) => !x.done || x === l); }
+  }
+  cone.style.transform = `scale(${1 + hit * .03 + Math.min(.11, lvl * .38)})`; dop.style.transform = `scale(${1 + hit * .06 + Math.min(.3, lvl)})`;
+}
+groot(KEY ? "Zeg wat je wil horen." : "Deze link mist je sleutel."); wat(KEY ? "Tik op de speaker om te praten" : "Vraag Claude om je eigen link"); pad(); poll(); requestAnimationFrame(frame);
+</script></body></html>
