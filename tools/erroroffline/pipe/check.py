@@ -70,7 +70,7 @@ if not os.path.exists(g) or '#define DAY_DATE "%s"'%date not in open(g).read():n
 elif os.path.getmtime(g)<os.path.getmtime(ROOT+'/day/day.json'):no('day.json is newer than what make.py made: run it again')
 t=ROOT+'/build/tst'
 if os.path.exists(t):
-    subprocess.run(['rm','-rf','/tmp/eo-check']);r=subprocess.run([t,'checks'],capture_output=True,text=True,env=dict(os.environ,EO_DATA=ROOT+'/build/data',EO_DIR='/tmp/eo-check'));
+    subprocess.run(['rm','-rf','/tmp/eo-check']);r=subprocess.run([t,'checks'],capture_output=True,text=True,errors='replace',env=dict(os.environ,EO_DATA=ROOT+'/build/data',EO_DIR='/tmp/eo-check'));
     for l in r.stdout.split('\n'):
         if l.startswith('FAIL'):no(l)
     if r.returncode and 'FAIL' not in r.stdout:no('build/tst checks stopped: '+r.stderr[-200:])

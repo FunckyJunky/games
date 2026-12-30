@@ -2,6 +2,11 @@
  * db(x,y,w,h,colour,line) box, de(cx,cy,rx,ry,colour,line) ellipse, dtri(cx,top,halfwidth,height,colour) triangle, ds(x0,y0,x1,y1,width,colour) line,
  * dp(x,y,colour) dot, dme(x,y,arm) Glovia herself with her feet at x,y; T(text,px_+x,py_+y,1,colour) words. Ink is DI. Movement: ot (seconds). */
 #define DI 0x3a2c30
+static void dd_20261229(void){db(0,0,168,88,0x3c4a7a,0);for(int i=0;i<5;i++)ds(0,6+i*13,168,6+i*13,1,0x2c3866);db(0,68,168,20,0x8a6248,0);ds(0,68,168,68,1,DI);
+  /* the window with a moon, a candle */db(8,8,30,26,0x1c2448,1);de(27,17,5,5,0xf8e8a0,1);dp(14,14,0xffffff);dp(18,26,0xffffff);ds(23,8,23,34,1,0xe0c090);
+  /* Harmen's bed: he got as far as three */db(92,44,72,24,0xb05048,1);db(92,56,72,14,0xd8705c,1);for(int i=0;i<6;i++)de(100+i*12,62,3,3,(i&1)?0xf8d850:0xf0f0f0,0);db(158,34,6,40,0xc88a58,1);db(88,48,5,26,0xc88a58,1);db(136,40,24,10,0xf4f0ea,1);de(145,38,8,8,0xf0c0a0,1);de(146,44,8,5,0xf4f0ea,1);db(137,26,17,7,0xe0b038,1);ds(141,38,144,38,1,DI);ds(148,38,151,38,1,DI);{float a=fmodf(ot*.35f,1);for(int i=0;i<3;i++){float b=fmodf(a+i*.33f,1);T("z",px_+(int)(126-b*20),py_+(int)(24-b*24),1,0xc8d4f8);}}
+  /* the sheep, numbered; the third one looks if he is really asleep */for(int i=0;i<3;i++){int b=((int)(ot*2)+i)&1,X=18+i*25,Y=66-(i==2?6:0)-b;for(int k=0;k<4;k++)de(X-8+k*5,Y-9-(k&1)*3,6,6,0xfaf6ee,1);de(X,Y-10,9,6,0xfaf6ee,0);ds(X-6,Y-3,X-6,Y+4,1,DI);ds(X+5,Y-3,X+5,Y+4,1,DI);de(X+12,Y-13,5,5,0xe8d8c8,1);dp(X+13,Y-14,DI);dp(X+13,Y-15,DI);char s[2]={(char)('1'+i),0};T(s,px_+X-3,py_+Y-21,1,0x5a4ab0);}
+  dme(74,86,1);T("sst",px_+44,py_+18,1,0xf8e8a0);}
 static void dd_20261228(void){db(0,0,168,48,0xb8d4e4,0);db(0,48,168,40,0x86b868,0);ds(0,48,168,48,1,DI);for(int i=0;i<14;i++)ds(8+i*12,58+(i*7)%26,10+i*12,54+(i*7)%26,1,0x4a7a40);
   /* the hut and Harmen behind the window, he thinks nobody sees it */db(118,18,44,36,0xc88a58,1);for(int i=0;i<4;i++)ds(118,26+i*7,162,26+i*7,1,0x9a6440);dtri(140,2,28,17,0xa04a44);db(128,28,20,17,0xf8e8a8,1);de(138,37,6,6,0xf0c0a0,1);de(138,42,5,3,0xf4f0ea,1);db(131,29,14,4,0xe0b038,1);dp(136,36,DI);dp(140,36,DI);
   /* the bath in the garden, one wheel lost, foam, the duck with a woolly hat */{int b=(int)(ot*2)&1;db(42,50,62,20,0xf4f8fa,1);db(38,46,70,5,0xffffff,1);de(54,74,4,4,0x5a5a64,1);de(116,80,4,4,0x5a5a64,1);for(int i=0;i<8;i++)de(47+i*8,45-(i&1)*2,4,3,0xffffff,1);

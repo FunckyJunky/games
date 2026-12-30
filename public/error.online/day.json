@@ -1,118 +1,33 @@
 {
- "date": "2026-12-29",
- "version": "2026.12.29",
+ "date": "2026-12-30",
+ "version": "2026.12.30",
  "opk": "/funkey/opk/erroroffline.opk",
- "sha": "c3efdf58628a7c598d292563ad09e89fca4e3e48a5e6621975356a445cd6ca0e",
- "size": 26279936,
- "wasm": "1aa519f8c631",
- "kijk": "f668aa359e8f",
- "at": "2026-12-29T02:02:22Z",
+ "sha": "324e94293816dd47daed4a24f9fc8480ad9f8c641829fe58389425df34369da7",
+ "size": 26697728,
+ "wasm": "cc3750ded065",
+ "kijk": "f024c1bf1a5e",
+ "at": "2026-12-30T01:59:14Z",
  "clips": [
   "Learning Life From You"
  ],
- "song": "Grijs is ook een kleur",
- "songs": [
-  {
-   "slot": 1,
-   "f": "2026-12-29-1.mp3",
-   "name": "Een streepje zon",
-   "len": 60.0,
-   "lines": [
-    [
-     11.54,
-     21.14,
-     "Ik zocht het gaatje in de lucht met laarzen aan en al"
-    ],
-    [
-     22.94,
-     29.9,
-     "toen viel er met een diepe zucht een streepje op de wal"
-    ],
-    [
-     34.68,
-     40.96,
-     "Vouw het op, stop het weg in de zak van je jas"
-    ],
-    [
-     40.12,
-     47.52,
-     "en heb je straks een beetje pech dan weet je dat het er was"
-    ]
-   ]
-  },
-  {
-   "slot": 2,
-   "f": "2026-12-29-2.mp3",
-   "name": "Regen om acht uur",
-   "len": 60.0,
-   "lines": [
-    [
-     13.4,
-     21.36,
-     "Om acht uur klopt de regen aan hij komt precies op tijd"
-    ],
-    [
-     21.9,
-     29.3,
-     "ik laat de lamp een uurtje aan voor wie zijn weg is kwijt"
-    ],
-    [
-     31.06,
-     39.64,
-     "Kom maar binnen, trage nacht hang je jas maar neer"
-    ],
-    [
-     40.06,
-     47.32,
-     "wie zo lang op stilte wacht die hoort haar elke keer"
-    ]
-   ]
-  },
-  {
-   "slot": 3,
-   "f": "2026-12-29-3.mp3",
-   "name": "Een halve maan",
-   "len": 60.0,
-   "lines": [
-    [
-     14.02,
-     23.4,
-     "De maan is half, de rest slaapt al en ligt in zee te dromen"
-    ],
-    [
-     23.58,
-     33.04,
-     "ze legt haar licht stil op de wal de golven gaan en komen"
-    ],
-    [
-     42.56,
-     48.16,
-     "Adem in, adem uit zoals het water doet"
-    ],
-    [
-     47.64,
-     56.44,
-     "de regen fluistert op de ruit het is al goed, al goed"
-    ]
-   ]
-  }
- ],
+ "song": "De regen schrijft",
+ "songs": [],
  "know": {
   "krant": [
-   "Vandaag een grijze deken, met een gaatje erin: 9 graden, windkracht 5. Soms zon. Vanavond regen.",
-   "Wol en koud water: Texel helpt zijn schapen. Geef een scheerbeurt, voer of hooi. Doe mee! (Texelse Courant) Vrijdag: vijftigste duik in zee bij Paal 6, Julianadorp. 13 uur. Daarna snert. (De Culturele)",
-   "Vier keer, en voor het eerst: Marcel Bosker is voor de vierde keer Nederlands kampioen allround schaatsen. (OOG) WK darts: Beau Greaves is de eerste vrouw ooit bij de laatste zestien. (Live-Darts)",
-   "Maanstof, huid en muziek: Maanstof kent misschien oude ontplofte sterren. (Hawaii) Nieuw laagje, net als huid: vuur en koffie krijgen geen kans, zegt ScienceDaily. Top 2000: op nummer 1 weer Queen. (NPO)",
-   "Honderd jaar geleden: een letter op een glazen buis: In Japan begint de televisie. Draai mee in de Tijdmachine."
+   "Vandaag regen, die een brief op je raam schrijft: 10 graden, windkracht 5. Vanavond hier wat droger.",
+   "Honing uit de muur: Oude foto's van Den Helder krijgen kleur. In januari te zien in School 7. (DHD) Texel: bij een huis in Den Hoorn liep honing uit de muur. Bijen, al bijna 50 jaar! (Tex. Courant)",
+   "Een warm jaar en een worm: 2026 was hier op twee na het warmste jaar ooit gemeten: 11,7 graden. (KNMI, TW) Tien dieren uit de Noordzee krijgen een postzegel. Ook een worm! (Rodi)",
+   "Vier rovers en een baby: De velociraptor was stiekem vier soorten. (ScienceDaily) Een dwergnijlpaard van negen dagen zoekt een naam. (GMA) Sardinië: van 60 gieren naar meer dan 500! (Euronews)",
+   "Honderd jaar geleden: een liedje over ontbijt: De radio zingt reclame. Voor het allereerst."
   ],
-  "brief": "Hilversum, dec. 1926 Beste Nel. Ik werk nu bij de radio! Die deftige zanger van gisteren had pantoffels aan. Dat hoor je niet. Niks zeggen hoor! Je Stien",
-  "lied": "Grijs is ook een kleur",
-  "vraag": "Je hebt een kijkgaatje. Waar kijk je nu naar binnen?",
-  "dagboek_glovia": "Het bad ligt in de tuin. De eend wil er niet uit. Harmen gaf hem een muts.",
-  "hoorspel": "Aflevering vier. Ga zitten. Nee, niet op die stoel. In mijn stoel zat een meisje. Klein, met nat haar. En aan een touwtje om haar nek hing een sleutel. Wie ben jij, vroeg ik. Ze keek naar haar blote voeten. Ik heb het koud, zei ze. Dus ik gaf haar mijn sokken. De dikke. Daar sta je dan. Midden in de nacht, op zee, op blote voeten. Toen tikte ze op het hout. Zeven keer. Eén keer. Zes keer. En onder de vloer, waar alleen water is... tikte iets terug. Het kompas begon te draaien. Rond, en rond, en rond. En toen stond het stil. Precies op dat kruisje. De mist ging open, als een gordijn. Daar lag een strand. Het staat op geen enkele kaart. Met een hutje. En achter het raam brandde een lamp. Ze wees. Daar woon ik, zei ze. Maar pas over honderd jaar. Morgen meer. En ik wil mijn sokken terug.",
-  "tijdmachine": "Vandaag gaan we met de radio. Draai maar aan de knop. Kraak. Piep. Nee, dat is de maag van Harmen. Ja! Daar is negentienzesentwintig! Woensdag, negenentwintig december, negentienzesentwintig. In De Bilt wordt het acht graden. Er waait een stevige wind uit het noordwesten. En de zon? Die schijnt nog geen uur. Honderd jaar later, en nog steeds dezelfde deken. Bij wie een radio heeft, zegt iedereen: sst! Je luistert met een koptelefoon. En er is er maar één. Dus zit de hele familie met de hoofden tegen elkaar. De een hoort viool, en de ander hoort vooral een oor. In Japan is het nog gekker. Vier dagen geleden liet een leraar, Kenjiro Takayanagi, iets zien op een glazen buis. Eén letter. Getekend met veertig lijntjes licht. Het was de letter ie. Zo klein begon daar de televisie. Niet alles is vrolijk vandaag. In Zwitserland sterft de dichter Rainer Maria Rilke. Hij is eenenvijftig. Ooit schr",
-  "documentaire": "Dit is een koffiekan. Hij staat in een gang, in Engeland. Hij kan niets bijzonders. En toch hebben er miljoenen mensen naar gekeken. Negentieneenennegentig, in Cambridge. Een stuk of vijftien onderzoekers bouwen aan de computers van morgen. En ze hebben samen maar één kan. Sommigen moeten er een paar trappen voor lopen. En dan is hij leeg. Wat doe je dan? Een tweede kan kopen? Welnee! Quentin Stafford-Fraser en Paul Jardetzky zetten er een camera bij. Eén dagje knutselen. En toen stond er op hun scherm een piepklein plaatje, grijs en korrelig. Van de kan. Drie keer per minuut een nieuw plaatje. Is hij vol? Rennen! Is hij leeg? Blijven zitten. Zulke knappe koppen. En precies even lui als wij. Twee jaar later zetten twee collega's de kan op het internet. De eerste webcam ter wereld! En iedereen kwam kijken. Een miljoen keer. Twee miljoen keer. Naar koffie. Die ze niet eens konden opdrinken",
-  "raadsel": "Ik heb een oor en hoor niets. Ik word heet, maar nooit boos. Elke ochtend krijg ik een kus.",
-  "sterren": "vanavond: Saturnus in het zuiden"
+  "brief": "Amsterdam, dec. 1926 Lieve Mien. Het regent nu al dagen. De ramen zijn zo schoon, niemand wil mij nog. Ik zwaai maar naar meeuwen. Kom je? Je Arie",
+  "lied": "De regen schrijft",
+  "vraag": "Je krijgt een uur cadeau. Waar stop je het in?",
+  "dagboek_glovia": "De schapen logeren hier. Harmen wilde ze tellen. Bij drie sliep hij al.",
+  "hoorspel": "Aflevering vijf. En nee, ik heb mijn sokken nog steeds niet terug. We roeiden naar het strand. Het meisje voorop, ik aan de riemen. Het water maakte geen geluid. In het zand stonden voetstappen. Grote. Van laarzen. Ik zette mijn voet ernaast. Het waren de mijne. Bij het hutje hing een bordje, met een halve naam erop. De andere helft is weggewaaid, zei ze. Ik vroeg niet verder. Dat had ik wel moeten doen. Op de deur zat een slot met drie ringen. Ze draaide. Acht. Vijf. Twee. Klik. Binnen was het warm. Het rook naar koffie. En aan de muur hing een kalender. Tweeduizend... zesentwintig. Op tafel stond een radio, zo klein als een boterham. Hij ging vanzelf aan. En er kwam een stem uit. Oud, en schor. Hij mopperde over het weer. Die stem... dat was ik. Morgen meer. Als ik het durf.",
+  "tijdmachine": "Kijk eens naar buiten. De regen. En nu heel stil zijn. Hij valt omhoog! Dan loopt de tijd vanzelf achteruit. Hou je muts vast. Donderdag, dertig december, negentienzesentwintig. In De Bilt wordt het bijna acht graden. De wind komt uit het westen, en er vallen maar een paar druppels. De rest van de regen hebben ze voor ons bewaard. Vorige week gebeurde er iets moois op de Engelse radio. Een kerstspel, uit een klein kerkje in Cornwall. De dominee had het zelf geschreven. En de spelers? Dat waren gewoon de mensen uit het dorp. Een heel klein dorp, en het hele land luisterde. En in Amerika, op kerstavond, zongen vier mannen op de radio. Niet over sterren. Over ontbijtvlokken! Waarschijnlijk de allereerste gezongen reclame. Toen dachten ze nog: ach, wat leuk. En in Chicago staan deze maand twee jonge muzikanten samen in de studio. De een is zeventien, en speelt klarinet. De ander is tweeëntwi",
+  "documentaire": "Heel ver weg, in het donker, vliegt een grammofoonplaat. Hij is van goud. Nou ja, van koper, met een jasje van goud. En er is niemand die hem draait. Negentienzevenenzeventig. Twee ruimteschepen gaan op reis: Voyager Eén en Voyager Twee. Ze komen nooit meer terug. En sterrenkundige Carl Sagan denkt: als iemand ze ooit vindt, dan moeten we wel even gedag zeggen. Dus zeggen ze hallo. In vijfenvijftig talen! Er staan ook golven op, en onweer, en vogels. Zelfs bultruggen zingen mee. Stel je voor: iemand van heel ver zet hem op... en de walvis is het eerst aan de beurt. En er kwam anderhalf uur muziek op. Trommels, Bach, en Chuck Berry. Iemand mopperde: rock-'n-roll is iets voor pubers! Sagan zei: er wonen heel veel pubers op deze planeet. En Blind Willie Johnson. Een blinde zanger uit Texas, die arm bleef tot het eind. In negentienzevenentwintig nam hij een lied op over de nacht. Zonder woor",
+  "raadsel": "Ik val de hele dag, maar heb nooit een pleister. Ik klop, en wil niet binnen.",
+  "sterren": "vanavond laat: Jupiter, oosten"
  }
 }

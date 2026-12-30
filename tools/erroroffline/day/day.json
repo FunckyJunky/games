@@ -1,18 +1,12 @@
 {
- "date": "2026-12-29",
- "edition": 4,
- "code": "716",
- "notes": "Een brief die nooit verstuurd is, de beroemdste koffiekan ter wereld, aflevering vier van de Grietje, en Glovia laat zich naar de studio trekken. Buiten: een grijze deken met een gaatje erin.",
+ "date": "2026-12-30",
+ "edition": 5,
+ "code": "852",
+ "notes": "Een kaart met een kruisje, een gouden plaat in het donker, aflevering vijf van de Grietje, en Glovia surft naar de studio. Buiten: regen, die een brief schrijft.",
  "weather": {
-  "2026-12-29": [
-   1,
-   2,
-   9,
-   8
-  ],
   "2026-12-30": [
    2,
-   2,
+   3,
    10,
    6
   ],
@@ -20,186 +14,194 @@
    2,
    2,
    7,
-   5
+   3
   ],
   "2027-01-01": [
    2,
    2,
-   7,
-   4
+   6,
+   2
   ],
   "2027-01-02": [
    2,
    2,
-   7,
+   6,
    3
   ],
   "2027-01-03": [
    2,
    1,
-   7,
+   6,
    4
   ],
   "2027-01-04": [
    2,
    2,
    6,
-   3
+   2
   ],
   "2027-01-05": [
    2,
    2,
-   5,
-   3
+   7,
+   5
+  ],
+  "2027-01-06": [
+   2,
+   2,
+   7,
+   5
   ]
  },
  "hello": [
-  "Dinsdag, onder een deken van wolk.",
-  "Er zit een gaatje in. Zoek mee!"
+  "Woensdag. De regen typt een brief.",
+  "Ik kan hem alleen niet lezen."
  ],
  "paper": [
   {
    "head": [
-    "Vandaag een grijze deken,",
-    "met een gaatje erin"
+    "Vandaag regen, die een brief",
+    "op je raam schrijft"
    ],
    "pic": 0,
    "body": [
-    "9 graden, windkracht 5.",
-    "Soms zon. Vanavond regen."
+    "10 graden, windkracht 5.",
+    "Vanavond hier wat droger."
    ],
    "sources": [
-    "https://www.weerplaza.nl/nederland/den-helder/8590/",
+    "https://www.weer.nl/noord-holland/den-helder",
     "https://www.knmi.nl/nederland-nu/weer/verwachtingen",
-    "https://www.weer.nl/noord-holland/den-helder"
+    "https://www.weerhaan.com/europe/netherlands/north-holland/gemeente-den-helder/den-helder"
    ]
   },
   {
    "head": [
-    "Wol en koud water"
+    "Honing uit de muur"
    ],
    "pic": null,
    "body": [
-    "Texel helpt zijn schapen. Geef",
-    "een scheerbeurt, voer of hooi.",
-    "Doe mee! (Texelse Courant)",
-    "Vrijdag: vijftigste duik in zee",
-    "bij Paal 6, Julianadorp.",
-    "13 uur. Daarna snert.",
-    "(De Culturele)"
+    "Oude foto's van Den Helder",
+    "krijgen kleur. In januari te",
+    "zien in School 7. (DHD)",
+    "Texel: bij een huis in Den Hoorn",
+    "liep honing uit de muur.",
+    "Bijen, al bijna 50 jaar!",
+    "(Tex. Courant)"
    ],
    "sources": [
-    "https://www.texelsecourant.nl/nieuws/algemeen/338538/terugblik-2026-acties-voor-behoud-van-texels-schaap",
-    "https://deculturele.nl/evenement/nieuwjaarsduik-2027"
+    "https://www.denheldersdagblad.nl/regio/historisch-den-helder-in-kleur-1900-1940",
+    "https://www.texelsecourant.nl/nieuws/algemeen/338549/terugblik-2026-honing-uit-de-muur-in-den-hoorn"
    ]
   },
   {
    "head": [
-    "Vier keer, en voor het eerst"
+    "Een warm jaar en een worm"
    ],
    "pic": null,
    "body": [
-    "Marcel Bosker is voor de vierde",
-    "keer Nederlands kampioen",
-    "allround schaatsen. (OOG)",
-    "WK darts: Beau Greaves is de",
-    "eerste vrouw ooit bij",
-    "de laatste zestien.",
-    "(Live-Darts)"
+    "2026 was hier op twee na het",
+    "warmste jaar ooit gemeten:",
+    "11,7 graden. (KNMI, TW)",
+    "Tien dieren uit de Noordzee",
+    "krijgen een postzegel.",
+    "Ook een worm!",
+    "(Rodi)"
    ],
    "sources": [
-    "https://www.oogtv.nl/2026/12/marcel-bosker-verovert-vierde-nederlandse-allroundtitel-chris-huizinga-eindigt-als-tweede/",
-    "https://www.live-darts.com/nl/pdc-nieuws/wk-darts/darten-vandaag-maandag-28-december/"
+    "https://tw.nl/knmi-2026-komt-op-een-haar-na-in-de-buurt-van-warmterecord/",
+    "https://nltimes.nl/2026/12/28/2026-among-warmest-years-ever-netherlands",
+    "https://www.rodi.nl/denhelder/nieuws/516858/deze-is-voor-de-verzamelaars-de-noordzee-staat-binnenkort-op-postzegels-en-dit-kun-je-verwachten"
    ]
   },
   {
    "head": [
-    "Maanstof, huid en muziek"
+    "Vier rovers en een baby"
    ],
    "pic": null,
    "body": [
-    "Maanstof kent misschien oude",
-    "ontplofte sterren. (Hawaii)",
-    "Nieuw laagje, net als huid: vuur",
-    "en koffie krijgen geen kans,",
-    "zegt ScienceDaily.",
-    "Top 2000: op nummer 1",
-    "weer Queen. (NPO)"
+    "De velociraptor was stiekem",
+    "vier soorten. (ScienceDaily)",
+    "Een dwergnijlpaard van negen",
+    "dagen zoekt een naam. (GMA)",
+    "Sardinië: van 60 gieren",
+    "naar meer dan 500!",
+    "(Euronews)"
    ],
    "sources": [
-    "https://www.sciencedaily.com/releases/2026/12/261213035446.htm",
-    "https://www.sciencedaily.com/releases/2026/12/261220235618.htm",
-    "https://radiowereld.nl/medianieuws/2026/12/28e-editie-npo-radio-2-top-2000-van-start-audio/"
+    "https://www.sciencedaily.com/releases/2026/12/261219225150.htm",
+    "https://goodmorningamerica.com/living/story/new-baby-pygmy-hippo-makes-public-debut-metro-139244455",
+    "https://www.euronews.com/2026/12/28/from-record-renewable-energy-to-wildlife-recoveries-the-environmental-wins-of-2026"
    ]
   },
   {
    "head": [
     "Honderd jaar geleden:",
-    "een letter op een glazen buis"
+    "een liedje over ontbijt"
    ],
    "pic": 1,
    "body": [
-    "In Japan begint de televisie.",
-    "Draai mee in de Tijdmachine."
+    "De radio zingt reclame.",
+    "Voor het allereerst."
    ],
    "sources": [
-    "https://en.wikipedia.org/wiki/Kenjiro_Takayanagi",
-    "https://www.genealogieonline.nl/de/over-de-dag/1926/12/29"
+    "https://www.generalmills.com/news/stories/what-wheaties-did-to-jumpstart-our-cereal-success",
+    "https://en.wikipedia.org/wiki/1926_in_radio",
+    "https://www.genealogieonline.nl/de/over-de-dag/1926/12/30"
    ]
   }
  ],
- "star_tip": "vanavond: Saturnus in het zuiden",
+ "star_tip": "vanavond laat: Jupiter, oosten",
  "letter": {
   "lines": [
-   "Hilversum, dec. 1926",
+   "Amsterdam, dec. 1926",
    "",
-   "Beste Nel. Ik werk nu bij",
-   "de radio! Die deftige",
-   "zanger van gisteren had",
-   "pantoffels aan. Dat hoor",
-   "je niet. Niks zeggen hoor!",
-   "Je Stien"
+   "Lieve Mien. Het regent nu",
+   "al dagen. De ramen zijn",
+   "zo schoon, niemand wil",
+   "mij nog. Ik zwaai maar",
+   "naar meeuwen. Kom je?",
+   "Je Arie"
   ],
   "at": [
    0,
+   0,
    0.1,
-   0.34,
-   2.1,
-   3.94,
-   4.94,
-   6.54,
-   8.34
+   1.2,
+   4,
+   6,
+   11,
+   12.4
   ]
  },
  "play": {
   "title": "De nacht van de Grietje",
-  "sub": "aflevering 4, geklop 7-1-6"
+  "sub": "aflevering 5, het slot 8-5-2"
  },
  "riddle": {
   "lines": [
-   "Ik heb een oor en hoor niets.",
-   "Ik word heet, maar nooit boos.",
-   "Elke ochtend krijg ik een kus."
+   "Ik val de hele dag,",
+   "maar heb nooit een pleister.",
+   "Ik klop, en wil niet binnen."
   ],
   "ask": "Rara, wie ben ik?",
   "answers": [
-   "Harmen",
-   "de koffiemok",
-   "een theepot"
+   "een appel",
+   "de regen",
+   "Harmen"
   ],
   "good": 1,
-  "solution": "Gisteren: het was de koffiemok."
+  "solution": "Gisteren: het was de regen."
  },
  "riddle_yesterday": {
-  "solution": "Gisteren: het was de wind.",
+  "solution": "Gisteren: het was de koffiemok.",
   "good": 1
  },
- "puzzle": 0,
- "slide_done": "de koffie is klaar",
+ "puzzle": 1,
+ "slide_done": "het nijlpaardje is er",
  "levels": null,
  "treasure": {
   "set": 1,
-  "n": 4,
+  "n": 5,
   "all": [
    [
     "koperen vuurtorentje",
@@ -216,19 +218,31 @@
    [
     "brief, nooit verstuurd",
     "aan iemand ver op zee"
+   ],
+   [
+    "kaart met een kruisje",
+    "het staat vlak bij de toren"
    ]
   ]
  },
  "walk": {
-  "place": "New Orleans, Amerika, 23:00",
-  "line": "Achter elke deur zit een trompet."
+  "place": "Inarimeer, Finland, 01:00",
+  "line": "Het ijs zingt in zijn slaap."
  },
  "diary": {
   "today": [
-   "De lucht is van wol.",
-   "Ik zoek het losse draadje."
+   "De regen tikt op het raam.",
+   "Ik tik terug."
   ],
   "before": [
+   [
+    "2026-12-29",
+    [
+     "De schapen logeren hier.",
+     "Harmen wilde ze tellen.",
+     "Bij drie sliep hij al."
+    ]
+   ],
    [
     "2026-12-28",
     [
@@ -260,40 +274,32 @@
      "over verdwaalde geesten.",
      "Niet eng, alleen kwijt."
     ]
-   ],
-   [
-    "2026-12-24",
-    [
-     "Ik heb lichtjes in de",
-     "boom gehangen. Het hele",
-     "hutje rook naar bos."
-    ]
    ]
   ]
  },
  "question": {
   "ask": [
-   "Je hebt een kijkgaatje.",
-   "Waar kijk je nu naar binnen?"
+   "Je krijgt een uur cadeau.",
+   "Waar stop je het in?"
   ],
-  "tag": "Gluurt in",
+  "tag": "Extra uur",
   "answers": [
-   "de zee",
-   "mijn klas",
-   "de koelkast"
+   "slapen",
+   "prutsen",
+   "niets"
   ],
   "reply": [
    [
-    "Daar zwaait iets terug.",
-    "Het heeft veel armen."
+    "Ik leg het onder je kussen.",
+    "Stil maar."
    ],
    [
-    "Je tafeltje staat er nog.",
-    "Er zit kauwgom onder."
+    "Dan is het straks half af.",
+    "En jij helemaal blij."
    ],
    [
-    "Slim. Zo weet je ook of",
-    "het lampje echt uitgaat."
+    "Het moeilijkste van de drie.",
+    "Harmen oefent al jaren."
    ]
   ]
  },
@@ -301,21 +307,23 @@
   "take": "tijd",
   "music": "tijdmuziek",
   "parts": [
-   "Draai aan de knop",
-   "29 december 1926",
-   "Sst, de radio!",
-   "Een letter van licht",
-   "De dichter",
-   "Weer in je broekzak"
+   "De regen valt omhoog",
+   "30 december 1926",
+   "Een dorp op de radio",
+   "Een liedje over ontbijt",
+   "Twee jongens in een studio",
+   "Weer naar beneden"
   ],
   "marks": {
-   "KNOP": "knop",
-   "JA": "Ja",
-   "SST": "sst",
-   "OOR": "oor",
-   "BUIS": "buis",
-   "LETTER": "letter",
-   "BRIEF": "brieven"
+   "HOOG": "omhoog",
+   "MUTS": "muts",
+   "DOM": "dominee",
+   "LIED": "ontbijtvlokken",
+   "KLAR": "klarinet",
+   "TROM": "trombone",
+   "NAAM": "Goodman",
+   "NEER": "beneden",
+   "NAT": "nat"
   },
   "fx": []
  },
@@ -323,24 +331,28 @@
   "take": "docu",
   "music": "documuziek",
   "parts": [
-   "Een koffiekan",
-   "Weer een lege kan",
-   "Het dagje knutselen",
-   "Rennen of zitten",
-   "De hele wereld kijkt",
-   "Zes voor elf",
-   "Eenmaal, andermaal",
-   "Is er nog koffie?"
+   "Een plaat in het donker",
+   "Even gedag zeggen",
+   "Hallo, hallo, hallo",
+   "Ruzie om een gitaar",
+   "De man die bromde",
+   "Een uur lang denken",
+   "Een dag ver",
+   "Met naald en al"
   ],
   "marks": {
-   "LEEG": "leeg",
-   "CAM": "camera",
-   "REN": "Rennen",
-   "NET": "internet",
-   "KNOP": "knop",
-   "ZWART": "zwart",
-   "GRATIS": "gratis",
-   "THEE": "theepot"
+   "PLAAT": "grammofoonplaat",
+   "ONWEER": "onweer",
+   "WALVIS": "walvis",
+   "GITAAR": "Chuck",
+   "PUBER": "pubers",
+   "NACHT": "nacht",
+   "BEL": "belden",
+   "MIN": "minuut",
+   "ROEP": "Roep",
+   "NAALD": "naald",
+   "ZWAAI": "zwaaien",
+   "HALLO": "zegt"
   },
   "fx": []
  },
@@ -362,9 +374,9 @@
    "1926"
   ],
   "sources": [
-   "DHD, Culturele",
-   "OOG",
-   "darts, Hawaii",
+   "DHD, Texel",
+   "KNMI, Rodi",
+   "AMNH, GMA",
    "tijdmachine"
   ],
   "g": "showg",
@@ -545,7 +557,7 @@
   "marks": {}
  },
  "song": {
-  "name": "Grijs is ook een kleur"
+  "name": "De regen schrijft"
  },
  "arrival": 5,
  "way_in": {
@@ -566,255 +578,186 @@
   "krant": {
    "voice": "glovia",
    "paras": [
-    "[cheerful newsreader] De krant van dinsdag! Vandaag een grijze deken. Negen graden, windkracht vijf. [playful] Maar er zit een gaatje in, en daar valt soms wat zon uit. Vanavond komt de regen. Dus wil je wandelen? Dan nu.",
-    "[warm newsreader] Op Texel helpen ze de schapen. Je kunt een scheerbeurt geven, of een emmer voer. [giggles] Ik geef een scheerbeurt. Maar ik doe hem niet zelf, dat is beter voor iedereen. En vrijdag rennen ze in Julianadorp voor de vijftigste keer de zee in. Met een muts op, en snert na.",
-    "[sporty] Marcel Bosker is voor de vierde keer Nederlands kampioen allround. En op het WK darts staat Beau Greaves bij de laatste zestien. Als eerste vrouw ooit! [playful] Ik gooi ook weleens iets. Dat heet dan: de afwas.",
-    "[curious] Op de maan ligt stof dat misschien nog weet welke sterren er ontploft zijn. Tot honderd miljoen jaar terug! En in China maakten ze een laagje, afgekeken van onze huid. Het houdt vuur tegen, en koffie glijdt eraf. [amused] Dat wil ik op mijn trui. En op oudejaarsavond draait Radio Twee de nummer één. Het is weer Queen.",
-    "[nostalgic] Honderd jaar geleden verscheen er in Japan één letter op een glazen buis. [playful] Eén letter! Deze krant was dan nog lang niet af. Kom, de tijdmachine heeft vandaag een radioknop."
+    "[cheerful newsreader] De krant van woensdag! Hou hem droog vast. Het regent, bij tien graden en windkracht vijf. De druppels schrijven een brief op je raam. [playful] Vanavond wordt het hier wat droger. Dus wil je droog wandelen? Dan straks.",
+    "[warm newsreader] Oude foto's van Den Helder krijgen kleur! In januari kun je ze zien, in School Zeven. [amused] Ik gok dat de zee toen ook al nat was. En op Texel droop er deze zomer honing uit de muur van een huis. Daar wonen bijen in, al bijna vijftig jaar. [giggles] Ik klop ook weleens op de muur. Maar dan bromt Harmen.",
+    "[calm, serious] Tweeduizend zesentwintig was in Nederland op twee na het warmste jaar ooit gemeten. De zomer was zelfs de allerwarmste. Daar word ik even stil van. [cheerful] En dan: tien dieren uit de Noordzee krijgen een postzegel. Ook de zager, en dat is een worm. [playful] Ik lik liever aan de zeehond.",
+    "[curious] De velociraptor was stiekem vier soorten. Dat zagen onderzoekers aan de schedels. [tender] In Amerika is een dwergnijlpaardje geboren, en het zoekt nog een naam. En op Sardinië vliegen weer meer dan vijfhonderd gieren. Ooit waren het er nog maar zestig. [delighted] Goed nieuws kan dus ook vliegen!",
+    "[nostalgic] Honderd jaar geleden zong de radio voor het eerst reclame. Een liedje over ontbijt! [playful] Ik zing het niet voor, want dan krijg je honger. Kom, de tijdmachine staat vandaag buiten, in de regen."
    ]
   },
   "klein": {
    "voice": "glovia",
    "paras": [
-    "[curious, playful] Stel, je hebt een kijkgaatje. Waar kijk je nu even naar binnen?",
-    "[whispers, amused] Daar zwaait iets terug. Het heeft heel veel armen.",
-    "[tender, amused] Je tafeltje staat er nog. Er zit kauwgom onder. Van jou?",
-    "[giggles] Slim. Zo weet je ook eindelijk of het lampje echt uitgaat.",
-    "[cheerful, cosy] Dinsdag, onder een deken van wolk. Maar er zit een gaatje in. Zoek je mee?",
-    "[confiding, amused] Het bad ligt in de tuin, en de eend wil er niet meer uit. [whispers] Harmen heeft hem een muts gegeven. Ik zag het door het raam."
+    "[curious, playful] Stel, je krijgt vandaag een uur cadeau. Zomaar. Waar stop je het in?",
+    "[whispers, warm] Goed zo. Ik leg het uur onder je kussen. Stil maar.",
+    "[giggles] Mooi. Dan is het straks half af. En jij helemaal blij.",
+    "[tender, amused] Dat is het moeilijkste van de drie. Harmen oefent al jaren.",
+    "[cheerful, cosy] Woensdag. De regen typt een brief op het raam. Ik kan hem alleen niet lezen.",
+    "[confiding, amused] De schapen bleven logeren. Harmen wilde ze tellen. [whispers] Een, twee, drie... en toen sliep hij al."
    ]
   },
   "schat": {
    "voice": "glovia",
    "paras": [
-    "[curious] Een brief. Hij is dicht. Er zit nog lak op, en een postzegel van heel vroeger. [softly] Er staat geen adres op. Alleen: aan wie nog op zee is. [pause] [whispers] Hij is nooit verstuurd. Ik maak hem niet open. Nog niet."
+    "[curious] Een kaart! Met de hand getekend, en een beetje nat. Hier is de zee, en hier de dijk. [softly] En daar, vlak bij de vuurtoren, staat een kruisje. [pause] [whispers] Maar wacht eens. Dat is precies waar wij nu zitten."
    ]
   },
   "brief": {
    "voice": "glovia",
    "paras": [
-    "[warm, reading a letter] Beste Nel. Ik werk nu bij de radio! Die deftige zanger van gisteren had pantoffels aan. Dat hoor je niet. Niks zeggen hoor! Je Stien.",
-    "[giggles] Oeps. Honderd jaar geheim, en wij lezen het gewoon voor. [whispers] Harmen draagt ze ook, onder de tafel. Met ankertjes."
+    "[warm, reading a letter] Lieve Mien. Het regent nu al dagen. De ramen zijn zo schoon, niemand wil mij nog. Ik zwaai maar naar meeuwen. Kom je? Je Arie.",
+    "[giggles] Arme Arie. Een glazenwasser zonder werk. De regen doet het gratis. [whispers] Mijn raam mag hij morgen doen. Er staat nog een boodschappenlijst van Harmen op."
    ]
   },
   "hoorspel": {
    "voice": "harmen",
    "paras": [
-    "[gruff] Aflevering vier. Ga zitten. Nee, niet op die stoel.",
-    "[low, slowly] In mijn stoel zat een meisje. Klein, met nat haar. En aan een touwtje om haar nek hing een sleutel.",
-    "[grumbles] Wie ben jij, vroeg ik. Ze keek naar haar blote voeten. [quietly] Ik heb het koud, zei ze.",
-    "[gruffly, softly] Dus ik gaf haar mijn sokken. De dikke. [sighs] Daar sta je dan. Midden in de nacht, op zee, op blote voeten.",
-    "[tense, low] Toen tikte ze op het hout. Zeven keer. Eén keer. Zes keer. [slowly] En onder de vloer, waar alleen water is... tikte iets terug.",
-    "[tense] Het kompas begon te draaien. Rond, en rond, en rond. [pause] En toen stond het stil. Precies op dat kruisje.",
-    "[hushed, awed] De mist ging open, als een gordijn. Daar lag een strand. Het staat op geen enkele kaart. Met een hutje. En achter het raam brandde een lamp.",
-    "[whispers] Ze wees. Daar woon ik, zei ze. [long pause] Maar pas over honderd jaar. [long pause] [gruffly] Morgen meer. En ik wil mijn sokken terug."
+    "[gruff] Aflevering vijf. En nee, ik heb mijn sokken nog steeds niet terug.",
+    "[low, slowly] We roeiden naar het strand. Het meisje voorop, ik aan de riemen. Het water maakte geen geluid.",
+    "[tense, low] In het zand stonden voetstappen. Grote. Van laarzen. Ik zette mijn voet ernaast. [long pause] Het waren de mijne.",
+    "[quietly] Bij het hutje hing een bordje, met een halve naam erop. De andere helft is weggewaaid, zei ze. [gruffly] Ik vroeg niet verder. Dat had ik wel moeten doen.",
+    "[tense] Op de deur zat een slot met drie ringen. Ze draaide. Acht. Vijf. Twee. [pause] Klik.",
+    "[softly, surprised] Binnen was het warm. Het rook naar koffie. En aan de muur hing een kalender. [slowly] Tweeduizend... zesentwintig.",
+    "[hushed, awed] Op tafel stond een radio, zo klein als een boterham. Hij ging vanzelf aan. En er kwam een stem uit. Oud, en schor. Hij mopperde over het weer.",
+    "[whispers] Die stem... [long pause] dat was ik. [long pause] [gruffly] Morgen meer. Als ik het durf."
    ]
   },
   "storm": {
    "kind": "sfx",
-   "prompt": "Seamless ambience: inside the small wooden wheelhouse of an old fishing boat at night in thick fog, wood creaking slowly, water dripping from clothes on planks, an oil lamp humming very softly, calm water lapping against the hull, a far away low fog horn once, mysterious and close, no voices, no music"
+   "prompt": "Seamless ambience: a silent unknown beach at night in thinning fog, very soft tiny waves on sand, a small rowing boat knocking gently, slow footsteps in wet sand once, far away an old radio crackling very faintly behind a wooden door, warm fire crackle, mysterious and calm, no voices, no music"
   },
   "tijd": {
    "voice": "glovia",
    "paras": [
-    "[whispers] Vandaag gaan we met de radio. Draai maar aan de knop. [playful] Kraak. Piep. Nee, dat is de maag van Harmen. [delighted] Ja! Daar is negentienzesentwintig!",
-    "[storytelling] Woensdag, negenentwintig december, negentienzesentwintig. In De Bilt wordt het acht graden. Er waait een stevige wind uit het noordwesten. En de zon? Die schijnt nog geen uur. [amused] Honderd jaar later, en nog steeds dezelfde deken.",
-    "[cosy, hushed] Bij wie een radio heeft, zegt iedereen: sst! Je luistert met een koptelefoon. En er is er maar één. [giggles] Dus zit de hele familie met de hoofden tegen elkaar. De een hoort viool, en de ander hoort vooral een oor.",
-    "[amazed] In Japan is het nog gekker. Vier dagen geleden liet een leraar, Kenjiro Takayanagi, iets zien op een glazen buis. Eén letter. Getekend met veertig lijntjes licht. [softly] Het was de letter ie. Zo klein begon daar de televisie.",
-    "[serious, gentle] Niet alles is vrolijk vandaag. In Zwitserland sterft de dichter Rainer Maria Rilke. Hij is eenenvijftig. [softly] Ooit schreef hij brieven aan een jonge dichter, die onzeker was. Die brieven worden nog altijd gelezen. Sommige stemmen gaan niet uit.",
-    "[warm] Draai maar terug. Langs de piep, langs de kraak. Eerst was er één letter. En nu zit ik in je broekzak, en ik hou nooit mijn mond. [whispers] Zet me maar niet te zacht."
+    "[whispers] Kijk eens naar buiten. De regen. En nu heel stil zijn. [amazed] Hij valt omhoog! [playful] Dan loopt de tijd vanzelf achteruit. Hou je muts vast.",
+    "[storytelling] Donderdag, dertig december, negentienzesentwintig. In De Bilt wordt het bijna acht graden. De wind komt uit het westen, en er vallen maar een paar druppels. [amused] De rest van de regen hebben ze voor ons bewaard.",
+    "[cosy, hushed] Vorige week gebeurde er iets moois op de Engelse radio. Een kerstspel, uit een klein kerkje in Cornwall. De dominee had het zelf geschreven. En de spelers? Dat waren gewoon de mensen uit het dorp. [warm] Een heel klein dorp, en het hele land luisterde.",
+    "[giggles] En in Amerika, op kerstavond, zongen vier mannen op de radio. Niet over sterren. Over ontbijtvlokken! Waarschijnlijk de allereerste gezongen reclame. [dry] Toen dachten ze nog: ach, wat leuk.",
+    "[delighted] En in Chicago staan deze maand twee jonge muzikanten samen in de studio. De een is zeventien, en speelt klarinet. De ander is tweeëntwintig, en heeft een trombone. Bijna niemand kent ze. [softly] Benny Goodman. En Glenn Miller.",
+    "[warm] Morgen is het oudejaarsdag. Dan stopt de oude BBC, en begint er een nieuwe. [playful] En wij? Wij laten de regen weer vallen. Naar beneden, zoals het hoort. [whispers] Voel maar. Je schouder is nat. Die druppel is honderd jaar oud."
    ]
   },
   "docu": {
    "voice": "glovia",
    "paras": [
-    "[mysterious] Dit is een koffiekan. Hij staat in een gang, in Engeland. Hij kan niets bijzonders. [amused] En toch hebben er miljoenen mensen naar gekeken.",
-    "[storytelling] Negentieneenennegentig, in Cambridge. Een stuk of vijftien onderzoekers bouwen aan de computers van morgen. En ze hebben samen maar één kan. Sommigen moeten er een paar trappen voor lopen. [dry] En dan is hij leeg.",
-    "[mischievous] Wat doe je dan? Een tweede kan kopen? [laughs] Welnee! Quentin Stafford-Fraser en Paul Jardetzky zetten er een camera bij. Eén dagje knutselen. En toen stond er op hun scherm een piepklein plaatje, grijs en korrelig. Van de kan.",
-    "[delighted] Drie keer per minuut een nieuw plaatje. Is hij vol? Rennen! Is hij leeg? Blijven zitten. [giggles] Zulke knappe koppen. En precies even lui als wij.",
-    "[amazed] Twee jaar later zetten twee collega's de kan op het internet. De eerste webcam ter wereld! En iedereen kwam kijken. Een miljoen keer. Twee miljoen keer. Naar koffie. [whispers] Die ze niet eens konden opdrinken.",
-    "[softly] Maar in tweeduizendeen verhuisde iedereen naar een nieuw gebouw. Op tweeëntwintig augustus, om zes voor elf, drukten drie mannen samen op de knop. Op het laatste plaatje zie je alleen hun vingers. En toen werd het zwart.",
-    "[excited] De kan ging naar de veiling. Een oude kan! Een Duits tijdschrift betaalde er drieduizend driehonderdvijftig pond voor. En de fabriek knapte hem op, helemaal gratis. [amused] Hij deed het weer.",
-    "[playful] Nu staat hij in een museum in Paderborn. En het internet kent nog steeds een grapje: foutcode vierhonderdachttien. Die betekent: ik ben een theepot, ik zet geen koffie. [warm] Zo begon het dus, al dat kijken naar elkaar. Niet met iets groots. Maar met de vraag: is er nog koffie?"
+    "[mysterious] Heel ver weg, in het donker, vliegt een grammofoonplaat. Hij is van goud. [amused] Nou ja, van koper, met een jasje van goud. En er is niemand die hem draait.",
+    "[storytelling] Negentienzevenenzeventig. Twee ruimteschepen gaan op reis: Voyager Eén en Voyager Twee. Ze komen nooit meer terug. En sterrenkundige Carl Sagan denkt: als iemand ze ooit vindt, dan moeten we wel even gedag zeggen.",
+    "[delighted] Dus zeggen ze hallo. In vijfenvijftig talen! Er staan ook golven op, en onweer, en vogels. Zelfs bultruggen zingen mee. [giggles] Stel je voor: iemand van heel ver zet hem op... en de walvis is het eerst aan de beurt.",
+    "[amused] En er kwam anderhalf uur muziek op. Trommels, Bach, en Chuck Berry. Iemand mopperde: rock-'n-roll is iets voor pubers! [playful] Sagan zei: er wonen heel veel pubers op deze planeet.",
+    "[softly] En Blind Willie Johnson. Een blinde zanger uit Texas, die arm bleef tot het eind. In negentienzevenentwintig nam hij een lied op over de nacht. Zonder woorden. Hij bromt alleen, heel zacht. [pause] Nu vliegt zijn stem tussen de sterren.",
+    "[warm] Ann Druyan hielp mee met de plaat. Op één juni belden Carl en zij, en aan het eind van dat gesprek wilden ze trouwen. Twee dagen later werd haar hoofd gemeten. Een uur lang dacht ze aan de aarde, en aan verliefd zijn. Het staat erop. Als één minuut geknetter.",
+    "[amazed] Voyager Eén is nu zo ver weg dat een berichtje er een hele dag over doet. Bijna zesentwintig miljard kilometer! [curious] Roep je vandaag iets? Dan komt het antwoord pas overmorgen.",
+    "[playful] Er zit een naald bij. En een tekening die uitlegt hoe het moet. Over veertigduizend jaar vliegt hij langs een andere ster. [amused] Niet echt dichtbij. Meer zwaaien vanaf de overkant. [warm] Misschien vindt niemand hem ooit. Maar ergens in het donker gaat een plaat, en die zegt: hallo. Wij waren hier. En we hielden van muziek."
    ]
   },
   "showg": {
    "voice": "glovia",
    "paras": [
-    "[bright, energetic] Goeiemorgen! Dit is Radio Offline, op een dinsdag in het grijs. Je mag nog even blijven liggen.",
-    "[amused] Klein feitje. Een schaap onthoudt wel vijftig andere schapen. Aan hun gezicht! Soms twee jaar lang. En een mens die ze goed kennen, onthouden ze ook.",
-    "[teasing] Die ene met die zwarte neus knipoogde naar je.",
-    "[curious] Harmen, kijk eens naar buiten. Wat wordt het?",
-    "[cheerful] Maar soms valt er een streepje zon doorheen!",
-    "[delighted] Dus: laarzen aan, en zoek het gaatje!",
-    "[news voice, warm] Den Helder. Volgend jaar krijgen twintig feesten en evenementen geld van de gemeente. Samen ruim honderddrieënvijftigduizend euro. Voor de Lichtjesloop, de Museumnacht en het Zandspektakel. En voor het eerst ook voor Halloween.",
-    "[cheerful] En vrijdag, op nieuwjaarsdag, rennen ze in Julianadorp de zee in. Voor de vijftigste keer! Om één uur, bij Paal zes. En daarna is er snert.",
-    "[news voice, sporty] Nederland. Marcel Bosker is in Thialf Nederlands kampioen allround geworden. Voor de vierde keer. Daarmee staat hij nu naast Kees Verkerk.",
-    "[amazed] Chris Huizinga werd tweede. Maar hij won wel de tien kilometer. In nog geen dertien minuten!",
-    "[news voice, delighted] De wereld. Op het WK darts in Londen staat voor het eerst een vrouw bij de laatste zestien. Ze heet Beau Greaves.",
-    "[curious, soft] En in het stof van de maan zit misschien een dagboek van ontplofte sterren. Tot wel honderd miljoen jaar terug. Onderzoekers uit Hawaï hebben berekend hoe je dat kunt lezen.",
-    "[nostalgic] Honderd jaar geleden, in december negentienzesentwintig, liet een leraar in Japan één letter zien op een glazen buis. In veertig lijntjes. Zo begon daar de televisie.",
-    "[laughing] Harmen! Jij bent zelf een radio.",
-    "[warm] En nu het ochtendlied. Voor iedereen die nog onder de deken ligt. Grijs is ook een kleur!",
-    "[whispers] Harmen... jij danste met een schaap.",
-    "[warm, happy] Tot morgen! En zie je vandaag een streepje zon? Vouw het op, en stop het in je zak."
+    "[bright, energetic] Goeiemorgen! Dit is Radio Offline, op een woensdag met stippen. Wie nog in bed ligt, heeft gelijk.",
+    "[amused] Klein feitje. Een regendruppel lijkt helemaal niet op een traan. Een dikke druppel is plat van onderen, en bol van boven. Precies een hamburgerbroodje!",
+    "[teasing] Dan is dat broodje in ieder geval niet droog.",
+    "[curious] Harmen, kijk eens naar buiten. Wat doet het weer?",
+    "[cheerful] Maar vanavond wordt het hier wat droger!",
+    "[delighted] Dus: capuchon op, en mik op de plassen!",
+    "[news voice, warm] Den Helder. Oude foto's van de stad krijgen weer kleur, met hulp van de computer. Huisduinen, de Donkere Duinen, en het oude Helder dat in de oorlog werd gesloopt. In januari te zien in School Zeven, op de negentiende en de zesentwintigste.",
+    "[delighted] En op Texel, in Den Hoorn, droop deze zomer ineens honing uit de muur van een huis. Er wonen bijen in. Al bijna vijftig jaar!",
+    "[news voice, serious] Nederland. Tweeduizend zesentwintig was op twee na het warmste jaar sinds het begin van de metingen. Gemiddeld elf komma zeven graden. En de zomer was de warmste ooit gemeten, zegt het KNMI.",
+    "[cheerful] En iets kleiners. Tien dieren uit de Noordzee komen op een postzegel. De zeehond, de bruinvis, de zeekat. En de zager. Dat is een worm!",
+    "[news voice, amazed] De wereld. De velociraptor, die kleine snelle dinosaurus, blijkt niet één soort te zijn. Het zijn er vier! Onderzoekers keken nog eens goed naar de schedels uit de Gobiwoestijn.",
+    "[tender, excited] En in Amerika is een dwergnijlpaardje geboren. Het is nu negen dagen oud. Gisteren mochten de mensen het voor het eerst zien. Het heeft nog geen naam. En iedereen mag er een bedenken!",
+    "[nostalgic] Honderd jaar geleden, in december negentienzesentwintig, zong een radio in Amerika voor het eerst reclame. Een liedje, over ontbijt.",
+    "[laughing] Harmen! Jij neuriede het net nog.",
+    "[warm] En nu het ochtendlied. Luister maar, de druppels doen mee. De regen schrijft!",
+    "[whispers] Harmen... jij schreef iets op het beslagen raam.",
+    "[warm, happy] Tot morgen! En tikt er vandaag iets op je raam? Tik dan even terug."
    ]
   },
   "showh": {
    "voice": "harmen",
    "paras": [
-    "[dry] Ik ben al sinds vier uur op.",
-    "[grumbles] Dan herkennen er vijftig mij. Dat is meer dan in de supermarkt.",
-    "[gruffly] Wij kennen elkaar van vroeger.",
-    "[grumbles] Grijs. Negen graden, en windkracht vijf uit het zuidwesten. De lucht hangt erbij als een natte wollen trui.",
-    "[gruffly] Een streepje. Dat is een foutje in de trui. Vanavond komt de regen. En die blijft morgen logeren.",
-    "[dry] Dan ga ik als mezelf. Dat is eng genoeg.",
-    "[grumbles] Ik doe alleen het laatste stuk. Met een lepel.",
-    "[impressed, gruff] Verkerk. Kijk. Dan mag je je muts afzetten.",
-    "[dry] Dan is mijn eitje net te hard.",
-    "[gruffly, pleased] Goed zo. Ik raak het sleutelgat niet eens.",
-    "[pause] [quietly] En ik weet niet eens waar mijn bril ligt.",
-    "[grumbles] Eén letter. Dat was genoeg geweest.",
-    "[dry] Zij vroeg mij.",
-    "[grumbles] Eerst uitwringen."
+    "[dry] Ik lag in bed. Toen lekte het.",
+    "[grumbles] Nu heb ik honger. En een natte kraag.",
+    "[gruffly] Ik lach vanbinnen.",
+    "[grumbles] Het lekt. Tien graden, en windkracht vijf uit het zuidwesten. Iemand heeft de kraan daarboven niet dichtgedraaid.",
+    "[gruffly] Dan is hij leeg. Morgen vult hij bij. En dan is het nog maar zeven graden.",
+    "[quietly] Mijn vader was altijd grijs op de foto. Ik dacht dat hij zo wás.",
+    "[dry] Bij mij komt er alleen water uit de muur.",
+    "[serious, low] Daar maak ik geen grapje over.",
+    "[pleased, gruff] Eindelijk. Een worm met een portret.",
+    "[grumbles] Vier. Ik had aan één al genoeg.",
+    "[pause] [gruffly] Harmen. Dat is een goede naam.",
+    "[grumbles] En sindsdien houdt het niet meer op.",
+    "[dry] Een boodschappenlijst.",
+    "[grumbles] Zachtjes. Het is dun glas."
    ]
   },
   "komg": {
    "voice": "glovia",
    "paras": [
-    "[gasps] Te laat! De bus is weg, het bad ligt in de tuin... [delighted] maar daar staan drie schapen! En ik heb een wasmand!",
-    "[shouting] Harmen! Drie schapenkracht! Niet naar dat gras! Niet naar dat graaaas!",
-    "[out of breath] Hoi. [pause] Eentje eet jouw weerbericht op.",
-    "[proud] En ze hebben de hele weg voorrang gekregen!"
+    "[gasps] Te laat! De schapen slapen, de eend heeft het bad... [delighted] maar het fietspad staat blank! En ik heb een strijkplank!",
+    "[shouting] Harmen! Ik surf! Opzij, meeuw! Hoe rem je een strijkplaaaank!",
+    "[out of breath] Hoi. [pause] Ik ben helemaal glad.",
+    "[proud] Dat is geen kreukel. Dat is een golf!"
    ]
   },
   "komh": {
    "voice": "harmen",
    "paras": [
-    "[grumbles] Stil op de dijk. Te stil. [pause] Ik hoor geblaat.",
-    "[dry] Dan weet hij nu ook dat het grijs wordt.",
-    "[gruffly] Wie wol heeft, achteraan. We zijn live."
+    "[grumbles] Regen op het dak. [pause] En iets met een snoer eraan.",
+    "[dry] Je haar anders niet.",
+    "[gruffly] Handdoek om. We zijn live."
    ]
   },
   "wandeling": {
    "kind": "sfx",
-   "prompt": "Seamless ambience: a narrow street in the French Quarter of New Orleans on a warm late evening after rain, a muted jazz trumpet and a soft piano far away behind closed doors, water dripping from iron balconies, crickets, a distant steamboat whistle on the river, footsteps passing once on wet stone, no speech"
+   "prompt": "Seamless ambience: a huge frozen lake in northern Finland in the middle of a very cold clear night, the ice sings with long eerie descending chirps, deep booms and laser-like pings travelling far away under the ice, very soft wind over snow, one distant owl, vast silence between the sounds, no voices, no music"
   },
   "showbed": {
    "kind": "music",
-   "prompt": "Instrumental only, no vocals. 60 seconds. Cosy grey Tuesday morning radio bed, 100 bpm, warm Wurlitzer electric piano, brushed drums, round upright bass, playful pizzicato and a little clarinet, relaxed and funny, steady level, easy to talk over, loops well"
+   "prompt": "Instrumental only, no vocals. 60 seconds. Cosy rainy Wednesday morning radio bed, 96 bpm, marimba playing like raindrops, soft nylon guitar, round upright bass, light shaker, a cheeky muted trumpet now and then, relaxed and funny, steady level, easy to talk over, loops well"
   },
   "tijdmuziek": {
    "kind": "music",
-   "prompt": "Instrumental only, no vocals. 80 seconds. 1926 radio evening: starts with a shy muted violin and a small dance orchestra as if heard through an old crystal radio, then curious celesta and koto-like plucked notes, then a tender slow solo piano for a farewell, then a warm hopeful ending with strings, gentle film music, steady level under a storyteller"
+   "prompt": "Instrumental only, no vocals. 60 seconds. Time travel through rain in December 1926: starts with harp and reversed piano notes rising like rain that falls upward, then a small village harmonium with warm strings, then a cheerful barbershop-like tune on banjo and tuba, then early Chicago jazz with clarinet and trombone, then soft falling piano drops at the end, gentle film music, steady level under a storyteller"
   },
   "documuziek": {
    "kind": "music",
-   "prompt": "Instrumental only, no vocals. 90 seconds. Funny laboratory story for a documentary: sneaky bass clarinet, bubbling vibraphone like coffee, light brushed drums, old computer blips used as percussion, building to a cheerful small brass band in the middle, a tender soft piano moment, then a warm smiling ending, steady level under a storyteller"
+   "prompt": "Instrumental only, no vocals. 60 seconds. Tender space documentary: slow warm analog synthesizer and a lonely slide guitar far away, small glockenspiel stars, a playful light rhythm in the middle, then a very quiet moment with only one low cello, then a wide hopeful ending with strings and a soft turntable crackle, steady level under a storyteller"
   },
   "lied": {
    "kind": "music",
-   "prompt": "60 seconds. Warm Dutch retro soul pop, 104 bpm, tambourine, round electric bass, Hammond organ, small horn section, hand claps, smiling close female vocal, a cosy grey Tuesday morning under a blanket, sung in Dutch with clear words. Sing every line once. Short 5 second intro, two verses with a chorus between them, the ending is the same bass and tambourine groove as the intro so it can go round.\n\nLyrics:\nDinsdag, en de lucht is wol\neen deken tot de zee\nhet hele dorp is dromen vol\nen ik droom even mee\n\nGrijs is ook een kleur\nzing ik zacht voor jou\nmet een streepje bij de deur\nvan goud en een beetje blauw\n\nDe meeuw loopt op zijn sokken\nde koffie pruttelt zacht\nik hoor de verre klokken\nde dag heeft op ons gewacht",
+   "prompt": "60 seconds. Gentle Dutch chamber folk in G major, 76 bpm in three four, fingerpicked nylon guitar, wooden flute, upright bass, a soft muted trumpet answering now and then, close warm female vocal, quiet rain on a window on a Wednesday morning, sung in Dutch with clear words. Sing every line once. Short 5 second intro, two verses with a chorus between them, the ending is the same guitar and flute figure as the intro so it can go round.\n\nLyrics:\nWoensdag, en de regen schrijft\neen brief op alle ruiten\nik lees hem met een kop in de hand\nde wereld wacht wel buiten\n\nTik tik, lieve regen\nschrijf maar lekker door\nik kom je straks wel tegen\nmet een liedje in mijn oor\n\nDe meeuw zit onder de dakrand\nen moppert in zijn veren\ntien graden, en de natte dijk\nzal ons het glimmen leren",
    "lyrics": [
     [
-     "Dinsdag, en de lucht is wol",
-     "een deken tot de zee"
+     "Woensdag, en de regen schrijft",
+     "een brief op alle ruiten"
     ],
     [
-     "het hele dorp is dromen vol",
-     "en ik droom even mee"
+     "ik lees hem met een kop in de hand",
+     "de wereld wacht wel buiten"
     ],
     [
-     "Grijs is ook een kleur",
-     "zing ik zacht voor jou"
+     "Tik tik, lieve regen",
+     "schrijf maar lekker door"
     ],
     [
-     "met een streepje bij de deur",
-     "van goud en een beetje blauw"
+     "ik kom je straks wel tegen",
+     "met een liedje in mijn oor"
     ],
     [
-     "De meeuw loopt op zijn sokken",
-     "de koffie pruttelt zacht"
+     "De meeuw zit onder de dakrand",
+     "en moppert in zijn veren"
     ],
     [
-     "ik hoor de verre klokken",
-     "de dag heeft op ons gewacht"
+     "tien graden, en de natte dijk",
+     "zal ons het glimmen leren"
     ]
    ],
-   "name": "Grijs is ook een kleur"
+   "name": "De regen schrijft"
   },
   "komgeluid": {
    "kind": "sfx",
-   "prompt": "Cartoon sound: a wicker laundry basket pulled fast over a bumpy grass dike by three galloping sheep, sheep bleating, small bells jingling, clothes pegs rattling, then a big tumbling crash into a door and one surprised baa"
-  },
-  "middaglied": {
-   "kind": "music",
-   "prompt": "60 seconds. Light Dutch reggae pop, 84 bpm, offbeat guitar, melodica, warm deep bass, bongos, relaxed cheerful female vocal, a grey afternoon on the dike with one small ray of sun, sung in Dutch with clear words. Sing every line once. Short 5 second intro, the ending returns to the melodica tune of the intro.\n\nLyrics:\nIk zocht het gaatje in de lucht\nmet laarzen aan en al\ntoen viel er met een diepe zucht\neen streepje op de wal\n\nVouw het op, stop het weg\nin de zak van je jas\nen heb je straks een beetje pech\ndan weet je dat het er was",
-   "name": "Een streepje zon",
-   "lyrics": [
-    [
-     "Ik zocht het gaatje in de lucht",
-     "met laarzen aan en al"
-    ],
-    [
-     "toen viel er met een diepe zucht",
-     "een streepje op de wal"
-    ],
-    [
-     "Vouw het op, stop het weg",
-     "in de zak van je jas"
-    ],
-    [
-     "en heb je straks een beetje pech",
-     "dan weet je dat het er was"
-    ]
-   ]
-  },
-  "avondlied": {
-   "kind": "music",
-   "prompt": "60 seconds. Slow warm Dutch blues, 60 bpm in twelve eight, soft slide guitar, Hammond organ, brushed drums, low close female vocal, evening rain on the window and one lamp, sung in Dutch with clear words. Sing every line once. Short 5 second intro, the ending returns to the first slide guitar phrase.\n\nLyrics:\nOm acht uur klopt de regen aan\nhij komt precies op tijd\nik laat de lamp een uurtje aan\nvoor wie zijn weg is kwijt\n\nKom maar binnen, trage nacht\nhang je jas maar neer\nwie zo lang op stilte wacht\ndie hoort haar elke keer",
-   "name": "Regen om acht uur",
-   "lyrics": [
-    [
-     "Om acht uur klopt de regen aan",
-     "hij komt precies op tijd"
-    ],
-    [
-     "ik laat de lamp een uurtje aan",
-     "voor wie zijn weg is kwijt"
-    ],
-    [
-     "Kom maar binnen, trage nacht",
-     "hang je jas maar neer"
-    ],
-    [
-     "wie zo lang op stilte wacht",
-     "die hoort haar elke keer"
-    ]
-   ]
-  },
-  "nachtlied": {
-   "kind": "music",
-   "prompt": "60 seconds. Very quiet Dutch dream lullaby, 50 bpm, kalimba, soft nylon guitar harmonics, warm airy synth pad like slow waves, almost whispered female vocal, a half moon above the sea, sung in Dutch with clear words. Sing every line once. Short 6 second intro, very soft ending that fits the beginning.\n\nLyrics:\nDe maan is half, de rest slaapt al\nen ligt in zee te dromen\nze legt haar licht stil op de wal\nde golven gaan en komen\n\nAdem in, adem uit\nzoals het water doet\nde regen fluistert op de ruit\nhet is al goed, al goed",
-   "name": "Een halve maan",
-   "lyrics": [
-    [
-     "De maan is half, de rest slaapt al",
-     "en ligt in zee te dromen"
-    ],
-    [
-     "ze legt haar licht stil op de wal",
-     "de golven gaan en komen"
-    ],
-    [
-     "Adem in, adem uit",
-     "zoals het water doet"
-    ],
-    [
-     "de regen fluistert op de ruit",
-     "het is al goed, al goed"
-    ]
-   ]
+   "prompt": "Cartoon sound: an ironing board surfing fast over a flooded bicycle path, water spraying and splashing, a metal frame rattling, an electric plug skipping over the tiles behind it, a startled seagull squawk, then a big splash and a crash into a door with a metal twang"
   }
  },
  "clips": {
@@ -890,127 +833,66 @@
    "bed": "storm",
    "gap": 0.9,
    "marks": {
-    "SLEUTEL": [
-     "sleutel",
+    "RIEM": [
+     "riemen",
      1
     ],
-    "SOK": [
-     "sokken",
+    "STAP": [
+     "voetstappen",
      1
     ],
-    "TIK": [
-     "Zeven",
+    "MIJN": [
+     "mijne",
      1
     ],
-    "TERUG": [
-     "terug",
+    "BORD": [
+     "bordje",
      1
     ],
-    "DRAAI": [
-     "draaien",
+    "SLOT": [
+     "slot",
      1
     ],
-    "MIST": [
-     "mist",
+    "KLIK": [
+     "Klik",
      1
     ],
-    "LAMP": [
-     "lamp",
+    "BINNEN": [
+     "Binnen",
      1
     ],
-    "WEES": [
-     "wees",
+    "KAL": [
+     "kalender",
      1
+    ],
+    "RADIO": [
+     "radio",
+     1
+    ],
+    "STEM": [
+     "stem",
+     1
+    ],
+    "ACHT": [
+     "Acht",
+     1
+    ],
+    "VIJF": [
+     "Vijf",
+     2
+    ],
+    "TWEE": [
+     "Twee",
+     1
+    ],
+    "IK": [
+     "dat",
+     2
     ]
    }
   },
   "walk": "wandeling",
   "song": "lied"
  },
- "songs": [
-  {
-   "slot": 1,
-   "f": "2026-12-29-1.mp3",
-   "name": "Een streepje zon",
-   "len": 60.0,
-   "lines": [
-    [
-     11.54,
-     21.14,
-     "Ik zocht het gaatje in de lucht met laarzen aan en al"
-    ],
-    [
-     22.94,
-     29.9,
-     "toen viel er met een diepe zucht een streepje op de wal"
-    ],
-    [
-     34.68,
-     40.96,
-     "Vouw het op, stop het weg in de zak van je jas"
-    ],
-    [
-     40.12,
-     47.52,
-     "en heb je straks een beetje pech dan weet je dat het er was"
-    ]
-   ]
-  },
-  {
-   "slot": 2,
-   "f": "2026-12-29-2.mp3",
-   "name": "Regen om acht uur",
-   "len": 60.0,
-   "lines": [
-    [
-     13.4,
-     21.36,
-     "Om acht uur klopt de regen aan hij komt precies op tijd"
-    ],
-    [
-     21.9,
-     29.3,
-     "ik laat de lamp een uurtje aan voor wie zijn weg is kwijt"
-    ],
-    [
-     31.06,
-     39.64,
-     "Kom maar binnen, trage nacht hang je jas maar neer"
-    ],
-    [
-     40.06,
-     47.32,
-     "wie zo lang op stilte wacht die hoort haar elke keer"
-    ]
-   ]
-  },
-  {
-   "slot": 3,
-   "f": "2026-12-29-3.mp3",
-   "name": "Een halve maan",
-   "len": 60.0,
-   "lines": [
-    [
-     14.02,
-     23.4,
-     "De maan is half, de rest slaapt al en ligt in zee te dromen"
-    ],
-    [
-     23.58,
-     33.04,
-     "ze legt haar licht stil op de wal de golven gaan en komen"
-    ],
-    [
-     42.56,
-     48.16,
-     "Adem in, adem uit zoals het water doet"
-    ],
-    [
-     47.64,
-     56.44,
-     "de regen fluistert op de ruit het is al goed, al goed"
-    ]
-   ]
-  }
- ]
+ "songs": []
 }

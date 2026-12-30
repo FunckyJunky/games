@@ -140,28 +140,28 @@
     {
       "id": "erroroffline",
       "name": "Glovia",
-      "version": "2026.12.29",
-      "built": "2026-12-29",
+      "version": "2026.12.30",
+      "built": "2026-12-30",
       "about": "Elke ochtend iets nieuws: krant, brief, lied, radioshow, tijdmachine en Glovia in haar hutje. Werkt zonder internet.",
       "category": "app",
       "desktop": "erroroffline.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/erroroffline.opk",
-      "size": 26279936,
-      "sha256": "c3efdf58628a7c598d292563ad09e89fca4e3e48a5e6621975356a445cd6ca0e",
+      "size": 26697728,
+      "sha256": "324e94293816dd47daed4a24f9fc8480ad9f8c641829fe58389425df34369da7",
       "icon": "icons/erroroffline.png",
       "shot": "shots/erroroffline.png",
-      "notes": "Een brief die nooit verstuurd is, de beroemdste koffiekan ter wereld, aflevering vier van de Grietje, en Glovia laat zich naar de studio trekken. Buiten: een grijze deken met een gaatje erin.",
+      "notes": "Een kaart met een kruisje, een gouden plaat in het donker, aflevering vijf van de Grietje, en Glovia surft naar de studio. Buiten: regen, die een brief schrijft.",
       "parts": [
         {
-          "path": "opkparts/erroroffline/erroroffline-c3efdf58628a.000",
+          "path": "opkparts/erroroffline/erroroffline-324e94293816.000",
           "size": 25165824,
-          "sha256": "af205735653f8f8515f8b89592a9485f9644976ccb73672b6c45befe82a2f090"
+          "sha256": "cac79172263ed98eb0bb612e12c0c440d4d284aef50670355132846ac5d49424"
         },
         {
-          "path": "opkparts/erroroffline/erroroffline-c3efdf58628a.001",
-          "size": 1114112,
-          "sha256": "765ef3f0e73a79a9d4fe7fd6649041b62b19c439d2efa8cf436da4c04be8599c"
+          "path": "opkparts/erroroffline/erroroffline-324e94293816.001",
+          "size": 1531904,
+          "sha256": "f9065ca55de917e413245925e8e016026fb85618f3f8f89b9af0cd20d1882512"
         }
       ]
     },
@@ -482,7 +482,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-29T21:23Z",
+  "updated": "2026-12-30T01:57Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",

@@ -128,3 +128,12 @@ The diary in the hut shows the real journal of the big Glovia (`page()` in publi
 - News: only addresses that a search result gave can be opened, front pages can not. Search for the subject first (texelsecourant.nl, denheldersdagblad.nl, oogtv.nl and sciencedaily.com open well, and their pages list more headlines). Weather a hundred years ago: genealogieonline.nl/de/over-de-dag/1926/12/29.
 - The clone of the session is shallow: `git fetch` in it can take minutes. A fresh `git clone --filter=blob:none --single-branch --branch main` in another folder takes a second; put the changed files in it, commit and push from there.
 - `build.sh` takes about 2 to 5 minutes, look.py 3: give the shell enough time or run them in the background.
+
+## What the night of 30 December 2026 learned
+- Real prices in the flow: a speech take costs half a credit a letter, 60 s of music 450, 30 s of ambience 50, a transcription of a song 330 (of speech 0). A whole day with one song is about 7,200, with the three extra songs about 9,500. `estimate_only` says twice as much for music. The estimate counts as nothing until it is run, so ask it freely.
+- The three extra songs were left out: what is left, shared over the days until the credits start again, was less than a whole day costs. Work that out every night with account_get_usage (left / days until the reset against the 7,200 above). Without them: take the three takes out of `takes` in day.json (a TODO there stops check.py); the phone then plays the morning song.
+- Film music of an earlier day can not simply be used again: check.py calls the same prompt a leftover. 60 s instead of 90 is enough, make.py makes it go round.
+- A mark in `play` takes the first time a word is heard, also in "Aflevering vijf": give the number, `["Vijf",2]`. A mark in `tm` or `dc` is always the first one: choose a word that comes only once.
+- Names that are taken in the engine: KOP (kat.h), TB (app.c), N (app.c), LMP( ) as a macro. In the picture of the radio play words belong at y 160 or lower.
+- In the cloud the live catalog can not be opened at all when nobody is there to say yes (shell 403, web tool asks for permission). The check run of the commit on GitHub and the files in main are then the only proof; say so in the last message.
+- `git fetch` in the clone of the session hangs: begin with the fresh clone (see 29 December) and do all the work there. The whole night was done in about an hour.

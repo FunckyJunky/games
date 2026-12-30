@@ -59,3 +59,18 @@
 - show facts: a sheep remembers fifty faces; Harmen goes to Halloween as himself, his egg in ten kilometres, cannot find his glasses; he danced with a sheep ("she asked me"); a strip of sun: wring it out first
 - way in: a washing basket behind three sheep that stop for grass; one eats the weather report
 - greeting: Tuesday, under a blanket of cloud
+## 2026-12-30, number 5, code 852
+- paper: rain that writes a letter on the window, 10 degrees, a little drier in the evening; old photos of Den Helder in colour (School 7), honey out of a wall in Den Hoorn on Texel; 2026 third warmest year (KNMI), ten North Sea animals on stamps and one is a worm; the velociraptor was four species, a pygmy hippo of nine days without a name, the vultures of Sardinia; the first song about breakfast
+- letter: Arie, window cleaner in Amsterdam, to Mien: it rains, nobody needs him, he waves at gulls
+- song: De regen schrijft (chamber folk in three four, flute, nylon guitar, muted trumpet; handwriting on the window, pans that play, a grumbling gull). No songs for the phone (credits). Written but never made: Laarzen aan (cumbia), Twee natte jassen (tango), De haven slaapt (cello lullaby)
+- radio play 5: rowing to the beach without a sound; footprints of boots in the sand, they are his own; half a name on a sign, the wind took the rest; a lock with three rings, 8-5-2; inside coffee and a calendar of 2026; on the table a radio as small as a sandwich, and the old voice that grumbles about the weather is his own
+- question: you get an hour as a present, where do you put it: sleep, tinkering, nothing
+- diary: the sheep stay over, Harmen wants to count them and sleeps at three (29)
+- time machine: Thursday 30 December 1926 through rain that falls upward: nearly 8 degrees in De Bilt, the nativity play of St Hilary in Cornwall on the BBC, the first sung advertisement (Minneapolis, Christmas Eve), Benny Goodman and Glenn Miller in one studio in Chicago, the last day but one of the old BBC
+- documentary: the golden record of Voyager: 55 languages, the whale, Chuck Berry and the teenagers, Blind Willie Johnson, Ann Druyan's hour of thinking, one light-day away
+- riddle: falls all day and never has a plaster = the rain; slide picture: the baby hippo in its bath
+- find 5 of set 1: a map with a cross near the lighthouse, "that is exactly where we are now"
+- walk: Lake Inari in Finland at one in the night, singing ice, northern lights
+- show facts: a raindrop has the shape of a hamburger bun; it leaks in Harmen's bed; his father was always grey in the photo, Harmen is a good name for a hippo, a shopping list on the steamed up window
+- way in: surfing on an ironing board over the flooded cycle path, the plug hops behind
+- greeting: Wednesday, the rain types a letter
