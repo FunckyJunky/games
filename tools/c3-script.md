@@ -11,3 +11,10 @@ No commit, no deploy: the script goes straight into the site's database (D1 `gam
 Another app on the board? Send the PLAYER first, also without a deploy (a built app of the launcher's list):
    `INSERT INTO c3_select (chan, app, at) VALUES ('launch', 'player', unixepoch() * 1000) ON CONFLICT(chan) DO UPDATE SET app = excluded.app, at = excluded.at`
 The same line switches to any other built app (`pet`, `fire`, `clock`, ...). Commit the script afterwards.
+
+## Saved ones
+
+What the user wants to keep is in the table `c3_saved` (name, src, at), under the name they gave it (`vuur`: the light of a fire). Keep one:
+   `INSERT INTO c3_saved VALUES (?1, ?2, unixepoch()) ON CONFLICT(name) DO UPDATE SET src = excluded.src, at = excluded.at`
+Back on the panel:
+   `UPDATE c3_script SET rev = max(rev + 1, unixepoch()), state = NULL, name = ?1, src = (SELECT src FROM c3_saved WHERE name = ?1) WHERE chan = 'launch' AND EXISTS (SELECT 1 FROM c3_saved WHERE name = ?1)`
