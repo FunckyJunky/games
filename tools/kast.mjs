@@ -20,6 +20,10 @@ const oldBin = await (async () => { try { const a = readFileSync("public/kast/ka
 const SINDS = JSON.parse(process.env.KAST_SINDS ? readFileSync(process.env.KAST_SINDS, "utf8") : /<script>window\.SINDS=(.*?)<\/script>/.exec(oldBin)?.[1] || "{}"), now = Date.now(), win = {};
 for (const f of ["boeken.js", "devices.js", "apps.js"]) runInNewContext(read(f), { window: win });
 stamp(SINDS, [...win.BOEKEN, ...win.DEVICES, ...win.APPS], now);
+// TIJD[project|step] = when a step of the process list was first packed, so the updates show a time. 0 = older than this list.
+const TIJD = JSON.parse(process.env.KAST_TIJD ? readFileSync(process.env.KAST_TIJD, "utf8") : /window\.TIJD=(\{.*?\});?<\/script>/.exec(oldBin)?.[1] || "{}");
+for (const b of [...win.BOEKEN, ...win.DEVICES, ...win.APPS]) for (const p of b.proces || []) TIJD[b.id + "|" + p.t] ??= now;
+html = html.replace("<script>", () => "<script>window.TIJD=" + JSON.stringify(TIJD).replace(/</g, "\\u003c") + "</script><script>");
 html = html.replace("<script>", () => "<script>window.SINDS=" + JSON.stringify(SINDS).replace(/</g, "\\u003c") + "</script><script>");
 if (/(src|href)="(covers|beelden)\//.test(html)) throw new Error("a picture is left outside");
 if (!/^\s*<!doctype/i.test(html)) html = '<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' + html;
@@ -40,13 +44,20 @@ for (const b of [...win.BOEKEN, ...win.DEVICES, ...win.APPS]) if (b.kop) KOPPEN[
 const PAKKEN = {}, pakken = {};
 if (existsSync(join(dir, "kamers.js"))) {
   runInNewContext(read("kamers.js"), { window: win }); const K = Object.keys(win.KAMERS);
-  for (const k of K) pakken["kamer-" + k] = ["huis", "rij", "kaart", "muur"].map((d) => `kamer/${k}-${d}.webp`);
+  for (const k of K) pakken["kamer-" + k] = ["huis", "rij", "kaart", "muur", "kop0", "kop1", "kop2"].map((d) => `kamer/${k}-${d}.webp`);
   pakken.stalen = K.map((k) => `kamer/${k}-klein.webp`);
   for (const [s, l] of [["g", win.BOEKEN], ["d", win.DEVICES], ["a", win.APPS]]) pakken["los-" + s] = l.filter((b) => win.LOS[b.id]).map((b) => `los/${b.id}.webp`);
 }
+// The live 3D rooms: the models and pictures go in a pack, the engine and three.js (no names in it) stand open in public/kast/live/.
+let livepad = "";
+if (existsSync(join(dir, "live/kamer3d.js"))) {
+  pakken.live = ["vorm.bin", "covers.webp", "disks.webp", "schermen.webp", "hout.webp", "houtn.webp", "muur.webp"].map((f) => "live/" + f); mkdirSync("public/kast/live", { recursive: true });
+  for (const f of ["kamer3d.js", "three.module.min.js"]) writeFileSync("public/kast/live/" + f, readFileSync(join(dir, "live", f)));
+  livepad = "/kast/live/kamer3d.js?v=" + (await sha(readFileSync(join(dir, "live/kamer3d.js")))).toString("hex").slice(0, 10);
+}
 for (const [n, files] of Object.entries(pakken)) PAKKEN[n] = [await pak(files), files];
 for (const f of readdirSync("public/kast/kop")) if (!keep.has(f)) rmSync("public/kast/kop/" + f);
-html = html.replace("<script>", () => "<script>window.KOPPEN=" + JSON.stringify(KOPPEN) + (Object.keys(PAKKEN).length ? ";window.PAKKEN=" + JSON.stringify(PAKKEN) : "") + "</script><script>");
+html = html.replace("<script>", () => "<script>window.KOPPEN=" + JSON.stringify(KOPPEN) + (Object.keys(PAKKEN).length ? ";window.PAKKEN=" + JSON.stringify(PAKKEN) + (livepad ? ";window.LIVEPAD=" + JSON.stringify(livepad) : "") : "") + "</script><script>");
 const salt = c.getRandomValues(new Uint8Array(16)), iv = c.getRandomValues(new Uint8Array(12));
 const k = await sleutel(salt, "encrypt");
 const enc = Buffer.from(await c.subtle.encrypt({ name: "AES-GCM", iv }, k, new TextEncoder().encode(html)));
