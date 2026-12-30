@@ -346,7 +346,7 @@ public/                 the website
                         listen (words + loudness, src/micro_ear.js; the sound is not kept), recent_alerts. check.jpg is
                         the CC0 cat from scikit-image, for /api/micro/check.
   mini/                 MINI.EXE (error.blue/mini): the Chrome flasher for the Waveshare ESP32-C6-Touch-LCD-1.47: MOUSE.EXE
-                        (Bluetooth touch mouse), BUDDY.EXE (Claude desktop's Hardware Buddy), FACTORY.BIN. Each program
+                        (Bluetooth touch mouse), GLOVIA.EXE (Glovia in her hut), BUDDY.EXE (Claude desktop's Hardware Buddy), FACTORY.BIN. Each program
                         has a WIFI SYNC switch: which of its two builds goes on. See esp32/MiniMouse/README.md, src/mini.js.
   flash/                FLASH.EXE (error.blue/flash, APPS tab, logo `flash`): every board flasher as an app on one home screen.
                         Pick a board and its window opens with the programs its flasher has (read live from rlcd/, knob/,

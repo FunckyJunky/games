@@ -12,19 +12,23 @@ const ok = (n, v) => { console.log((v ? 'ok      ' : 'FAILED  ') + n); if (!v) b
     let ctl; const say = (s) => ctl.enqueue(new TextEncoder().encode(s + '\r\n')); window.heard = [];
     const port = { getInfo: () => ({ usbVendorId: 0x303a, usbProductId: 0x1001 }), async open() { this.readable = new ReadableStream({ start(c) { ctl = c; } });
       this.writable = new WritableStream({ write(d) { for (const l of new TextDecoder().decode(d).split('\n').filter(Boolean)) { window.heard.push(l); setTimeout(async () => {
-        if (l === 'HELLO') say('MINI mouse|1.0|AB12|1'); else if (l === 'KEY') say('KEY ' + key); else if (l === 'SCAN') { say('NET -50|6|0|HOME'); say('NET -80|1|1|CAFE'); say('END SCAN'); }
+        if (l === 'HELLO') say('MINI mouse|1.0|AB12|1'); else if (l.startsWith('GLO ')) say('OK GLO'); else if (l === 'KEY') say('KEY ' + key); else if (l === 'SCAN') { say('NET -50|6|0|HOME'); say('NET -80|1|1|CAFE'); say('END SCAN'); }
         else if (l.startsWith('WIFI ')) { say('OK WIFI'); say('LINK LOST|8'); await window.boardOnline(); say('LINK ONLINE|'); } else if (l.startsWith('SPEED')) say('OK SPEED 4'); else if (l === 'INFO') say('INFO: mouse 1.0'); else say('ERR what?'); }, 20); } } }); }, async close() {}, async setSignals() {} };
     Object.defineProperty(navigator, 'serial', { value: { getPorts: async () => [port], requestPort: async () => port, addEventListener() {} } });
   }, key);
   await p.goto(U + '/mini/'); await p.waitForSelector('.prog');
-  ok('three programs', await p.locator('.prog').count() === 3);
+  const at = (id) => p.locator('.prog').nth(ids.indexOf(id)); const ids = (await (await fetch(U + '/mini/programs.json')).json()).programs.map((x) => x.id); ok('four programs', await p.locator('.prog').count() === 4 && ids.join() === 'mouse,buddy,glovia,factory');
   const sw = p.locator('input[role=switch]');
-  ok('mouse and buddy can sync, factory not', !(await sw.nth(0).isDisabled()) && !(await sw.nth(1).isDisabled()) && await sw.nth(2).isDisabled());
-  ok('factory says why', /not possible/.test(await p.locator('.sw').nth(2).textContent()));
+  ok('ours can sync, factory not', !(await sw.nth(0).isDisabled()) && !(await sw.nth(1).isDisabled()) && !(await sw.nth(2).isDisabled()) && await sw.nth(3).isDisabled());
+  ok('factory says why', /not possible/.test(await p.locator('.sw').nth(3).textContent()));
   ok('no wifi step while it is off', !(await p.locator('#wifibox').isVisible())); if (out) await p.screenshot({ path: out + '/page-usb.png', fullPage: true });
   await sw.nth(0).click(); ok('switching on', /\+ WIFI SYNC/.test(await p.textContent('#flash')) && await p.locator('#wifibox').isVisible());
-  await p.locator('.prog').nth(2).locator('input[type=radio]').evaluate((e) => e.click()); ok('factory: no wifi in the button', (await p.textContent('#flash')) === 'FLASH FACTORY.BIN OVER USB');
-  await p.locator('.prog').nth(0).locator('input[type=radio]').evaluate((e) => e.click());
+  await at('factory').locator('input[type=radio]').evaluate((e) => e.click()); ok('factory: no wifi in the button', (await p.textContent('#flash')) === 'FLASH FACTORY.BIN OVER USB');
+  await at('mouse').locator('input[type=radio]').evaluate((e) => e.click());
+  await at('glovia').locator('input[type=radio]').evaluate((e) => e.click()); ok('Glovia: wifi step without sync', await p.locator('#wifibox').isVisible() && /clock and the weather/.test(await p.textContent('#why')) && (await p.textContent('#flash')) === 'FLASH GLOVIA.EXE OVER USB');
+  await p.click('#glolink'); await p.waitForFunction(() => /no Glovia in this browser/.test(document.querySelector('[data-prog=glovia] .cst').textContent)); const code = 'ABCDEFGHJKLMNPQRSTUVWXYZ'.replace(/[IO]/g, '2'); await p.evaluate((c) => localStorage.setItem('glovia.code', JSON.stringify(c)), code);
+  await p.click('#glolink'); await p.waitForFunction(() => /^Linked/.test(document.querySelector('[data-prog=glovia] .cst').textContent)); ok('Glovia: linked, code not in the log', (await p.evaluate(() => window.heard)).includes('GLO ' + code) && !(await p.textContent('#log')).includes(code)); if (out) await p.screenshot({ path: out + '/page-glovia.png', fullPage: true });
+  await at('mouse').locator('input[type=radio]').evaluate((e) => e.click());
   await p.click('#scan'); await p.waitForSelector('#nets button'); ok('two networks', await p.locator('#nets button').count() === 2);
   await p.locator('#nets button').first().click(); await p.fill('#pass', 'secret123'); await p.click('#join'); await p.waitForFunction(() => /online/i.test(document.getElementById('wst').textContent)); 
   ok('password went over the cable', (await p.evaluate(() => window.heard)).includes('WIFI HOME\tsecret123'));

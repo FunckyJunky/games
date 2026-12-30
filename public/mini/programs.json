@@ -30,15 +30,15 @@
         },
         {
           "path": "programs/mouse/mouse.bin",
-          "size": 794304,
-          "md5": "aab35dd140fbb2c734ceabfa820c5158",
+          "size": 794320,
+          "md5": "b8cfa269f18661eeb436fdb9719199ba",
           "offset": 65536
         }
       ],
       "wifi": {
         "path": "programs/mouse/mouse-wifi.bin",
-        "size": 1600992,
-        "md5": "a5a292bf189835fb284fe7d7e801787f",
+        "size": 1600944,
+        "md5": "3e2b054004fb9c56d5ed84b753d7b8f8",
         "offset": 65536
       }
     },
@@ -70,15 +70,56 @@
         },
         {
           "path": "programs/buddy/buddy.bin",
-          "size": 807696,
-          "md5": "6afe75b4238bb267b7e3c34c36ab48e6",
+          "size": 807712,
+          "md5": "d911e1e04b0dfac2d1a68b9776be2493",
           "offset": 65536
         }
       ],
       "wifi": {
         "path": "programs/buddy/buddy-wifi.bin",
-        "size": 1613936,
-        "md5": "52dd8721f9b9bc26507403a72de25d9a",
+        "size": 1613904,
+        "md5": "2a417a80fbd1b63f4a40e3f82a0180b9",
+        "offset": 65536
+      }
+    },
+    {
+      "id": "glovia",
+      "name": "GLOVIA.EXE",
+      "version": "1.0",
+      "built": "2026-12-30",
+      "about": "Glovia in her own hut, drawn by the same code as on the FunKey S. She runs to your finger, holds it when you keep it on her, sits by the fire, reads, dances, and sleeps at night. Now and then she asks something: JA or NEE. With WiFi she knows the time and the weather. No sound: this board has no speaker and no microphone. In Dutch.",
+      "net": true,
+      "shot": "programs/glovia/screen.png",
+      "parts": [
+        {
+          "path": "programs/glovia/bootloader.bin",
+          "size": 20720,
+          "md5": "e41ad171bdace0bbd6ab803997589bc9",
+          "offset": 0
+        },
+        {
+          "path": "programs/glovia/partitions.bin",
+          "size": 3072,
+          "md5": "801ba71678a964614657a6d8fbc6baca",
+          "offset": 32768
+        },
+        {
+          "path": "programs/glovia/boot_app0.bin",
+          "size": 8192,
+          "md5": "e6327541e2dc394ca2c3b3280ac0f39f",
+          "offset": 57344
+        },
+        {
+          "path": "programs/glovia/glovia.bin",
+          "size": 2534048,
+          "md5": "984d14123c4ab6c784005a6842b6a245",
+          "offset": 65536
+        }
+      ],
+      "wifi": {
+        "path": "programs/glovia/glovia-wifi.bin",
+        "size": 2544240,
+        "md5": "975d4716629fea8f706dd0bf61671ecb",
         "offset": 65536
       }
     },

@@ -16,7 +16,7 @@ assert b'/api/mini/next' in wifi and b'/api/mini/next' not in usb, 'the builds a
 base = [{**put(f'{U}/{SK}.ino.bootloader.bin', 'bootloader.bin'), 'offset': 0}, {**put(f'{U}/{SK}.ino.partitions.bin', 'partitions.bin'), 'offset': 0x8000},
         {**put(f'{U}/boot_app0.bin', 'boot_app0.bin'), 'offset': 0xe000}]
 e = {'id': pid, 'name': meta['name'], 'version': ver, 'built': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'), 'about': meta['about'],
-     'shot': f'programs/{pid}/screen.png', 'parts': base + [{**put(f'{U}/{SK}.ino.bin', f'{pid}.bin'), 'offset': 0x10000}], 'wifi': {**put(f'{W}/{SK}.ino.bin', f'{pid}-wifi.bin'), 'offset': 0x10000}}
+     **({'net': True} if meta.get('net') else {}), 'shot': f'programs/{pid}/screen.png', 'parts': base + [{**put(f'{U}/{SK}.ino.bin', f'{pid}.bin'), 'offset': 0x10000}], 'wifi': {**put(f'{W}/{SK}.ino.bin', f'{pid}-wifi.bin'), 'offset': 0x10000}}
 p = R + '/programs.json'; d = json.load(open(p)) if os.path.exists(p) else {'device': 'Waveshare ESP32-C6-Touch-LCD-1.47', 'chip': 'ESP32-C6', 'programs': []}
 i = next((i for i, x in enumerate(d['programs']) if x['id'] == pid), None)
 if i is None: d['programs'].insert(sum(x['id'] != 'factory' for x in d['programs']), e)

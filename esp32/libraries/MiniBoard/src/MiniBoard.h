@@ -2,7 +2,8 @@
 // the settings both programs share, and the lines the flasher page sends over USB. Header only: include it in one .ino.
 //
 // Two builds of every program: without MINI_WIFI there is no WiFi code in it at all (it can only be flashed over USB);
-// with -DMINI_WIFI=1 it also takes programs from error.blue/mini over WiFi (MiniWifi.h).
+// with -DMINI_WIFI=1 it also takes programs from error.blue/mini over WiFi (MiniWifi.h). A program that needs WiFi for
+// itself says #define MINI_NET 1 before including this; then both builds can join a network.
 //
 // Pins: Waveshare's examples (Apache-2.0) and github.com/HermannBjorgvin/Clawdmeter's notes from the real board. The
 // screen's start-up lines are Waveshare's. BOOT is GPIO 9. The touch chip wants a write WITH stop and then a read.
@@ -130,13 +131,14 @@ static int touchRead(int* xs, int* ys) {
 // ---------- power: a dimmer screen when nobody touches it, then dark. A touch in the dark only wakes it ----------
 static uint32_t miniLast = 0;
 static bool miniDark = false, miniEat = false;
+static uint32_t miniDarkAfter = 180000; static int miniIdlePct = 33;     // a program may keep the screen on
 static bool miniAwake(int fingers) {   // true = the program may have this touch
   uint32_t t = millis();
   if (fingers) { if (miniDark) miniEat = true; miniLast = t; }
   else miniEat = false;
   uint32_t idle = t - miniLast;
-  miniDark = idle > 180000;
-  lcdLight(miniDark ? 0 : idle > 30000 ? max(8, miniLight / 3) : miniLight);
+  miniDark = idle > miniDarkAfter;
+  lcdLight(miniDark ? 0 : idle > 30000 ? max(4, miniLight * miniIdlePct / 100) : miniLight);
   return !miniEat;
 }
 static void miniWake() { miniLast = millis(); }
@@ -145,12 +147,13 @@ static void miniSave() { miniPrefs.putUChar("light", miniLight); miniPrefs.putBo
 static void miniTurn() { miniFlip = !miniFlip; miniSave(); lcdTurn(); pushAll = true; }
 static void miniNextLight() { miniLight = miniLight >= 100 ? 25 : miniLight >= 80 ? 100 : miniLight >= 50 ? 80 : 50; miniSave(); }
 
-#ifdef MINI_WIFI
+#if defined(MINI_WIFI) || defined(MINI_NET)
+#define MINI_RADIO 1
 #include "MiniWifi.h"
 #endif
 
 static const char *miniApp = "", *miniVer = "";
-#ifdef MINI_WIFI
+#ifdef MINI_RADIO
 static const char* miniApp_() { return miniApp; }
 static const char* miniVer_() { return miniVer; }
 #endif
@@ -163,13 +166,13 @@ static void miniBegin(const char* app, const char* ver) {   // app: its id in pu
   ledcAttach(PIN_BL, 5000, 8); lcdLight(0);
   lcdBegin(); lcdTurn(); cv.clear(0); pushAll = true; lcdPush();
   touchBegin(); miniWake();
-#ifdef MINI_WIFI
+#ifdef MINI_RADIO
   wifiBegin();
 #endif
 }
 // Lines from the flasher page. `mine` gets what isn't for the board itself and gives back true when it knew it.
 static void miniSerial(bool (*mine)(const char*)) {
-  static char b[160]; static int n = 0;
+  static char b[200]; static int n = 0;
   while (Serial.available()) {
     char c = Serial.read();
     if (c != '\n') { if (c != '\r' && n < (int)sizeof b - 1) b[n++] = c; continue; }
@@ -185,7 +188,7 @@ static void miniSerial(bool (*mine)(const char*)) {
     else if (!strncmp(b, "LIGHT ", 6)) { miniLight = constrain(atoi(b + 6), 5, 100); miniSave(); miniWake(); Serial.printf("OK LIGHT %d\n", miniLight); }
     else if (!strcmp(b, "TURN")) { miniTurn(); miniWake(); Serial.println("OK TURN"); }
     else if (!strcmp(b, "INFO")) Serial.printf("INFO: %s %s, touch %s, %u KB free, up %lu s\n", miniApp, miniVer, miniTouchOk ? "ok" : "NOT FOUND", (unsigned)(ESP.getFreeHeap() / 1024), millis() / 1000);
-#ifdef MINI_WIFI
+#ifdef MINI_RADIO
     else if (wifiLine(b)) {}
 #endif
     else if (!mine(b)) Serial.println("ERR what?");

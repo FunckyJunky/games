@@ -13,7 +13,7 @@ import { fromCard } from "./online.js";
 import { record } from "./glo_log.js";
 import { used } from "../public/error.online/stand.js";
 const { merge } = globalThis.Glo, DAY = 864e5, one = (x, n) => String(x ?? "").replace(/[\u0000-\u001f\u007f<>]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n), D_ = /^\d{4}-\d\d-\d\d$/, T_ = /^(\d\d?):(\d\d)/;
-const NAME = { erroroffline: "error.offline" }, FROM = { erroronline: "On their phone (error.online)" };   // error.online: the same hut on the phone, public/error.online
+const NAME = { erroroffline: "error.offline" }, FROM = { erroronline: "On their phone (error.online)", gloviamini: "On the mini board with the touch screen (GLOVIA.EXE)" };   // error.online: the same hut on the phone, public/error.online
 
 const cells = (l) => { const o = []; let c = "", q = false; for (let i = 0; i < l.length; i++) { const h = l[i]; if (q) { if (h === '"' && l[i + 1] === '"') { c += h; i++; } else if (h === '"') q = false; else c += h; } else if (h === '"' && !c) q = true; else if (h === ",") { o.push(c); c = ""; } else c += h; } return [...o, c]; };
 const said = (q, a) => { q = one(q, 160); a = one(a, 160); return !a ? "" : /[?!.:]$/.test(q) ? `${q} ${a}` : `${q}: ${a}`; };

@@ -84,9 +84,9 @@
   </fieldset>
 
   <fieldset id="wifibox" hidden>
-    <legend>3 · WIFI SYNC</legend>
+    <legend>3 · WIFI</legend>
     <div id="cable">
-      <p style="margin-top:0">Do this once, with the cable still in, after flashing a program with WIFI SYNC on.</p>
+      <p style="margin-top:0" id="why"></p>
       <div class="row"><button id="scan">SEARCH FOR WIFI</button><button class="ghost" id="woff">FORGET WIFI</button></div>
       <div id="nets"></div>
       <form id="wform"><label>WiFi name <input type="text" id="ssid" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32"></label>
@@ -117,6 +117,23 @@
     <p>SPEED <span id="spv" class="dim">3</span></p><input type="range" id="speed" min="1" max="5" value="3" aria-label="Pointer speed">
     <div class="row"><button class="ghost" data-cmd="SCROLL PHONE">SCROLL LIKE A PHONE</button><button class="ghost" data-cmd="SCROLL WHEEL">SCROLL LIKE A WHEEL</button></div>
     <div class="row"><button class="ghost" data-cmd="TURN">TURN SCREEN</button><button class="ghost" data-cmd="PAIR NEW">PAIR NEW</button><button class="ghost" data-cmd="INFO">INFO</button></div>
+    <div class="st cst"></div>
+  </fieldset>
+
+  <fieldset class="progbox" data-prog="glovia" hidden>
+    <legend>GLOVIA.EXE</legend>
+    <div class="kv">
+      <span>TAP THE FLOOR</span><span>she runs there</span>
+      <span>TAP HER</span><span>she says something or does something</span>
+      <span>KEEP YOUR FINGER ON HER</span><span>she takes it and holds it until you let go</span>
+      <span>FIRE, SOFA, WINDOW, BOOKS, LAMPS</span><span>tap one and she goes there; at a lamp she switches the lights off or on</span>
+      <span>SWIPE</span><span>look around in the hut</span>
+      <span>PRAAT MET HAAR</span><span>she asks something, you answer JA or NEE. She also asks by herself now and then.</span>
+      <span>BOOT</span><span>turns the picture upside down</span>
+    </div>
+    <p><b>With WiFi</b> (step 3) she knows the time and the weather, sleeps when it is night and wakes in the morning. Without WiFi she lives on, but has no clock.</p>
+    <p><b>Your own Glovia:</b> link the board and what you answer goes into her journal. Your private code is then kept on the board. Offers such as "Zal ik dansen?" are not logged.</p>
+    <div class="row"><button id="glolink">LINK TO MY GLOVIA</button><button class="ghost" data-cmd="GLO OFF">UNLINK</button><button class="ghost" data-cmd="TURN">TURN SCREEN</button><button class="ghost" data-cmd="INFO">INFO</button></div>
     <div class="st cst"></div>
   </fieldset>
 
@@ -181,7 +198,8 @@ function show() {
   $('flash').textContent = 'FLASH ' + cur.name + (s ? ' + WIFI SYNC' : '') + ' OVER USB'; $('flash').disabled = busy || !USB;
   $('send').hidden = !key || !cur.wifi; $('send').disabled = busy || !live || !s;
   $('send').textContent = !s ? 'OVER WIFI: SWITCH WIFI SYNC ON FIRST' : live ? 'SEND ' + cur.name + ' OVER WIFI' : 'SEND OVER WIFI (BOARD NOT ONLINE)';
-  $('wifibox').hidden = !key && !s; $('cable').hidden = !USB; $('phone').hidden = !key;
+  $('wifibox').hidden = !key && !s && !cur.net;
+  $('why').textContent = cur.net ? 'This program uses WiFi itself, for the clock and the weather' + (s ? ', and WIFI SYNC uses it too' : '') + '. Do this once, with the cable still in.' : 'Do this once, with the cable still in, after flashing a program with WIFI SYNC on.'; $('cable').hidden = !USB; $('phone').hidden = !key;
   for (const b of document.querySelectorAll('.progbox')) b.hidden = b.dataset.prog !== cur.id;
 }
 function lock(on) { busy = on; for (const b of document.querySelectorAll('main button')) if (b.id !== 'flash' && b.id !== 'send') b.disabled = on || (!USB); for (const i of document.querySelectorAll('#progs input')) i.disabled = on || (i.type === 'checkbox' && !programs[[...document.querySelectorAll('#progs input[type=checkbox]')].indexOf(i)].wifi); show(); }
@@ -230,6 +248,11 @@ async function hello(tries = 2) { for (let i = 0; ; i++) try { const g = await a
 async function job(say, f) { if (busy) return; lock(true); try { await f(); } catch (e) { say(oops(e), 'err'); } lock(false); }
 $('mon').onclick = async () => { if (mon) return monStop(); try { await monStart(); await line('INFO'); } catch (e) { log(oops(e)); } };
 for (const b of document.querySelectorAll('[data-cmd]')) b.onclick = () => job(cst, async () => { const r = (await ask(b.dataset.cmd, /^(OK|ERR|INFO)/)).pop(); cst(r.startsWith('INFO') ? r.slice(6) : r.startsWith('OK') ? 'Done.' : "The program on the board doesn't know that.", r.startsWith('ERR') ? 'err' : 'ok'); });
+$('glolink').onclick = () => job(cst, async () => {      // his private code, from the Glovia app in this same browser (error.blue/glovia); it is not shown and not logged
+  let c = ''; try { c = JSON.parse(localStorage.getItem('glovia.code')) || ''; } catch (_) {}
+  if (!/^[A-HJ-NP-Z2-9]{24}$/.test(c)) return cst('There is no Glovia in this browser yet. Open error.blue/glovia here once and link it with the number from your phone, then come back.', 'err');
+  const r = (await ask('GLO ' + c, /^(OK GLO|ERR)/)).pop(); cst(r.startsWith('OK') ? 'Linked. What you answer now goes into her journal.' : 'GLOVIA.EXE is not on the board.', r.startsWith('OK') ? 'ok' : 'err');
+});
 $('speed').oninput = () => { $('spv').textContent = $('speed').value; };
 $('speed').onchange = () => job(cst, async () => { const r = (await ask('SPEED ' + $('speed').value, /^(OK|ERR)/)).pop(); cst(r.startsWith('OK') ? 'Speed ' + $('speed').value + '.' : 'MOUSE.EXE is not on the board.', r.startsWith('OK') ? 'ok' : 'err'); });
 
@@ -255,8 +278,8 @@ $('flash').onclick = async () => {
   await job(state, async () => {
     let h; try { h = await hello(8); } catch (_) { return state('Written, but it did not answer yet. Unplug the board and plug it in again.', 'err'); }
     state(nameOf(h[1]) + ' v' + h[2] + ' is running' + (h[4] === '1' ? ', with WIFI SYNC.' : ', without WIFI SYNC.'), 'ok');
-    if (!withWifi) { key = ''; board = null; store.set('key', ''); return; }
-    await getKey(); const l = (await ask('LINK', /^LINK /)).pop();
+    if (withWifi) await getKey(); else { key = ''; board = null; store.set('key', ''); show(); if (!p.net) return; }
+    const l = (await ask('LINK', /^LINK /)).pop();
     if (/NO WIFI/.test(l)) { $('wifibox').scrollIntoView({ behavior: 'smooth', block: 'start' }); await search(); }
   });
   if (withWifi) look();
@@ -273,16 +296,17 @@ async function search() {
     b.onclick = () => { $('ssid').value = name; for (const c of $('nets').children) c.classList.toggle('on', c === b); $('pass').focus(); }; $('nets').append(b); }
   wst(nets.length ? 'Pick your WiFi and type the password.' : 'It sees no WiFi. It only uses 2.4 GHz.', nets.length ? 'ok' : 'err');
 }
-$('scan').onclick = () => job(wst, async () => { await getKey(); await search(); });
+const mayKey = () => sync(cur) || !cur.net ? getKey() : null;      // a program with WiFi of its own but without wifi sync has no key
+$('scan').onclick = () => job(wst, async () => { await mayKey(); await search(); });
 $('woff').onclick = () => job(wst, async () => { await ask('WIFI OFF', /^OK WIFI OFF/); wst('The board forgot the WiFi.', 'ok'); });
 $('wform').onsubmit = (e) => { e.preventDefault(); job(wst, async () => {
   const s = $('ssid').value, p = $('pass').value; if (!s) return wst('Search and pick your WiFi first.', 'err');
   if (/[\t\r\n]/.test(s + p) || new TextEncoder().encode(s).length > 32 || (p && p.length < 8)) return wst('A WiFi password has at least 8 characters.', 'err');
-  await getKey(); wst('Connecting to ' + s + '…');
+  await mayKey(); wst('Connecting to ' + s + '…');
   const wait = ask('', /^LINK (ONLINE|LOST\|(15|201|202|204|205|210|211|212)$)/, 45000); wait.catch(() => {});
   await ask('WIFI ' + s + '\t' + p, /^OK WIFI/);
   let l; try { l = (await wait).pop(); } catch (_) { return wst('No connection yet. Look in the log below.', 'err'); }
-  if (/ONLINE/.test(l)) { $('pass').value = ''; wst('Online. You can unplug it: from now on SEND OVER WIFI works.', 'ok'); } else wst(/\|(201|210|211|212)$/.test(l) ? s + ' is not in reach of the board.' : 'It could not join: is the password right?', 'err');
+  if (/ONLINE/.test(l)) { $('pass').value = ''; wst(sync(cur) ? 'Online. You can unplug it: from now on SEND OVER WIFI works.' : 'Online. You can unplug it.', 'ok'); } else wst(/\|(201|210|211|212)$/.test(l) ? s + ' is not in reach of the board.' : 'It could not join: is the password right?', 'err');
 }).then(look); };
 async function api(path, body) { const r = await fetch('/api/mini/' + path, { method: body ? 'POST' : 'GET', headers: { 'x-mini-key': key, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body), cache: 'no-store' }); const j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status }); return j; }
 async function look() {
