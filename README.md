@@ -944,6 +944,22 @@ What is new with Claude, one page (`public/claude/index.html`, own manifest). No
   text, tip, source link). Each `id` needs a small drawing with the same name in `DEMO`. `/claude/#duet` opens one straight away.
 - **Level up** = `BENCH` (Opus 5.5, Opus 5.6, Sonnet 5.6), **Family** = `REL` (release dates), **About me** = `ME`.
 
+## SEEK (error.blue/search)
+
+Their own search engine (`public/search/index.html`, relay in `src/seek.js`): one question goes to many search services at
+once and the page mixes the answers. Not on the home menu.
+
+- **Kinds**: web, forums, images, news, video. `GET /api/seek?s=SOURCE&t=KIND&q=...` asks one service, so answers show as they come in.
+- **Services**: Tavily (works without a key up to a limit), Brave and Mojeek (need a key), YaCy (public peers in `YACY`, or the
+  visitor's own peer), Marginalia, Mwmbl, Wikipedia, Hacker News, Lemmy, Reddit (through Tavily), Wikimedia, Openverse, YouTube
+  (`src/yt.js`), Internet Archive. Add one in `SOURCES` (server) and `SRC` (page).
+- **Keys** are the visitor's own: kept in their browser (`seek.settings`), sent as `X-Seek-Key`, never stored, logged or cached.
+- **Ranking** is in the page (`ranked()`): votes by position times the slider, more for a page found twice or a liked site.
+- **Forums**: `forumOf()` keeps only links that look like a thread; "old" = phpBB, vBulletin, SMF and so on, "new" = the rest.
+- **Shortcuts**: `!w zeppelin` asks only Wikipedia; `!forums`, `!images`, `!news`, `!video` pick a kind.
+- **Browser**: `https://error.blue/search/?q=%s` works as a search engine in Chrome.
+- **Test**: `node tools/seek.test.mjs` (made-up answers, no network).
+
 ## TRAINS (error.blue/trains)
 
 Every NS train in the Netherlands live on a map (`public/trains/index.html`, relay in `src/trains.js`).

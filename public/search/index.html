@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#020a05">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SEEK">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="SEEK: one question, many search engines, your own ranking.">
+<title>SEEK</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23020a05'/%3E%3Ccircle cx='13' cy='13' r='7' fill='none' stroke='%2339ff7a' stroke-width='3'/%3E%3Cpath d='M18 18l9 9' stroke='%2339ff7a' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="search" type="application/opensearchdescription+xml" title="SEEK" href="/search/opensearch.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+<style>
+/* SEEK: a DOS search program. Green phosphor for what you do, amber for what the search services answer. */
+:root{color-scheme:dark;--bg:#020a05;--ink:#5dff93;--hi:#eafff0;--dim:#7fcf98;--line:#1b7a3c;--pan:#04140a;--amber:#ffc65c;--bad:#ff8a7a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;min-height:100dvh;color:var(--ink);font:22px/1.2 VT323,ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select{background:var(--pan);border:1px solid var(--line);border-radius:0;min-height:44px;padding:4px 12px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:#02130a}
+:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+
+.brand{font-size:26px;color:var(--hi);text-decoration:none;white-space:nowrap}
+body.home .wrap{min-height:100dvh;display:flex;flex-direction:column;justify-content:center}
+body.home .brand{font-size:clamp(84px,24vw,190px);line-height:.8;color:var(--ink);text-shadow:0 0 22px rgba(93,255,147,.35);margin-bottom:14px}
+.top{display:grid;grid-template-columns:auto 1fr auto;gap:10px 14px;align-items:center}
+body.home .top{display:block}
+.ask{display:flex;align-items:center;border:2px solid var(--ink);background:#010604}
+.ask:focus-within{box-shadow:0 0 0 2px var(--hi)}
+.ask span{padding-left:12px;color:var(--dim);white-space:nowrap}
+.ask input{flex:1;background:none;border:0;outline:0;padding:9px 8px;font-size:26px;color:var(--hi);caret-color:var(--ink);-webkit-appearance:none;appearance:none}
+.ask input::placeholder{color:#5f9a74;opacity:1}
+.ask button{border:0;background:var(--ink);color:#02130a;align-self:stretch;padding:0 18px}
+body.home .ask input{font-size:clamp(26px,5vw,34px);padding:14px 8px}
+.home-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;color:var(--dim)}
+body:not(.home) .home-foot,body.home .kinds,body.home #out,body.home .top>#set{display:none}
+@media (max-width:560px){.ask span{display:none}.top{grid-template-columns:1fr auto}.top .ask{grid-row:2;grid-column:1/-1}}
+
+.kinds{display:flex;gap:8px;margin:12px 0 0;overflow-x:auto;scrollbar-width:none}
+.kinds button,.ages button,.top button{flex:none;white-space:nowrap}
+@media (max-width:480px){.kinds,.ages{gap:6px}.kinds button,.ages button{padding:4px 9px}.r.pic p{display:none}}
+.srcs{display:flex;flex-wrap:wrap;gap:2px 18px;margin:12px 0 16px;padding:8px 0;border:solid var(--line);border-width:1px 0;color:var(--amber);font-size:19px}
+.srcs i{font-style:normal;color:var(--dim)}
+.srcs .off{color:var(--dim)}
+.srcs .no{color:var(--bad)}
+.srcs .busy::after{content:"";display:inline-block;width:.5em;height:.8em;margin-left:5px;background:currentColor;vertical-align:-1px;animation:b .7s steps(2) infinite}
+@keyframes b{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.srcs .busy::after{animation:none}}
+
+ol{list-style:none;margin:0;padding:0}
+.r{padding:0 0 20px;max-width:780px}
+.r a{color:var(--hi);font-size:27px;line-height:1.05;text-decoration:none;display:inline-block;padding:3px 0}
+.r a:hover{text-decoration:underline}
+.r a:visited{color:#b9c9ff}
+.r .at{color:var(--ink);font-size:19px}
+.r p{margin:3px 0 0;color:#b4e6c4}
+.r .by{color:var(--amber);font-size:18px}
+.r a.copy{color:inherit;font-size:inherit;text-decoration:underline;padding:6px 0}
+.ages{display:flex;gap:8px;margin:0 0 14px}
+.r.pic{display:grid;grid-template-columns:168px 1fr;gap:14px}
+.r.pic img{width:168px;aspect-ratio:16/9;object-fit:cover;background:var(--pan);border:1px solid var(--line)}
+@media (max-width:480px){.r.pic{grid-template-columns:116px 1fr;gap:10px}.r.pic img{width:116px}.r.pic a{font-size:23px}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.grid a{color:var(--dim);text-decoration:none;font-size:17px;line-height:1.1}
+.grid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--pan);border:1px solid var(--line);margin-bottom:4px}
+.grid a:hover img{border-color:var(--hi)}
+.grid b{font-weight:400;color:var(--hi);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.msg{color:var(--dim);max-width:640px}
+#fresh{position:sticky;top:8px;z-index:3;display:block;margin:0 0 12px;background:var(--amber);color:#1c1200;border-color:var(--amber)}
+#more{margin-top:14px}
+
+dialog{color:var(--ink);background:var(--bg);border:2px solid var(--ink);padding:0;width:min(640px,calc(100vw - 20px));max-height:calc(100dvh - 20px)}
+dialog::backdrop{background:rgba(0,0,0,.75)}
+dialog header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:#02130a;padding:0 0 0 14px}
+dialog header button{border:0;background:none;color:inherit}
+dialog h2{font-size:26px;font-weight:400;margin:0}
+dialog h3{font-size:24px;font-weight:400;color:var(--hi);margin:22px 0 4px}
+.set{padding:0 14px 20px}
+.set p{margin:0 0 8px;color:var(--dim);font-size:19px}
+.src{display:grid;grid-template-columns:1fr 150px;gap:0 12px;align-items:center;padding:7px 0;border-bottom:1px solid #0f3a1f}
+.src small{display:block;font-size:18px;color:var(--dim)}
+.src input[type=range]{width:100%;height:30px;accent-color:var(--ink);cursor:pointer}
+.src output{display:block;text-align:right;font-size:18px;color:var(--amber)}
+.src label.key{grid-column:1/-1;font-size:18px;color:var(--dim);padding:2px 0 4px}
+.src a,.set p a{color:var(--ink)}
+.set input[type=password],.set input[type=url],textarea{display:block;width:100%;background:#010604;border:1px solid var(--line);padding:8px;color:var(--hi);font-size:20px}
+textarea{min-height:76px;resize:vertical}
+</style>
+</head>
+<body class="home">
+<div class="wrap">
+  <form class="top" id="form" role="search" action="/search/">
+    <a class="brand" href="/search/" id="brand">SEEK</a>
+    <div class="ask"><span aria-hidden="true">C:\&gt;</span><input id="q" name="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" aria-label="What are you looking for?" placeholder="what are you looking for?"><button>GO</button></div>
+    <button type="button" id="set" data-set>SETUP</button>
+  </form>
+  <div class="home-foot"><span id="count"></span><button type="button" data-set>SETUP</button></div>
+  <nav class="kinds" id="kinds" aria-label="Kind of results"></nav>
+  <main id="out">
+    <div class="srcs" id="srcs" aria-live="polite"></div>
+    <div class="ages" id="ages" role="group" aria-label="Which forums" hidden></div>
+    <button id="fresh" type="button" hidden></button>
+    <div id="list"></div>
+    <button id="more" type="button" hidden>MORE RESULTS</button>
+  </main>
+</div>
+
+<dialog id="dlg" aria-labelledby="dh">
+  <header><h2 id="dh">SETUP</h2><button type="button" id="shut">CLOSE</button></header>
+  <div class="set">
+    <h3>Who counts most</h3>
+    <p>Slide a service up to put its finds higher, or all the way down to leave it out. Type its shortcut to ask only that one: !w zeppelin.</p>
+    <div id="srcset"></div>
+    <h3>Language</h3>
+    <select id="lang" aria-label="Language"><option value="nl">Nederlands</option><option value="en">English</option></select>
+    <h3>Sites you like</h3>
+    <p>One per line, such as tweakers.net. These go up.</p>
+    <textarea id="love" spellcheck="false" autocapitalize="off" aria-label="Sites you like"></textarea>
+    <h3>Sites you never want to see</h3>
+    <textarea id="ban" spellcheck="false" autocapitalize="off" aria-label="Sites you never want to see"></textarea>
+    <p style="margin-top:14px">Keys and settings stay in this browser. A key only goes along with your own searches.</p>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const KINDS = { web: 'WEB', forum: 'FORUMS', img: 'IMAGES', news: 'NEWS', vid: 'VIDEO' };
+// w = starting weight. key: 'must' = silent without one, 'may' = works without, more with
+const SRC = {
+  tavily: { n: 'Tavily', b: 't', k: ['web', 'forum', 'news'], w: 3, key: 'may', site: 'https://app.tavily.com', d: 'The whole web. Free without a key up to a limit; a free key gives 1,000 searches a month.' },
+  reddit: { n: 'Reddit', b: 'r', k: ['forum'], w: 2, keyOf: 'tavily', d: 'Found through Tavily, with the same key.' },
+  lemmy: { n: 'Lemmy', b: 'l', k: ['forum'], w: 1, d: 'New forums run by volunteers.' },
+  brave: { n: 'Brave', b: 'b', k: ['web', 'forum', 'img', 'news', 'vid'], w: 3, key: 'must', site: 'https://api-dashboard.search.brave.com', d: 'The whole web, from its own index. Needs a key and a credit card; about 1,000 searches a month are free.' },
+  yacy: { n: 'YaCy', b: 'y', k: ['web', 'forum'], w: 2, peer: true, d: 'Run by its users together, no company behind it.' },
+  marginalia: { n: 'Marginalia', b: 'm', k: ['web', 'forum'], w: 2, d: 'Small personal sites, the old web.' },
+  mojeek: { n: 'Mojeek', b: 'mo', k: ['web', 'forum'], w: 2, key: 'must', site: 'https://www.mojeek.com/services/search/web-search-api/', d: 'An independent British index. Needs a paid key.' },
+  mwmbl: { n: 'Mwmbl', b: 'mw', k: ['web'], w: 1, d: 'Non-profit and small.' },
+  wiki: { n: 'Wikipedia', b: 'w', k: ['web'], w: 2, d: 'Facts, in the language you pick below.' },
+  hn: { n: 'Hacker News', b: 'hn', k: ['web', 'forum', 'news'], w: 1, d: 'What programmers talk about.' },
+  commons: { n: 'Wikimedia', k: ['img'], w: 2, d: 'Free photos and pictures.' },
+  openverse: { n: 'Openverse', k: ['img'], w: 2, d: 'Pictures you may reuse.' },
+  youtube: { n: 'YouTube', b: 'yt', k: ['vid'], w: 3, d: 'Videos.' },
+  archive: { n: 'Internet Archive', b: 'ia', k: ['vid'], w: 1, d: 'Old films and broadcasts.' },
+};
+const WHY = { key: 'needs a key', badkey: 'key refused', limit: 'limit reached', slow: 'too slow', down: 'no answer', peer: 'wrong address' };
+const LEVEL = ['off', 'low', 'normal', 'high'], MULT = [0, .5, 1, 1.8];
+
+/* settings */
+const S = { w: {}, key: {}, peer: '', lang: /^nl/i.test(navigator.language) ? 'nl' : 'en', love: [], ban: [] };
+try { Object.assign(S, JSON.parse(localStorage.getItem('seek.settings') || '{}')); } catch {}
+const save = () => { try { localStorage.setItem('seek.settings', JSON.stringify(S)); } catch {} };
+const weight = (s) => S.w[s] ?? SRC[s].w;
+const sites = (t) => [...new Set(t.split(/[\s,]+/).map((x) => x.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*/, '')).filter(Boolean))];
+const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const onList = (h, list) => list.some((x) => h === x || h.endsWith('.' + x));
+
+/* searching */
+// "!w zeppelin" asks only Wikipedia; !web !forums !images !news !video pick a kind
+const BANG = Object.fromEntries(Object.entries(SRC).filter(([, x]) => x.b).map(([s, x]) => [x.b, s]));
+let only = '', age = 'all';
+let q = '', kind = 'web', run = 0, page = 1, got = {}, state = {}, last = {}, stop = null, shown = 0;
+const active = () => Object.keys(SRC).filter((s) => SRC[s].k.includes(kind) && (only ? s === only : weight(s) > 0));
+const keyOf = (s) => S.key[SRC[s].keyOf || s] || '';
+
+async function ask(s, p, id) {
+  state[s] = { busy: true };
+  strip();
+  let j;
+  try {
+    const u = '/api/seek?' + new URLSearchParams({ s, t: kind, q, p, l: S.lang, ...(SRC[s].peer && S.peer ? { peer: S.peer } : {}) });
+    j = await (await fetch(u, { headers: keyOf(s) ? { 'x-seek-key': keyOf(s) } : {}, signal: stop.signal })).json();
+  } catch { j = { ok: false, why: 'down' }; }
+  if (id !== run) return;
+  if (j.ok) { (got[s] ||= []).push(...j.items); last[s] = j.items.length; state[s] = { n: got[s].length, ms: j.ms }; }
+  else { last[s] = 0; state[s] = { why: j.why || 'down' }; }
+  strip();
+  // someone who is already reading keeps the list as it is until they ask for the new finds
+  if (scrollY < 60 || !shown) draw(); else if (j.ok && j.items.length) { $('fresh').textContent = 'SHOW NEW FINDS'; $('fresh').hidden = false; }
+}
+function search(first = true) {
+  if (first) { stop?.abort(); stop = new AbortController(); run++; page = 1; got = {}; state = {}; last = {}; shown = 0; $('list').replaceChildren(); $('more').hidden = $('fresh').hidden = true; scrollTo(0, 0); }
+  const id = run, list = active().filter((s) => first || last[s] > 0);
+  Promise.all(list.map((s) => ask(s, page, id))).then(() => { if (id === run) draw(); });
+  if (!list.length) { strip(); draw(); }
+}
+
+/* ranking: every service votes by position, weighed with the sliders; the same page found twice climbs */
+const same = (u) => { try { const x = new URL(u); for (const k of [...x.searchParams.keys()]) if (/^(utm_|fbclid|gclid|ref$)/.test(k)) x.searchParams.delete(k); return x.hostname.replace(/^(www|m)\./, '') + x.pathname.replace(/\/$/, '') + x.search; } catch { return u; } };
+function ranked() {
+  const all = new Map(), words = q.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+  for (const s in got) {
+    const m = only ? 1 : MULT[weight(s)];
+    if (!m) continue;
+    got[s].forEach((r, i) => {
+      const h = host(r.u);
+      if (onList(h, S.ban) || (kind === 'forum' && age !== 'all' && r.f !== age)) return;
+      const k = same(r.u);
+      let e = all.get(k);
+      if (!e) all.set(k, e = { ...r, h, by2: new Set(), score: 0 });
+      if (e.by2.has(s)) return;
+      e.by2.add(s);
+      e.score += m / (i + 8);
+      if (r.d.length > e.d.length) e.d = r.d;
+      if (!e.date) e.date = r.date;
+    });
+  }
+  for (const e of all.values()) {
+    const t = e.t.toLowerCase();
+    if (words.length) e.score *= 1 + .35 * words.filter((w) => t.includes(w)).length / words.length;
+    if (onList(e.h, S.love)) e.score *= 2.5;
+    if (kind === 'news') { const age = (Date.now() - Date.parse(e.date)) / 864e5; if (age >= 0) e.score *= 1 + 1.5 / (1 + age / 3); }
+  }
+  return [...all.values()].sort((a, b) => b.score - a.score);
+}
+const day = (d) => { if (!d) return ''; if (!/^\d{4}-\d\d|\d\d:\d\d/.test(d)) return d; const t = new Date(d); return isNaN(t) ? '' : t.toLocaleDateString(S.lang, { day: 'numeric', month: 'short', year: 'numeric' }); };
+const pic = (u) => { const i = el('img'); i.loading = 'lazy'; i.alt = ''; i.src = u; i.onerror = () => { i.style.visibility = 'hidden'; }; return i; };
+const anchor = (e, cls) => { const a = el('a', cls); a.href = e.u; a.rel = 'noopener noreferrer'; return a; };
+
+function draw() {
+  const list = ranked(), busy = Object.values(state).some((x) => x.busy);
+  shown = list.length;
+  $('fresh').hidden = true;
+  $('more').hidden = busy || !Object.values(last).some((n) => n > 0) || page >= 10;
+  if (!list.length) {
+    $('list').replaceChildren(el('p', 'msg', busy ? 'Asking around...' : !active().length ? 'Every service for this kind is off. Open SETUP and slide one up.' : kind === 'forum' && age !== 'all' && Object.values(got).some((x) => x.length) ? 'No ' + age + ' forums among these finds. Pick ALL to see the rest.' : 'Nothing found. Try other words' + (Object.values(state).some((x) => x.why) ? ', or try again in a minute: not every service answered.' : '.')));
+    return;
+  }
+  if (kind === 'img') {
+    const g = el('div', 'grid');
+    for (const e of list) { const a = anchor(e); a.append(pic(e.img), el('b', '', e.t), el('span', '', e.by || e.h)); g.append(a); }
+    $('list').replaceChildren(g);
+    return;
+  }
+  const ol = el('ol');
+  for (const e of list) {
+    const li = el('li', e.img ? 'r pic' : 'r'), box = el('div');
+    if (e.img) li.append(pic(e.img));
+    const a = anchor(e); a.textContent = e.t;
+    let path = ''; try { path = decodeURIComponent(new URL(e.u).pathname).replace(/\/$/, '').replaceAll('/', ' > '); } catch {}
+    box.append(a, el('div', 'at', kind === 'web' || kind === 'forum' ? [(e.h + path).slice(0, 90), kind === 'forum' && day(e.date)].filter(Boolean).join(' · ') : [e.by || e.h, day(e.date)].filter(Boolean).join(' · ')));
+    if (e.d) box.append(el('p', '', e.d));
+    const by = el('div', 'by', 'found by ' + [...e.by2].map((s) => SRC[s].n).join(' + '));
+    if (kind === 'forum') { const c = el('a', 'copy', 'saved copy'); c.href = 'https://web.archive.org/web/' + e.u; c.rel = 'noopener noreferrer'; c.title = 'For threads that are gone: how the Internet Archive kept it'; by.append(' · ', c); }
+    box.append(by);
+    li.append(box);
+    ol.append(li);
+  }
+  $('list').replaceChildren(ol);
+}
+function strip() {
+  $('srcs').replaceChildren(...active().map((s) => {
+    const x = state[s] || {}, e = el('span', x.busy ? 'busy' : x.why === 'key' ? 'off' : x.why ? 'no' : '', SRC[s].n + ' ');
+    if (!x.busy) e.append(el('i', '', x.why ? WHY[x.why] || 'no answer' : String(x.n ?? '')));
+    return e;
+  }));
+}
+
+/* address bar: error.blue/search/?q=... also works as a browser's own search engine */
+function fromUrl() {
+  const p = new URLSearchParams(location.search);
+  q = (p.get('q') || '').replace(/\s+/g, ' ').trim();
+  kind = KINDS[p.get('t')] ? p.get('t') : 'web';
+  $('q').value = q;
+  only = '';
+  const words = q.split(' ').filter((w) => {
+    const b = /^!(\w+)$/.exec(w)?.[1].toLowerCase();
+    if (!b) return true;
+    if (Object.hasOwn(BANG, b)) { only = BANG[b]; return false; }
+    const k = Object.keys(KINDS).find((x) => x === b || KINDS[x].toLowerCase() === b);
+    if (k) kind = k;
+    return !k;
+  });
+  if (words.length || !q) q = words.join(' '); else only = '';
+  if (only && !SRC[only].k.includes(kind)) kind = SRC[only].k[0];
+  document.body.classList.toggle('home', !q);
+  document.title = q ? q + ' - SEEK' : 'SEEK';
+  kinds();
+  ages();
+  if (q) search(); else { stop?.abort(); run++; }
+}
+function go(newQ, newKind = kind) {
+  if (!newQ.trim()) return $('q').focus();
+  history.pushState(null, '', '/search/?' + new URLSearchParams({ q: newQ.trim(), ...(newKind !== 'web' ? { t: newKind } : {}) }));
+  fromUrl();
+}
+function kinds() {
+  $('kinds').replaceChildren(...Object.entries(KINDS).map(([k, n]) => { const b = el('button', '', n); b.type = 'button'; b.setAttribute('aria-pressed', k === kind); b.onclick = () => go(($('q').value || q).split(' ').filter((w) => !/^!\w+$/.test(w)).join(' ') || q, k); return b; }));
+}
+function ages() {
+  $('ages').hidden = kind !== 'forum';
+  $('ages').replaceChildren(...Object.entries({ all: 'ALL', old: 'OLD FORUMS', new: 'NEW FORUMS' }).map(([a, n]) => { const b = el('button', '', n); b.type = 'button'; b.setAttribute('aria-pressed', a === age); b.onclick = () => { age = a; ages(); draw(); }; return b; }));
+}
+$('form').onsubmit = (e) => { e.preventDefault(); $('q').blur(); go($('q').value); };
+$('brand').onclick = (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); history.pushState(null, '', '/search/'); fromUrl(); $('q').focus(); };
+$('more').onclick = () => { page++; $('more').hidden = true; search(false); };
+$('fresh').onclick = () => { draw(); scrollTo(0, 0); };
+addEventListener('popstate', fromUrl);
+addEventListener('keydown', (e) => { if (e.key === '/' && !$('dlg').open && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $('q').focus(); $('q').select(); } });
+
+/* setup */
+let again = false;
+function setup() {
+  $('srcset').replaceChildren(...Object.entries(SRC).map(([s, x]) => {
+    const row = el('div', 'src'), name = el('div', '', x.n + (x.b ? '  !' + x.b : '')), right = el('div'), r = el('input'), o = el('output');
+    name.append(el('small', '', x.d));
+    r.type = 'range'; r.min = 0; r.max = 3; r.step = 1; r.value = weight(s); r.setAttribute('aria-label', x.n);
+    const show = () => { o.textContent = LEVEL[r.value]; r.setAttribute('aria-valuetext', LEVEL[r.value]); };
+    r.oninput = () => { if (+r.value && !weight(s)) again = true; S.w[s] = +r.value; save(); show(); if (q) { strip(); draw(); } };
+    show(); right.append(r, o); row.append(name, right);
+    if (x.key || x.peer) {
+      const l = el('label', 'key', x.peer ? 'Your own YaCy address (optional, https) ' : 'Key '), i = el('input');
+      if (x.site) { const a = el('a', '', 'get one'); a.href = x.site; a.target = '_blank'; a.rel = 'noopener noreferrer'; l.append(a); }
+      i.type = x.peer ? 'url' : 'password'; i.autocomplete = 'off'; i.value = x.peer ? S.peer : S.key[s] || '';
+      if (x.peer) i.placeholder = 'https://';
+      i.onchange = () => { const v = i.value.trim(); if (x.peer) S.peer = v; else if (v) S.key[s] = v; else delete S.key[s]; again = true; save(); };
+      l.append(i); row.append(l);
+    }
+    return row;
+  }));
+  $('lang').value = S.lang; $('love').value = S.love.join('\n'); $('ban').value = S.ban.join('\n');
+}
+$('lang').onchange = () => { S.lang = $('lang').value; again = true; save(); };
+for (const k of ['love', 'ban']) $(k).oninput = () => { S[k] = sites($(k).value); save(); if (q) draw(); };
+for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => { again = false; setup(); $('dlg').showModal(); };
+$('shut').onclick = () => $('dlg').close();
+$('dlg').onclick = (e) => { if (e.target === $('dlg')) $('dlg').close(); };
+$('dlg').addEventListener('close', () => { count(); if (again && q) search(); });
+const count = () => { $('count').textContent = Object.keys(SRC).filter((s) => weight(s) && (SRC[s].key !== 'must' || keyOf(s))).length + ' search services ready'; };
+
+count();
+fromUrl();
+if (!q && matchMedia('(pointer:fine)').matches) $('q').focus();
+</script>
+</body>
+</html>

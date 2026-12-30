@@ -88,6 +88,7 @@ import { handleHindenburg } from "./hindenburg.js";
 import { handleEcho } from "./echo.js";
 import { handleSleeve } from "./sleeve.js";
 import { handleTrains } from "./trains.js";
+import { handleSeek } from "./seek.js";
 
 const GAME_RE = /^[a-z0-9-]{1,40}$/;
 const PLAYER_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -1232,6 +1233,8 @@ export default {
       if (path.startsWith("/api/sleeve/")) return await handleSleeve(request, env, url);
       // TRAINS (error.blue/trains): every NS train live, from NS's Virtual Train API (src/trains.js)
       if (path === "/api/trains" || path === "/api/trains/stations") return await handleTrains(request, env, url);
+      // SEEK (error.blue/search): their own search engine, several search services at once (src/seek.js)
+      if (path === "/api/seek") return await handleSeek(request, env, url, ctx);
       if (path.startsWith("/api/")) return json({ error: "not found" }, 404);
 
       // old addresses of games that moved to a short one (error.blue/voyage)
