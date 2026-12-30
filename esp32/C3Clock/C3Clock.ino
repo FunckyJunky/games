@@ -1,4 +1,4 @@
-// C3APP: CLOCK | A plain amber clock: hours above, minutes below.
+// C3APP: CLOCK | A plain blue clock: hours above, minutes below.
 #include <ErrorLink.h>
 #include <C3Panel.h>
 #include <time.h>
