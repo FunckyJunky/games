@@ -141,14 +141,14 @@ void loop() {
     run(s); diagAt = 0;
     if (!ok) failed(now);
   }
-  if (trial && ok && now - startAt > 2000) {       // it runs: kept, and said
+  if (trial && ok && (int32_t)(now - startAt) > 2000) {       // it runs: kept, and said
     trial = false;
     File f = LittleFS.open("/script.lua", "w");
     if (f) { f.print(name); f.print('\n'); f.print(cand); f.close(); }
     cand = String();
     strcpy(verdict, "OK"); tell = true;
   }
-  if (failAt && now - failAt > 4000) {             // back to the good one; one that keeps failing: the ! stays, a try a minute
+  if (failAt && (int32_t)(now - failAt) > 4000) {             // back to the good one; one that keeps failing: the ! stays, a try a minute
     static uint32_t backAt = 0;
     if (!backAt || now - backAt > 60000) { backAt = now; failAt = 0; if (!runSaved()) failAt = now | 1; }
   }
