@@ -213,10 +213,11 @@ const keyOf = (s) => S.key[SRC[s].keyOf || s] || '';
 // the site is at a free limit: this browser asks the same question itself
 async function myself(j) {
   try {
-    const { u, ...o } = j.self, r = await (await fetch(u, { ...o, signal: stop.signal })).json(), { forumOf } = await import('/search/forums.js');
-    if (!Array.isArray(r.results)) return j;
-    const items = r.results.map((x) => ({ t: x.title || '', u: x.url, d: (x.content || '').replace(/\s+/g, ' ').slice(0, 320), date: x.published_date || '', f: kind === 'forum' ? forumOf(x.url) : '' }));
-    return { ok: true, dated: j.dated, items: items.filter((x) => x.t && /^https?:/.test(x.u) && (kind !== 'forum' || x.f)) };
+    const { u, as, ...o } = j.self, [{ READ }, { forumOf }] = await Promise.all([import('/search/answers.js'), import('/search/forums.js')]);
+    const items = READ[as](await (await fetch(u, { ...o, signal: AbortSignal.any([stop.signal, AbortSignal.timeout(12000)]) })).json());
+    if (!items) return j;
+    if (kind === 'forum') for (const x of items) x.f = forumOf(x.u);
+    return { ok: true, dated: j.dated, items: items.filter((x) => x.t && x.u && (kind !== 'forum' || x.f) && (kind !== 'img' || x.img)) };
   } catch { return j; }
 }
 // YaCy on this computer or in this house: only this browser can reach it

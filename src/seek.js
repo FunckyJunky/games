@@ -18,7 +18,8 @@
 
 import { handleYt } from "./yt.js";
 import { forumOf } from "../public/search/forums.js";
-export { forumOf };
+import { plain, link, item, READ } from "../public/search/answers.js";
+export { forumOf, plain };
 
 const UA = "SEEK/1.0 (+https://error.blue/search)";
 const N = 20;
@@ -28,18 +29,6 @@ const json = (o, status = 200, age = 0) => new Response(JSON.stringify(o), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": age ? "public, max-age=" + age : "no-store" },
 });
 
-const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", hellip: "…", ndash: "–", mdash: "—" };
-export function plain(s, max = 320) {
-  const t = String(s ?? "").replace(/<[^>]*>/g, "")
-    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
-      if (e[0] !== "#") return ENT[e.toLowerCase()] ?? m;
-      const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : +e.slice(1);
-      return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : "";
-    }).replace(/\s+/g, " ").trim();
-  return t.length > max ? t.slice(0, max - 1).trimEnd() + "…" : t;
-}
-const link = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } };
-const item = (t, u, d, more = {}) => ({ t: plain(t, 160), u: link(u), d: plain(d), ...more });
 const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== "")).toString();
 
 const asForum = (q, l) => (/\bforums?\b|форум/i.test(q) ? q : q + (l === "uk" ? " форум" : " forum"));
@@ -62,6 +51,16 @@ async function get(u, opt = {}, ms = 7000) {
   try { return await r.json(); } catch { throw new Why("down"); }
 }
 
+// These services count per visitor address, and the site is one address for everybody. At the limit the page gets the question
+// back (self) and the visitor's own browser asks it.
+async function askOrPass(name, u, o = {}, ms = 9000, mine = true) {
+  const pass = (why, note) => Object.assign(new Why(why), { note }, mine ? { self: { u, as: name, ...o } } : {});
+  let j;
+  try { j = await get(u, o, ms); } catch (e) { throw pass(e.why === "badkey" && mine ? "limit" : e.why); }
+  const items = READ[name](j);
+  if (!items) throw pass("limit", String(j.error?.code || "").slice(0, 60));
+  return items;
+}
 async function tavily({ p, key, span, l, x }, what) {
   if (p > 1) return [];
   const u = "https://api.tavily.com/search", o = {
@@ -70,11 +69,7 @@ async function tavily({ p, key, span, l, x }, what) {
     body: JSON.stringify({ max_results: N, search_depth: "basic", include_published_date: true,
       ...(span ? { start_date: span[0], end_date: span[1] } : {}), ...(x && COUNTRY[l] && what.topic === "general" ? { country: COUNTRY[l] } : {}), ...what }),
   };
-  const full = () => Object.assign(new Why("limit"), key ? {} : { self: { u, ...o } });
-  let j;
-  try { j = await get(u, o, 9000); } catch (e) { throw e.why === "limit" || (!key && e.why === "badkey") ? full() : e; }
-  if (!Array.isArray(j.results)) throw full();   // past the free limit it explains itself in words
-  return j.results.map((r) => item(r.title, r.url, r.content, { date: r.published_date || "" }));
+  return askOrPass("tavily", u, o, 9000, !key);
 }
 
 // name -> { kinds, key: "must" when it only works with a key, ask({q, t, p, l, key, peer, env, ctx}) -> items }
@@ -140,18 +135,9 @@ export const SOURCES = {
     return (j.posts || []).filter((r) => !r.post?.nsfw).map((r) => item(r.post.name, r.post.ap_id, r.post.body || `${r.counts?.comments || 0} replies in ${r.community?.name || "Lemmy"}`,
       { date: r.post.published || "", f: "new" }));
   } },
-  commons: { kinds: ["img"], async ask({ q, p }) {
-    const j = await get("https://commons.wikimedia.org/w/api.php?" + qs({ action: "query", generator: "search", gsrnamespace: 6, gsrsearch: q + " filetype:bitmap",
-      gsrlimit: 30, gsroffset: (p - 1) * 30, prop: "imageinfo", iiprop: "url|extmetadata", iiextmetadatafilter: "Artist|LicenseShortName", iiurlwidth: 480, format: "json" }));
-    return Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index).map((r) => {
-      const i = r.imageinfo?.[0] || {}, m = i.extmetadata || {};
-      return item(r.title.replace(/^File:|\.\w+$/g, ""), i.descriptionurl, "", { img: link(i.thumburl), by: plain([m.Artist?.value, m.LicenseShortName?.value].filter(Boolean).join(", "), 80) });
-    });
-  } },
-  openverse: { kinds: ["img"], async ask({ q, p }) {
-    const j = await get("https://api.openverse.org/v1/images/?" + qs({ q, page_size: 20, page: p }));
-    return (j.results || []).map((r) => item(r.title || "Untitled", r.foreign_landing_url, "", { img: link(r.thumbnail || r.url), by: plain([r.creator, "CC " + (r.license || "").toUpperCase()].filter(Boolean).join(", "), 80) }));
-  } },
+  commons: { kinds: ["img"], ask: ({ q, p }) => askOrPass("commons", "https://commons.wikimedia.org/w/api.php?" + qs({ action: "query", format: "json", origin: "*", generator: "search",
+    gsrnamespace: 6, gsrsearch: q + " filetype:bitmap", gsrlimit: 30, gsroffset: (p - 1) * 30, prop: "imageinfo", iiprop: "url|extmetadata", iiextmetadatafilter: "Artist|LicenseShortName", iiurlwidth: 500 })) },
+  openverse: { kinds: ["img"], ask: ({ q, p }) => askOrPass("openverse", "https://api.openverse.org/v1/images/?" + qs({ q, page_size: 20, page: p })) },
   youtube: { kinds: ["vid"], async ask({ q, p, request, env, ctx }) {
     if (p > 1) return [];
     const u = new URL("https://error.blue/api/yt/search?" + qs({ q, n: 20 }));
@@ -287,5 +273,5 @@ export async function handleSeek(request, env, url, ctx) {
     const out = { ok: true, s, ms: Date.now() - t0, ...(span && src.dated ? { dated: true } : {}), items };
     if (cache && items.length) ctx.waitUntil(cache.put(ck, json(out, 200, 600)));
     return json(out);
-  } catch (e) { return json({ ok: false, s, ms: Date.now() - t0, why: e.why || "down", ...(e.self ? { self: e.self, dated: !!span } : {}) }); }
+  } catch (e) { return json({ ok: false, s, ms: Date.now() - t0, why: e.why || "down", ...(e.note ? { note: e.note } : {}), ...(e.self ? { self: e.self, dated: !!span } : {}) }); }
 }
