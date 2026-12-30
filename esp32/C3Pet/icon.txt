@@ -1,0 +1,16 @@
+0000000000000000
+0000b000000b0000
+000bab0000bab000
+000bbbbbbbbbb000
+00bbbbbbbbbbbb00
+0bbb77bbbb77bbb0
+0bbb71bbbb71bbb0
+0bbb11bbbb11bbb0
+0beebbbbbbbbeeb0
+0bbbbb8888bbbbb0
+0bbbbbbeebbbbbb0
+0bbbffffffffbbb0
+00bbbffffffbbb00
+000bbbbbbbbbb000
+0000440000440000
+0000000000000000

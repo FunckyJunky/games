@@ -1,0 +1,32 @@
+# LAUNCHER (ESP32-C3 OLED board + 16x16 LED panel)
+
+Goes on the board once, over USB (error.blue/c3/flash, LAUNCHER), and stays. It runs one app at a time, a whole firmware
+of its own; a new app takes the place of the one before. Apps come over WiFi from error.blue.
+
+## How it works
+
+- Partitions: Minimal SPIFFS (two slots of 1.9 MB). The launcher is in slot 0, the app in slot 1.
+- The launcher starts the app "on trial" (the bootloader's rollback) and no app ever ends its trial, so after **any** restart
+  (power, RST, a crash, `ESP.restart()`) the bootloader goes back to the launcher by itself. It then looks at error.blue and
+  starts the app again. An app that crashes 3 times in a row: the menu, and another try after a minute.
+- What is sent: `/c3/ch/launch/firmware.json` (src/c3.js; a pick on error.blue/c3 or `tools/c3-launch.sh --send`,
+  whichever is newer). An app picked in the board's own menu stays until something new is sent (`sel`).
+- An app with ErrorLink looks every 20 s itself and restarts into the launcher when something was sent. An app without WiFi
+  (MATRIX) can't: the board sees it at the next start, or in the menu.
+- The launcher itself can't be replaced over WiFi (it runs from its own slot): a new one goes on over USB.
+- WiFi: PHONE SETUP by itself when none is saved, later WIFI in the menu.
+
+## Make an app
+
+1. A sketch `esp32/C3Name/` with `// C3APP: NAME | what it is`, `icon.txt` (16 rows of 16 letters 0-f, colours: `PAL` in
+   launch_fx.h) and either `ErrorLink::begin("NAME")` as the first line of setup(), or, without WiFi, `#include <LinkSlot.h>`.
+   The panel, its saved wiring and the remote: `C3Panel.h`. To the launcher: `ErrorLink::home()` / `LinkSlot::home()`.
+2. `tools/c3-launch.sh --send esp32/C3Name`, commit, push to main.
+
+`tools/c3-launch.sh --launcher` builds the launcher's USB installer.
+
+## Tests
+
+- `sim/sheet.cpp`: the panel's pictures on the PC. `../C3Pet/sim/petsheet.cpp`: the pet's.
+- `sim/qemu.sh <qemu-system-riscv32>`: the launcher, an app that crashes, and the way back, in Espressif's emulator (no radio).
+  WiFi, Bluetooth, the panel and the remote can only be tried on the board.

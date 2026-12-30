@@ -1,0 +1,48 @@
+{
+  "apps": [
+    {
+      "id": "pet",
+      "name": "PET",
+      "desc": "A little creature that lives on the LED panel: feed it, play with it; it dances to your iPhone's music and wakes with your alarm.",
+      "page": "",
+      "build": "59712afb",
+      "size": 1593648,
+      "date": "2026-12-30T22:42Z",
+      "sketch": "esp32/C3Pet",
+      "icon": "00000000000000000000b000000b0000000bab0000bab000000bbbbbbbbbb00000bbbbbbbbbbbb000bbb77bbbb77bbb00bbb71bbbb71bbb00bbb11bbbb11bbb00beebbbbbbbbeeb00bbbbb8888bbbbb00bbbbbbeebbbbbb00bbbffffffffbbb000bbbffffffbbb00000bbbbbbbbbb00000004400004400000000000000000000"
+    },
+    {
+      "id": "matrix",
+      "name": "MATRIX",
+      "desc": "Your iPhone's notifications, alarm and music in one, with the fire and the clock. Its settings: over USB, error.blue/c3/flash#matrix. Holding BOOT 6 s goes to the launcher.",
+      "page": "",
+      "build": "082de237",
+      "size": 1002272,
+      "date": "2026-12-30T22:45Z",
+      "sketch": "esp32/C3Matrix",
+      "icon": "000000000000000000000000000000000000000770000000000000dddd00000000000dddddd000000000dddddddd00000000dd7dddcc00000000dd7dddcc00000000dd77ddcc00000000dddd7dcc00000000dddddccc0000000ddddddcccc00000daaaaaaaaaac00000000099000000000000009900000000000000000000000"
+    },
+    {
+      "id": "fire",
+      "name": "CAMPFIRE",
+      "desc": "The LED matrix's fireplace on a 16x16 panel (GPIO3): 10 campfire types, 14 flame types, wood, poke, blow into the phone's microphone; board 2's signal drives it.",
+      "page": "http://campfire.local/",
+      "build": "56bfeec2",
+      "size": 1436144,
+      "date": "2026-12-30T22:47Z",
+      "sketch": "esp32/C3Fire",
+      "icon": "00000000000000000000000800000000000000880000000000000088800000000000088988000000000808899808000000088899988800000008899a998800000088999aa9988000008899aaaa988000008899a77a988000000889a77a8800000000889a98800000004444444444440004004444444400400000000000000000"
+    },
+    {
+      "id": "bird",
+      "name": "BIRD.EXE",
+      "desc": "A tiny flappy bird on the OLED: tap BOOT to flap, the best score is kept.",
+      "page": "",
+      "build": "e3c6c8fb",
+      "size": 1241840,
+      "date": "2026-12-30T22:47Z",
+      "sketch": "esp32/C3Bird",
+      "icon": "0000000000000bb00000000000000bb00000000000000bb00000000000000bb00000aaaaa000bbbb000aaaaa77a0000000aaaaa7717a0000077aaaa7717a00007777aaaa779999007777aaaaa9999000077aaaaaaa990000000aaaaaaa00000000009999900000b00000000000000bbb0000000000000bb00000000000000bb0"
+    }
+  ]
+}

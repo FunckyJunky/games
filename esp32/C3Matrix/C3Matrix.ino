@@ -19,7 +19,8 @@
 //    remote's by code; each button has a press, a hold and a double press, and what they do depends on the mode (what
 //    shows: music, fire, clock... a notification, the alarm, standby), set in the web app (Device > Remote).
 //  - BOOT: click = stop the alarm / the notification, else the next look; double-click = night light; triple-click =
-//    the last notification again; four clicks = turn the picture 90 degrees; hold 2 s = standby (LEDs off) on / off.
+//    the last notification again; four clicks = turn the picture 90 degrees; hold 2 s = standby (LEDs off) on / off;
+//    hold 6 s = the launcher, when it runs from there.
 //  - The OLED: what shows, the notification as text, the song, the fire's time left, the clock, the links.
 // Libraries: FastLED, U8g2, NimBLE-Arduino 2.x. Partition scheme: Minimal SPIFFS (as the installer).
 #include <Arduino.h>
@@ -33,6 +34,7 @@
 #include "alarm_fx.h"
 #include "ble.h"
 #include "inbox.h"
+#include <LinkSlot.h>                // as an app of the LAUNCHER (esp32/C3Launcher): any restart goes back to it
 #include "matrix_kit.h"              // after the libraries and the na / fs / am headers: its W / H would clash
 #include "music.h"
 #include "dev.h"
@@ -245,6 +247,10 @@ void button(uint32_t now) {
   bool down = digitalRead(BTN) == LOW;
   if (down && !was) { downAt = now; held = false; }
   if (down && !held && now - downAt > 2000) { held = true; clicks = 0; standby = !standby; stbyNoteUntil = now + 2000; }
+  if (held && !down && was && now - downAt > 6000 && LinkSlot::hosted()) {   // held 6 s: the LAUNCHER
+    if (saveDevAt) devSaveNow();
+    LinkSlot::home();
+  }
   if (!down && was && !held && now - downAt > 30 && now - downAt < 700) { clicks++; upAt = now; }
   was = down;
   if (clicks && !down && now - upAt > 350) {

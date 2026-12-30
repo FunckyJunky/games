@@ -1200,7 +1200,7 @@ export default {
       // A board's channel: the app chosen last, from the page or from the repo (src/c3.js c3Channel).
       m = path.match(/^\/c3\/ch\/([a-z0-9_-]{1,16})\/firmware\.json$/);
       if (m) return await c3Channel(request, env, url, m[1]);
-      if (path.startsWith("/c3/ch/") || path.startsWith("/c3/apps/") || path === "/c3/apps.json" ||
+      if (path.startsWith("/c3/ch/") || path.startsWith("/c3/apps/") || path.startsWith("/c3/launch/") || path === "/c3/apps.json" ||
           (path.startsWith("/c3/flash/") && /\.(json|bin)$/.test(path))) return await newsFile(request, env, url);
 
       // The mini board (error.blue/mini): programs over WiFi (src/mini.js), and its files fresh from the deploy

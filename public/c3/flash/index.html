@@ -97,6 +97,8 @@
 
   <nav class="menu" id="menu">
     <h2>APPS</h2>
+    <button class="tile" data-app="launcher"><canvas width="52" height="52" data-icon="launcher"></canvas><b>LAUNCHER</b>
+      <small>stays on the board; every app comes over WiFi, one at a time: PET, MATRIX, CAMPFIRE...</small><span class="v" data-ver="manifest-launcher.json"></span></button>
     <button class="tile" data-app="matrix"><canvas width="52" height="52" data-icon="matrix"></canvas><b>MATRIX</b>
       <small>NOTIFY, ALARM and MUSIC MATRIX in one app, with a web app for every setting</small><span class="v" data-ver="manifest-matrix.json"></span></button>
     <button class="tile" data-app="notify"><canvas width="52" height="52" data-icon="notify"></canvas><b>NOTIFY MATRIX</b>
@@ -116,6 +118,28 @@
       <small>checks the LED panel's wiring: colours, every LED, which way is up</small><span class="v" data-ver="manifest-test.json"></span></button>
   </nav>
   <p class="pick" id="pick">&#9650; PICK AN APP &#9650;</p>
+
+  <section class="app" id="app-launcher" hidden>
+    <h1>LAUNCHER <span data-ver="manifest-launcher.json"></span></h1>
+  <p>Put this on the board <b>once</b>. It stays there, and from then on it gets its apps from error.blue over WiFi, one at a
+  time: Claude sends one from the chat, or you pick one on <a href="/c3/#launch">error.blue/c3</a> or on the board itself.</p>
+  <ol>
+    <li>Press <b>INSTALL LAUNCHER</b> and pick the board's port (<i>USB JTAG/serial debug unit</i>, or COMx). Your settings and
+      the paired iPhone are kept.</li>
+    <li>Screen says <b>PHONE SETUP</b>? On your phone, join the WiFi <b>ERROR-LINK-XXXX</b>. The page opens by itself, or open
+      <b>192.168.4.1</b>. Tap your WiFi, type the password, SAVE. (A WiFi it still knows from before is used at once.)</li>
+    <li>It fetches the app that is ready for it (now: <b>PET</b>) and starts it.</li>
+  </ol>
+  <div class="inst" data-app="launcher" data-manifest="manifest-launcher.json" data-label="LAUNCHER" data-erase="0" data-next="Now set the WiFi from your phone if the screen says PHONE SETUP (step 2 above). Its first app comes by itself."></div>
+  <h2>ON THE BOARD</h2>
+  <ul>
+    <li><b>To the launcher:</b> hold <b>BOOT</b> 3 seconds until the blue light comes on, then let go (in MATRIX: 6 seconds), or
+      tap BOOT while the board starts.</li>
+    <li><b>In the launcher:</b> tap BOOT = next, hold = choose. With the remote: &#9664; &#9654; and PLAY, or a number.</li>
+    <li><b>Another WiFi:</b> choose <b>WIFI</b>, the last one in the list (EQ on the remote).</li>
+    <li>An app that keeps crashing brings you back to the launcher.</li>
+  </ul>
+  </section>
 
   <section class="app" id="app-matrix" hidden>
     <h1>MATRIX <span data-ver="manifest-matrix.json"></span></h1>
@@ -516,7 +540,7 @@
 // or pressing any INSTALL button, lets go of every connection to the board first: one program at a time can use its port.
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  const APPS = ['matrix', 'notify', 'alarm', 'music', 'flight', 'servo', 'link', 'test'];
+  const APPS = ['launcher', 'matrix', 'notify', 'alarm', 'music', 'flight', 'servo', 'link', 'test'];
   const release = () => {
     try { document.getElementById('mmframe').contentWindow.mmClose(); } catch (e) {}
     try { document.getElementById('fmframe').contentWindow.fmClose(); } catch (e) {}
@@ -566,6 +590,8 @@
 
   // the tiles' icons: 16x16 LED dots
   const ICONS = window.C3ICONS = {
+    launcher: ['', '  #####  #####', '  #####  #####', '  #####  #####', '  #####  #####', '  #####  #####', '', '', '  #####    #', '  #####    #', '  #####  #####', '  #####    #',
+               '  #####    #'],
     notify: ['', '  ##########', ' ############', '##############', '##..##..##..##', '##..##..##..##', '##############',
              '##############', ' ############', '  ##########', '  ###', '  ##', '  #'],
     music: ['', '      ########', '      ########', '      ##    ##', '      ##    ##', '      ##    ##', '      ##    ##',
@@ -583,7 +609,7 @@
     test: ['################', '#.#.#.#.#.#.#.#.', '################', '.#.#.#.#.#.#.#.#', '################', '#.#.#.#.#.#.#.#.',
            '################', '.#.#.#.#.#.#.#.#', '################', '#.#.#.#.#.#.#.#.', '################', '.#.#.#.#.#.#.#.#'],
   };
-  const COLS = window.C3COLS = { alarm: ['#ff6a00', '#ffb347'],  notify: ['#25d366', '#9fe6ff'], music: ['#ff5fa8', '#a066ff'], flight: ['#5fd7ff', '#ffb347'], servo: ['#ff9a1a', '#ffd58a'], matrix: ['#ffc46b', '#73f0c4'],
+  const COLS = window.C3COLS = { launcher: ['#2be850', '#ffb347'], alarm: ['#ff6a00', '#ffb347'],  notify: ['#25d366', '#9fe6ff'], music: ['#ff5fa8', '#a066ff'], flight: ['#5fd7ff', '#ffb347'], servo: ['#ff9a1a', '#ffd58a'], matrix: ['#ffc46b', '#73f0c4'],
                  link: ['#9fe6ff', '#4f9fb8'], test: ['#ff4040', '#40ff70', '#4080ff', '#ffffff'] };
   $$('canvas[data-icon]').forEach(cv => {
     const k = cv.dataset.icon, rows = ICONS[k], cols = COLS[k], g = cv.getContext('2d'), c = 52 / 16;

@@ -28,7 +28,8 @@
   .app { border-bottom: 1px solid #123; padding: 12px 0; }
   .app b { color: #fff; font-weight: normal; font-size: 24px; }
   .app small { color: #4f9fb8; font-size: 17px; }
-  .send { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .ico { width: 56px; height: 56px; float: left; margin: 2px 12px 4px 0; }
+  .send { display: flex; clear: left; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   button { font: inherit; font-size: 20px; background: #000; color: #9fe6ff; border: 2px solid #9fe6ff; padding: 4px 12px; cursor: pointer; }
   button:hover:not(:disabled) { background: #9fe6ff; color: #000; }
   button:disabled { border-color: #2a6a80; color: #2a6a80; cursor: default; }
@@ -48,20 +49,26 @@
   <h2>THE BOARDS NOW</h2>
   <div class="boards" id="boards"><div class="dim">...</div></div>
 
-  <h2>THE APPS</h2>
+  <h2>SENDING AN APP</h2>
   <div class="lock">
     <div id="lockLabel">LOCK CODE</div>
     <input id="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="code">
     <span id="lockSaved" class="dim"></span>
     <div id="msg"></div>
   </div>
+  <h2 id="launch">FOR THE LAUNCHER</h2>
+  <p class="dim">The board with the LED panel and the launcher on it. A new app takes the place of the one before.</p>
+  <div id="lapps"><div class="dim">...</div></div>
+  <h2>FOR BOARD 1 AND BOARD 2</h2>
   <div id="apps"><div class="dim">...</div></div>
 
   <h2>A NEW BOARD</h2>
-  <p>Once, over USB: <a href="flash/">error.blue/c3/flash</a> (INSTALL AS BOARD 1 or BOARD 2), then the WiFi from your phone.</p>
+  <p>Once, over USB: <a href="flash/">error.blue/c3/flash</a> (INSTALL LAUNCHER or ERROR-LINK), then the WiFi from your phone.</p>
 </main>
 <script>
-const BOARDS = [['BOARD 1', 'main'], ['BOARD 2', 'board2']];
+const BOARDS = [['LAUNCHER', 'launch'], ['BOARD 1', 'main'], ['BOARD 2', 'board2']];
+const isL = ch => ch === 'launch';                 // the LAUNCHER board has its own list of apps (/c3/launch/apps.json)
+const appsOf = ch => isL(ch) ? S.lapps : S.apps;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const get = u => fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -69,9 +76,12 @@ const ago = s => s < 90 ? s + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : Ma
 const mb = n => (n / 1048576).toFixed(2) + ' MB';
 const store = { get(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } },
                 set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} } };
-let S = { apps: [], live: [], sel: { lock: false, chans: {} } }, busy = false, fastUntil = 0, timer = 0;
+let S = { apps: [], lapps: [], live: [], sel: { lock: false, chans: {} } }, busy = false, fastUntil = 0, timer = 0;
 
 $('code').value = store.get('c3code');
+const PAL = ['#0b1014','#18286e','#782896','#006e3c','#964b23','#46414b','#a5aab9','#fffaf0','#ff1e3c','#ff8200','#ffd728','#28e150','#2896ff','#826ec8','#ff69a0','#ffbe8c'];
+const iconOf = s => /^[0-9a-f]{256}$/.test(s) ? '<svg class="ico" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect width="16" height="16" fill="#0b1014"/>' +
+  [...s].map((c, i) => c === '0' ? '' : '<rect x="' + i % 16 + '" y="' + (i >> 4) + '" width="1" height="1" fill="' + PAL[parseInt(c, 16)] + '"/>').join('') + '</svg>' : '';
 function msg(t, bad) { $('msg').textContent = t || ''; $('msg').className = bad ? 'bad' : ''; }
 function lockUi() {
   const saved = !!store.get('c3code');
@@ -102,12 +112,15 @@ function boardState(b, pick) {
 }
 
 function render() {
-  const { apps, live, sel } = S;
+  const { live, sel } = S;
   let active = false;
   $('boards').innerHTML = BOARDS.map(([name, ch]) => {
+    const apps = appsOf(ch);
     const pick = sel.chans[ch], b = live.find(x => x.chan === ch);
+    if (isL(ch) && !b && !pick) return '';
     const st = boardState(b, pick);
     if (st.cls === 'go' && b && b.ago < 75) active = true;
+    if (isL(ch) && b && b.ago < 75 && b.app === 'LAUNCHER' && st.html.startsWith('SENT')) st.html = 'IN ITS MENU. SENT: <b>' + esc(pick.name) + '</b>';
     const running = b && pick && pick.elf && pick.elf.startsWith(b.build);
     const app = running || !b ? pick && apps.find(a => a.id === pick.app) : apps.find(a => a.name === b.app);   // the page of what runs
     const seen = b ? (b.ago < 75 ? '<span class="tag">ONLINE</span>' : '<span class="tag off">SEEN ' + ago(b.ago) + ' AGO</span>') : '<span class="tag off">NOT SEEN</span>';
@@ -118,22 +131,25 @@ function render() {
       (b ? '<div class="dim">' + esc(b.name) + ' · WiFi ch ' + b.wch + ' · ' + b.rssi + ' dBm · up ' + ago(b.up) + ' · ' + esc(b.ip) + '</div>' +
            (b.diag ? '<div class="diag">' + esc(b.diag) + '</div>' : '') : '<div class="dim">channel ' + ch + '</div>') + '</div>';
   }).join('');
-  $('apps').innerHTML = apps.map(a => '<div class="app"><b>' + esc(a.name) + '</b>' +
-    BOARDS.filter(([, ch]) => sel.chans[ch] && sel.chans[ch].app === a.id).map(([n]) => '<span class="tag">ON ' + n + '</span>').join('') +
+  const list = (apps, boards) => apps.map(a => '<div class="app">' + (a.icon ? iconOf(a.icon) : '') + '<b>' + esc(a.name) + '</b>' +
+    boards.filter(([, ch]) => sel.chans[ch] && sel.chans[ch].app === a.id).map(([n]) => '<span class="tag">ON ' + n + '</span>').join('') +
     '<div>' + esc(a.desc) + '</div>' +
     (a.page ? '<div>Its page: <a href="' + esc(a.page) + '">' + esc(a.page.replace(/^https?:\/\//, '')) + '</a></div>' : '') +
     '<small>' + esc(a.id) + ' · ' + mb(a.size) + ' · build ' + esc(a.build) + ' · ' + esc((a.date || '').replace('T', ' ')) + '</small>' +
-    '<div class="send">' + BOARDS.map(([n, ch]) => {
+    '<div class="send">' + boards.map(([n, ch]) => {
       const on = sel.chans[ch] && sel.chans[ch].app === a.id;
       return '<button data-app="' + esc(a.id) + '" data-ch="' + ch + '"' + (on || busy ? ' disabled' : '') + '>' + (on ? 'ON ' : 'SEND TO ') + n + '</button>';
     }).join('') + '</div></div>').join('') || '<div class="dim">no apps yet</div>';
+  $('lapps').innerHTML = list(S.lapps, BOARDS.filter(b => isL(b[1])));
+  $('apps').innerHTML = list(S.apps, BOARDS.filter(b => !isL(b[1])));
   lockUi();
   return active;
 }
 
 async function load() {
-  const [cat, st, sel] = await Promise.all([get('/c3/apps.json'), get('/api/c3/status'), get('/api/c3/select')]);
+  const [cat, lcat, st, sel] = await Promise.all([get('/c3/apps.json'), get('/c3/launch/apps.json'), get('/api/c3/status'), get('/api/c3/select')]);
   if (cat) S.apps = cat.apps || [];
+  if (lcat) S.lapps = lcat.apps || [];
   if (st) S.live = st.boards || [];
   if (sel) S.sel = sel;
   const active = render();
@@ -141,10 +157,10 @@ async function load() {
   timer = setTimeout(load, active || Date.now() < fastUntil ? 3000 : 10000);
 }
 
-$('apps').addEventListener('click', async e => {
+for (const box of ['apps', 'lapps']) $(box).addEventListener('click', async e => {
   const btn = e.target.closest('button[data-app]');
   if (!btn || busy) return;
-  const app = S.apps.find(a => a.id === btn.dataset.app), board = BOARDS.find(b => b[1] === btn.dataset.ch);
+  const app = appsOf(btn.dataset.ch).find(a => a.id === btn.dataset.app), board = BOARDS.find(b => b[1] === btn.dataset.ch);
   const code = $('code').value.trim();
   if (!code) { msg(S.sel.lock ? 'TYPE THE LOCK CODE FIRST.' : 'CHOOSE A LOCK CODE FIRST (4 OR MORE CHARACTERS).', true); $('code').focus(); return; }
   if (!S.sel.lock && !confirm('Your lock code will be "' + code + '". Keep it: every send needs it.')) return;

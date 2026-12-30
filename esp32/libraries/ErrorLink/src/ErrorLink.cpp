@@ -31,8 +31,13 @@
 #include "driver/gpio.h"
 #include "link_certs.h"
 #include "link_page.h"
+#ifdef LINK_SIM                                    // the emulator keeps stale flash pages over a plain CPU restart
+#include "esp_rom_sys.h"
+#define restart() getEfuseMac(), esp_rom_software_reset_system()
+#endif
 
 #define LINK_HOST       "error.blue"
+#define LINK_SLOT_MARK  "C3SLOT/1"        // tools/c3-launch.sh: this build can be an app of the LAUNCHER
 #define LINK_UA         "ERRORLINK/1"     // tools/c3-fwpub.sh looks for this text to know a build carries ErrorLink
 #define OLED_SDA        5                 // the built-in 0.42" OLED (72x40)
 #define OLED_SCL        6
@@ -58,9 +63,12 @@
 #endif
 
 // ------------------------------------------------------------------ state kept over a restart (not a power cut)
-#define RTC_MAGIC 0xE77C3A03u
+#define RTC_MAGIC 0xE77C3A04u
+#define NOT_BEGUN 0xFFFFFFFFu            // LinkRtc.tUp: the launcher started an app, its begin() has not run yet
 #define CRASH_MAGIC 0xC4A5C3D1u
-enum { M_NONE = 0, M_UPDATE = 1, M_SETUP = 2 };
+enum { M_NONE = 0, M_UPDATE = 1, M_SETUP = 2,
+       M_HOME = 3,                        // LAUNCHER: show the menu
+       M_CHECK = 4 };                     // LAUNCHER: look for new code, then the app again
 struct LinkRtc {
   uint32_t magic;
   uint8_t mode, crashes, failN, pad;
@@ -95,6 +103,11 @@ static HTTPClient* gHttp = nullptr;
 static char sDiag[2][200] = { "", "" };           // the app's line (two buffers: the task reads the one not being written)
 static volatile uint8_t sDiagCur = 0;
 static bool sValidated = true, sBootChk = false;
+// a LAUNCHER board (esp32/C3Launcher, see "hosted" below): this program is the launcher / an app it started
+static bool sLauncher = false, sHosted = false;
+static char hApp[25] = "", hName[33] = "", hElf[65] = "", hSel[28] = "", hIcon[257] = "";   // the app in the slot, the last one sent
+static void (*hPaint)(const char* what, const char* name, int pct) = nullptr;   // the launcher's panel
+static const char* chanKey() { return sLauncher || sHosted ? "lchan" : "chan"; }
 
 static char sCrash[232] = "";                     // the last crash (NVS "crash"), for /api/c3/status
 static char sRst[12] = "";                        // why this start happened
@@ -106,23 +119,24 @@ static void loadCfg() {
   P.getString("ssid", sSsid, sizeof(sSsid));
   P.getString("pass", sPass, sizeof(sPass));
   if (!P.getString("name", sName, sizeof(sName))) sName[0] = 0;
-  bool chanKept = P.getString("chan", sChan, sizeof(sChan)) > 0;
+  bool chanKept = P.getString(chanKey(), sChan, sizeof(sChan)) > 0;
   if (!chanKept) sChan[0] = 0;
   if (!P.getString("bad", sBad, sizeof(sBad))) sBad[0] = 0;
   sBootChk = P.getBool("bootchk", false);
   P.end();
   if (!sName[0]) snprintf(sName, sizeof(sName), "ERROR-LINK-%s", sId);
   if (!sChan[0]) {
-    if (LINK_BOARD > 1) snprintf(sChan, sizeof(sChan), "board%d", LINK_BOARD); else strcpy(sChan, "main");
+    if (sLauncher || sHosted) strcpy(sChan, "launch");
+    else if (LINK_BOARD > 1) snprintf(sChan, sizeof(sChan), "board%d", LINK_BOARD); else strcpy(sChan, "main");
   }
-  if (!chanKept) { P.begin("elink", false); P.putString("chan", sChan); P.end(); }
+  if (!chanKept) { P.begin("elink", false); P.putString(chanKey(), sChan); P.end(); }
 }
 static void saveCfg() {
   P.begin("elink", false);
   P.putString("ssid", sSsid);
   P.putString("pass", sPass);
   P.putString("name", sName);
-  P.putString("chan", sChan);
+  P.putString(chanKey(), sChan);
   P.end();
 }
 static void putStr(const char* k, const char* v) { P.begin("elink", false); P.putString(k, v); P.end(); }
@@ -149,6 +163,9 @@ static void hostFromName() {                       // WiFi host name: letters, d
 
 // ------------------------------------------------------------------ OLED (only before the app starts)
 static void draw(const char* title, const char* l1, const char* l2 = "", const char* l3 = "", const char* l4 = "", int pct = -1) {
+#ifdef LINK_SIM
+  Serial.printf("[oled] %s | %s | %s | %s | %s | %d\n", title, l1, l2, l3, l4, pct); return;
+#endif
   if (!oledOk) { oled.begin(); oled.setBusClock(400000); oledOk = true; }
   oled.clearBuffer();
   oled.setFont(u8g2_font_4x6_tf);
@@ -172,6 +189,9 @@ static void wifiJoin(const char* ssid, const char* pass) {
   WiFi.setTxPower(WIFI_POWER_8_5dBm);              // the tiny C3 OLED boards often can't connect at full power
 }
 static void wifiStart() {
+#ifdef LINK_SIM                                    // the emulator has no radio (esp32/C3Launcher/sim/qemu.sh)
+  return;
+#endif
   WiFi.persistent(false);
   if (WiFi.getMode() != WIFI_STA) WiFi.mode(WIFI_STA);
   WiFi.setHostname(sHost);
@@ -185,7 +205,8 @@ static bool wifiWait(uint32_t ms) {
 }
 
 // ------------------------------------------------------------------ firmware.json
-struct Fw { char name[33]; char elf[65]; char path[96]; uint32_t size; char md5[33]; };
+static char sIconGot[257] = "";
+struct Fw { char name[33]; char elf[65]; char path[96]; uint32_t size; char md5[33]; char app[25]; char sel[28]; };
 // 1 = read it, 2 = nothing published on this channel (404), 0 = no answer, -1 = not enough memory for HTTPS
 static int fetchFw(WiFiClientSecure& tls, HTTPClient& http, Fw& fw) {
   if (ESP.getMaxAllocHeap() < 20000) return -1;
@@ -213,7 +234,10 @@ static int fetchFw(WiFiClientSecure& tls, HTTPClient& http, Fw& fw) {
   strlcpy(fw.elf, d["elf"] | "", sizeof(fw.elf));
   strlcpy(fw.path, d["path"] | "", sizeof(fw.path));
   strlcpy(fw.md5, d["md5"] | "", sizeof(fw.md5));
+  strlcpy(fw.app, d["app"] | "", sizeof(fw.app));
+  strlcpy(fw.sel, d["sel"] | "", sizeof(fw.sel));
   fw.size = d["size"] | 0;
+  if (sLauncher) strlcpy(sIconGot, d["icon"] | "", sizeof(sIconGot));
   return 1;
 }
 
@@ -294,6 +318,7 @@ static bool install(const char* path, uint32_t size, const char* md5, const char
         lastPct = pct;
         snprintf(l2, sizeof(l2), "%u / %u KB", (unsigned)(got / 1024), (unsigned)(size / 1024));
         draw("UPDATING", name, l2, "", "", pct);
+        if (hPaint) hPaint("INSTALL", name, pct);
         led(pct & 2);
       }
       if (pct >= posted + 20 && pct < 100) { posted = pct - pct % 20; progress(posted); }
@@ -393,6 +418,9 @@ static void pageSave() {
 
 // true = WiFi works now; false = skipped with the BOOT button
 static bool phoneSetup() {
+#ifdef LINK_SIM
+  Serial.println("[sim] PHONE SETUP"); return false;
+#endif
   WiFi.persistent(false);
   WiFi.mode(WIFI_AP_STA);
   WiFi.setHostname(sHost);
@@ -441,6 +469,7 @@ static bool phoneSetup() {
     btnWas = btn;
     if (now - lastDraw > 400) {
       lastDraw = now;
+      if (hPaint) hPaint(joinedOk ? "WIFIOK" : joining ? "JOIN" : "SETUP", joining ? jSsid : sAp, -1);
       if (joinedOk) draw("WIFI OK", sSsid, WiFi.localIP().toString().c_str(), "", "STARTING APP...");
       else if (joining) { char l[20]; snprintf(l, sizeof(l), "%us", (unsigned)((now - joinAt) / 1000)); draw("JOINING WIFI", jSsid, l, "", ""); }
       else draw("PHONE SETUP", "JOIN WIFI:", sAp, "OPEN 192.168.4.1", gMsg[0] ? "TRY AGAIN" : "BOOT = SKIP");
@@ -472,8 +501,15 @@ static void requestUpdate(const Fw& fw) {
   ESP.restart();
 }
 
+// LAUNCHER board: a new send (another "sel" time), or a new build of the app that is in the slot. An app picked on the
+// board itself (the launcher's menu) stays until something new is sent.
+static bool hostWants(const Fw& fw) {
+  if (!strcmp(fw.elf, hElf)) return false;
+  return strcmp(fw.sel, hSel) != 0 || !strcmp(fw.app, hApp);
+}
 static bool wanted(const Fw& fw) {
   if (fw.size == 0 || !fw.path[0] || strlen(fw.elf) < 16) return false;
+  if (sLauncher || sHosted) return !(R.failN >= 4 && !strncmp(fw.elf, R.failElf, 16)) && hostWants(fw);
   if (!strncmp(fw.elf, sElf, 64)) return false;                         // that's this build
   if (sBad[0] && !strncmp(fw.elf, sBad, 16)) return false;              // rolled back before: don't again
   if (R.failN >= 3 && !strncmp(fw.elf, R.failElf, 16)) return false;   // download failed 3 times
@@ -512,17 +548,23 @@ static void linkTask(void*) {
     if (!sValidated && now > TRUST_AFTER_MS) markValid();
     if (!sValidated && sPreOk && now > VALID_AFTER_MS) markValid();   // reached error.blue before the app, ran 10 s
 
+#ifndef LINK_SIM
     if (!bootOutput()) {                  // hold BOOT 3 s → PHONE SETUP
       if (gpio_get_level((gpio_num_t)BOOT_PIN) == 0) {
         if (!heldAt) heldAt = now ? now : 1;
         else if (now - heldAt > HOLD_SETUP_MS) {
-          Serial.println("[link] BOOT held: PHONE SETUP");
-          R.mode = M_SETUP;
+          Serial.println(sHosted ? "[link] BOOT held: LAUNCHER" : "[link] BOOT held: PHONE SETUP");
+          if (sHosted) {                               // the blue LED: let go now (BOOT held at a start is flash mode)
+            led(true);
+            while (gpio_get_level((gpio_num_t)BOOT_PIN) == 0) vTaskDelay(pdMS_TO_TICKS(20));
+          }
+          R.mode = sHosted ? M_HOME : M_SETUP;
           delay(50);
           ESP.restart();
         }
       } else heldAt = 0;
     } else heldAt = 0;
+#endif
 
     if (up && (int32_t)(now - nextPoll) >= 0) {
       nextPoll = now + POLL_MS;
@@ -536,7 +578,10 @@ static void linkTask(void*) {
         setStatus(r == 2 ? "ONLINE (NO FW)" : "ONLINE");
       } else if (r == -1) {
         setStatus("ONLINE (LOW MEM)");
-        if (++memFails == 3 && !sBootChk) { sBootChk = true; putBool("bootchk", true); }   // check at next start then
+        ++memFails;
+        // an app on a LAUNCHER board that leaves too little memory for HTTPS: the launcher looks instead, now and then
+        if (sHosted && memFails >= 3 && now > 1800000 && !sHold) { R.mode = M_CHECK; delay(50); ESP.restart(); }
+        if (!sHosted && memFails == 3 && !sBootChk) { sBootChk = true; putBool("bootchk", true); }   // check at next start then
       } else {
         setStatus("ERROR.BLUE?");
         if (!retried) { retried = true; nextPoll = now + 1500; }   // a kept-alive connection the server had closed: try again now
@@ -556,6 +601,11 @@ static void linkTask(void*) {
       open = false;
     }
     if (open != wasOpen) wasOpen = open;
+#ifdef LINK_SIM                                    // an app that crashes at once, three starts long; then it goes home
+    static bool said = false;
+    if (sHosted && !said) { said = true; Serial.printf("[sim] hosted app runs, crashes %d\n", R.crashes); }
+    if (sHosted && now > 2500) { if (R.crashes < 2) abort(); Serial.println("[sim] app: home()"); ErrorLink::home(); }
+#endif
     vTaskDelay(pdMS_TO_TICKS(100));
   }
 }
@@ -624,25 +674,272 @@ static void noteCrash(esp_reset_reason_t rr, bool rolledBack, const char *badBui
 }
 
 // The Arduino core asks this when a new build boots "pending": true = we decide later (markValid above).
-extern "C" bool verifyRollbackLater() { return true; }
+extern "C" bool verifyRollbackLater() { static const char* volatile mark = LINK_SLOT_MARK; return mark != nullptr; }
+
+// ------------------------------------------------------------------ LAUNCHER boards (esp32/C3Launcher)
+// The launcher sits in the first app slot and stays there; the app it runs is in the second. The launcher starts the app
+// "on trial" and nobody ever ends the trial: so after ANY restart (power, RST, a crash, ESP.restart()) the bootloader
+// goes back to the launcher by itself. No app can lock the launcher out, not even one that crashes at once.
+// The launcher then starts the app again, or installs a new one first. New launchers come over USB only.
+static void elfOf(const esp_partition_t* p, char out[65]) {
+  esp_app_desc_t d;
+  out[0] = 0;
+  if (p && esp_ota_get_partition_description(p, &d) == ESP_OK) hex(d.app_elf_sha256, 32, out);
+}
+static const esp_partition_t* slot(int n) {
+  return esp_partition_find_first(ESP_PARTITION_TYPE_APP, n ? ESP_PARTITION_SUBTYPE_APP_OTA_1 : ESP_PARTITION_SUBTYPE_APP_OTA_0, nullptr);
+}
+static void hostLoad() {                           // what the launcher noted: the app in the slot, the last one sent
+  strlcpy(hApp, getStr("lapp").c_str(), sizeof(hApp));
+  strlcpy(hName, getStr("lname").c_str(), sizeof(hName));
+  strlcpy(hSel, getStr("lsel").c_str(), sizeof(hSel));
+  if (sLauncher) strlcpy(hIcon, getStr("licon").c_str(), sizeof(hIcon));
+  char e[65];
+  elfOf(slot(1), e);
+  strlcpy(hElf, getStr("lelf").c_str(), sizeof(hElf));
+  if (!hElf[0] || strcmp(e, hElf)) hApp[0] = hName[0] = hElf[0] = hIcon[0] = 0;   // nothing, or half an install
+}
+static bool hostedNow() {                          // did the launcher start this program?
+  const esp_partition_t* run = esp_ota_get_running_partition();
+  if (!run || run->subtype != ESP_PARTITION_SUBTYPE_APP_OTA_1) return false;
+  String h = getStr("host");
+  char e[65];
+  elfOf(slot(0), e);
+  return h.length() == 64 && h == e;
+}
 
 // ------------------------------------------------------------------ begin()
 namespace ErrorLink {
 
-void begin(const char* appName) {
-  Serial.begin(115200);
+static void ids(const char* appName) {
   strlcpy(sApp, appName ? appName : "?", sizeof(sApp));
-
-  esp_reset_reason_t rr = esp_reset_reason();
-  strlcpy(sRst, rstName(rr), sizeof(sRst));
-  bool rtcOk = R.magic == RTC_MAGIC;
-
+  strlcpy(sRst, rstName(esp_reset_reason()), sizeof(sRst));
   uint8_t mac[6];
   esp_efuse_mac_get_default(mac);
   snprintf(sId, sizeof(sId), "%02X%02X", mac[4], mac[5]);
   snprintf(sAp, sizeof(sAp), "ERROR-LINK-%s", sId);
   hex(esp_app_get_description()->app_elf_sha256, 32, sElf);
   memcpy(sBuild, sElf, 8); sBuild[8] = 0;
+}
+static void rtcStart() {
+  if (R.magic != RTC_MAGIC) { memset(&R, 0, sizeof(R)); R.magic = RTC_MAGIC; }
+}
+// an app the launcher started: no waiting, no checks of its own: WiFi and the link task, and the app goes on
+static void beginHosted() {
+  loadCfg();
+  strlcpy(sCrash, getStr("crash").c_str(), sizeof(sCrash));
+  hostLoad();
+  hostFromName();
+  pinMode(BOOT_PIN, INPUT_PULLUP);
+  pinMode(LED_PIN, OUTPUT);
+  led(false);
+  rtcStart();
+  R.mode = M_NONE;
+  R.cMagic = 0;
+  set_arduino_panic_handler(onPanic, nullptr);
+  memcpy(R.tBuild, sBuild, sizeof(R.tBuild));
+  R.tUp = 0;
+  sKeep = false;                                   // the HTTPS connection only while it is used: apps need the memory
+  Serial.printf("\n[link] %s  build %s  board %s  channel %s  (started by the launcher)\n", sApp, sBuild, sId, sChan);
+  wifiStart();
+  xTaskCreate(linkTask, "elink", 9216, nullptr, 1, nullptr);
+}
+void home() {
+  rtcStart();
+  R.mode = sHosted ? M_HOME : M_NONE;
+  delay(50);
+  ESP.restart();
+}
+bool hosted() { return sHosted; }
+
+// ---- the launcher's own side
+static bool netUp(uint32_t ms) {
+#ifdef LINK_SIM
+  delay(300); return false;
+#endif
+  if (!sSsid[0]) return false;
+  if (WiFi.status() != WL_CONNECTED) { wifiStart(); if (!wifiWait(ms)) return false; }
+  strlcpy(sIp, WiFi.localIP().toString().c_str(), sizeof(sIp));
+  sOnline = true;
+  linkMake();
+  return true;
+}
+static bool hostInstall(const char* app, const char* name, const char* path, uint32_t size, const char* md5, const char* elf, const char* sel) {
+  char err[48] = "NO WIFI";
+  strlcpy(R.name, name, sizeof(R.name));
+  draw("NEW APP", name, "WIFI...");
+  if (hPaint) hPaint("INSTALL", name, 0);
+  bool ok = netUp(20000);
+  if (ok) {
+    gStls = gTls; gShttp = gHttp;
+    progress(0);
+    putStr("lelf", "");                            // half an install is no app
+    ok = install(path, size, md5, name, err, sizeof(err));
+    // Update.end() made the app the one to boot: the launcher stays the one until it says START
+    esp_ota_set_boot_partition(slot(0));
+  }
+  if (ok) {
+    char e[65];
+    elfOf(slot(1), e);
+    if (strcmp(e, elf)) { ok = false; strcpy(err, "NOT THE BUILD IT SAID"); }
+  }
+  if (ok) {
+    putStr("lapp", app); putStr("lname", name); putStr("lelf", elf);
+    if (sel && sel[0]) putStr("lsel", sel);
+    R.err[0] = 0; R.failN = 0; R.crashes = 0;
+    progress(100);
+    Serial.printf("[launcher] installed %s %.8s\n", name, elf);
+  } else {
+    if (strncmp(R.failElf, elf, 16)) { strlcpy(R.failElf, elf, sizeof(R.failElf)); R.failN = 0; }
+    if (R.failN < 200) R.failN++;
+    snprintf(R.err, sizeof(R.err), "%s: %s (%dx)", name, err, R.failN);
+    progress(-1, err);
+    Serial.printf("[launcher] install failed: %s\n", R.err);
+    draw("INSTALL FAILED", name, err);
+    if (hPaint) hPaint("FAILED", name, -1);
+    delay(2500);
+  }
+  gStls = nullptr; gShttp = nullptr;
+  led(false);
+  hostLoad();
+  return ok;
+}
+
+int launcherBegin(void (*paint)(const char*, const char*, int)) {
+  Serial.begin(115200);
+  sLauncher = true;
+  hPaint = paint;
+  ids("LAUNCHER");
+  loadCfg();
+  strlcpy(sCrash, getStr("crash").c_str(), sizeof(sCrash));
+  hostFromName();
+  pinMode(BOOT_PIN, INPUT_PULLUP);
+  pinMode(LED_PIN, OUTPUT);
+  led(false);
+  esp_ota_mark_app_valid_cancel_rollback();
+  if (getStr("host") != sElf) putStr("host", sElf);
+#ifdef LINK_SIM                                    // what is in the slot counts as installed
+  { char e[65]; elfOf(slot(1), e); putStr("lapp", "sim"); putStr("lname", "SIM APP"); putStr("lelf", e); }
+#endif
+  hostLoad();
+  esp_reset_reason_t rr = esp_reset_reason();
+  bool rtcOk = R.magic == RTC_MAGIC;
+  if (rtcOk) noteCrash(rr, false, "", true);
+  if (rr == ESP_RST_POWERON || rr == ESP_RST_EXT || rr == ESP_RST_USB || !rtcOk) { memset(&R, 0, sizeof(R)); R.magic = RTC_MAGIC; }
+  bool crashed = rr == ESP_RST_PANIC || rr == ESP_RST_INT_WDT || rr == ESP_RST_TASK_WDT || rr == ESP_RST_WDT;
+  // back by a plain restart, but the app never got as far as begin(): a crash too early for the crash handler
+  if (rr == ESP_RST_SW && rtcOk && R.tUp == NOT_BEGUN && R.mode == M_NONE) crashed = true;
+  R.tUp = 0;
+  if (crashed && R.crashes < 200) R.crashes++;
+  R.cMagic = 0;
+  set_arduino_panic_handler(onPanic, nullptr);
+  uint8_t mode = R.mode;
+  R.mode = M_NONE;
+  // an app without ErrorLink (no WiFi in it) leaves its wish in the flash instead (LinkSlot.h)
+  P.begin("elink", false);
+  uint8_t go = P.getUChar("go", 0);
+  if (go) { P.putUChar("go", 0); if (mode == M_NONE) mode = go; }
+  P.end();
+  Serial.printf("\n[launcher] build %s  board %s  channel %s  %s  mode %d  crashes %d  app: %s %.8s\n",
+                sBuild, sId, sChan, sRst, mode, R.crashes, hApp[0] ? hName : "none", hElf);
+  if (mode == M_SETUP || (!sSsid[0] && mode == M_NONE && !crashed && !(rr == ESP_RST_SW && hApp[0]))) phoneSetup();
+  if (mode == M_UPDATE) {                          // the app saw something new: launcherCheck() gets it
+    if (strncmp(R.failElf, R.elf, 16)) { strlcpy(R.failElf, R.elf, sizeof(R.failElf)); R.failN = 0; }
+    R.failN++;                                     // a try (hostInstall clears it): no restarting over and over
+    return L_UPDATE;
+  }
+  if (mode == M_HOME || mode == M_SETUP) return L_MENU;
+  if (R.crashes >= SAFE_CRASHES) return L_CRASHED;
+  if (mode == M_CHECK || rr != ESP_RST_SW) return crashed ? L_START : L_CHECK;
+  return hApp[0] ? L_START : L_CHECK;              // the app restarted itself
+}
+int launcherCheck(uint32_t waitMs) {
+  if (!netUp(waitMs)) return -1;
+  Fw fw;
+  int r = fetchFw(*gTls, *gHttp, fw);
+  if (r == 0) r = fetchFw(*gTls, *gHttp, fw);      // a connection the server had closed: once more
+  setStatus(r == 1 ? "ONLINE" : r == 2 ? "ONLINE (NO FW)" : "ERROR.BLUE?");
+  static uint32_t saidAt = 0;
+  if (!saidAt || millis() - saidAt > STATUS_MS) { saidAt = millis(); postStatus(*gTls, *gHttp); }
+  if (r != 1) return r == 2 ? 0 : -1;
+  if (!strcmp(fw.elf, hElf) && strcmp(fw.sel, hSel)) { putStr("lsel", fw.sel); strlcpy(hSel, fw.sel, sizeof(hSel)); }
+  static char icon[257];                           // the picture of the app sent here, for the panel
+  bool want = wanted(fw);
+  if (want || !strcmp(fw.app, hApp)) {
+    strlcpy(icon, sIconGot, sizeof(icon));
+    if (icon[0] && strcmp(icon, hIcon)) { putStr("licon", icon); strlcpy(hIcon, icon, sizeof(hIcon)); }
+  }
+  if (!want) return 0;
+  return hostInstall(fw.app, fw.name, fw.path, fw.size, fw.md5, fw.elf, fw.sel) ? 1 : -1;
+}
+int launcherApps(LaunchApp* out, int max) {
+  if (!netUp(100)) return -1;
+  char url[96];
+  snprintf(url, sizeof(url), "https://" LINK_HOST "/c3/launch/apps.json?t=%lu", (unsigned long)millis());
+  if (!gHttp->begin(*gTls, url)) return -1;
+  gHttp->setUserAgent(LINK_UA);
+  gHttp->setTimeout(8000);
+  int code = gHttp->GET();
+  String body = code == 200 ? gHttp->getString() : String();
+  gHttp->end();
+  if (code != 200) { if (code < 0) gTls->stop(); return -1; }
+  JsonDocument d;
+  if (deserializeJson(d, body)) return -1;
+  int n = 0;
+  for (JsonObject a : d["apps"].as<JsonArray>()) {
+    if (n >= max) break;
+    strlcpy(out[n].id, a["id"] | "", sizeof(out[n].id));
+    strlcpy(out[n].name, a["name"] | "", sizeof(out[n].name));
+    strlcpy(out[n].build, a["build"] | "", sizeof(out[n].build));
+    strlcpy(out[n].icon, a["icon"] | "", sizeof(out[n].icon));
+    if (out[n].id[0]) n++;
+  }
+  return n;
+}
+bool launcherInstall(const LaunchApp& a) {
+  if (!netUp(15000)) return false;
+  char url[128];
+  snprintf(url, sizeof(url), "https://" LINK_HOST "/c3/launch/apps/%s/firmware.json?t=%lu", a.id, (unsigned long)millis());
+  if (!gHttp->begin(*gTls, url)) return false;
+  gHttp->setUserAgent(LINK_UA);
+  int code = gHttp->GET();
+  String body = code == 200 ? gHttp->getString() : String();
+  gHttp->end();
+  JsonDocument d;
+  if (code != 200 || deserializeJson(d, body)) { if (code < 0) gTls->stop(); return false; }
+  putStr("licon", a.icon);
+  return hostInstall(a.id, d["name"] | (const char*)a.name, d["path"] | "", d["size"] | 0u, d["md5"] | "", d["elf"] | "", "");
+}
+void launcherStart() {                             // the app: on trial, so the next restart is the launcher again
+  R.mode = M_NONE;
+  R.tUp = NOT_BEGUN;
+  esp_err_t e = hElf[0] ? esp_ota_set_boot_partition(slot(1)) : ESP_ERR_NOT_FOUND;
+  Serial.printf("[launcher] start %s: %s\n", hName, esp_err_to_name(e));
+  Serial.flush();
+  if (e != ESP_OK) return;
+#ifndef LINK_SIM
+  WiFi.disconnect(true);
+#endif
+  delay(60);
+  ESP.restart();
+}
+void launcherSetup() { phoneSetup(); }
+void launcherForgive() { R.crashes = 0; }
+const char* launcherAppId() { return hApp; }
+const char* launcherAppName() { return hName; }
+const char* launcherAppBuild() { static char b[9]; memcpy(b, hElf, 8); b[8] = 0; return b; }
+const char* launcherAppIcon() { return hIcon; }
+const char* lastFail() { return R.err; }
+void screen(const char* title, const char* l1, const char* l2, const char* l3, const char* l4, int pct) { draw(title, l1, l2, l3, l4, pct); }
+
+void begin(const char* appName) {
+  Serial.begin(115200);
+  ids(appName);
+  sHosted = hostedNow();
+  if (sHosted) { beginHosted(); return; }
+
+  esp_reset_reason_t rr = esp_reset_reason();
+  bool rtcOk = R.magic == RTC_MAGIC;
   loadCfg();
   { String c = getStr("crash"); strlcpy(sCrash, c.c_str(), sizeof(sCrash)); }
   hostFromName();

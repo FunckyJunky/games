@@ -35,7 +35,10 @@ const num = (v, lo, hi) => { const x = Math.round(Number(v)); return Number.isFi
 const hexOf = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 const sha = async (s) => hexOf(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
 async function short(s) { return s ? (await sha("c3:" + s)).slice(0, 6) : ""; }
-const CHAN_RE = /^(main|board[2-9])$/;
+const CHAN_RE = /^(main|board[2-9]|launch[2-9]?)$/;
+// a LAUNCHER board (esp32/C3Launcher; channel "launch"): its apps are built for the launcher's slot and have their own
+// list, /c3/launch/apps.json (tools/c3-launch.sh)
+const base = (chan) => (chan.startsWith("launch") ? "/c3/launch" : "/c3");
 
 async function asset(env, url, path) {
   const r = await env.ASSETS.fetch(new Request(new URL(path, url)));
@@ -51,7 +54,7 @@ async function resolveChan(env, url, chan) {
   let app = repo && repo.app, at = repoAt, from = "repo";
   if (row && row.at > repoAt) { app = row.app; at = row.at; from = "page"; }
   if (app && /^[a-z0-9_-]{1,24}$/.test(app)) {
-    const fw = await asset(env, url, `/c3/apps/${app}/firmware.json`);
+    const fw = await asset(env, url, `${base(chan)}/apps/${app}/firmware.json`);
     if (fw && fw.elf) return { fw: { ...fw, app, sel: new Date(at).toISOString(), from }, app, at, from };
   }
   return repo ? { fw: repo, app: repo.app || null, at: repoAt, from: "repo" } : null;
@@ -75,7 +78,7 @@ async function select(request, env, url) {
   const now = Date.now();
   if (request.method === "GET") {
     const chans = {};
-    for (const ch of ["main", "board2"]) {
+    for (const ch of ["main", "board2", "launch"]) {
       const r = await resolveChan(env, url, ch);
       if (r) chans[ch] = { app: r.app, name: r.fw.name, elf: r.fw.elf, size: r.fw.size, at: r.at, from: r.from };
     }
@@ -86,7 +89,7 @@ async function select(request, env, url) {
   try { b = await request.json(); } catch { return json({ error: "bad json" }, 400); }
   const chan = str(b.chan, 16), app = str(b.app, 24), code = String(b.code ?? "").slice(0, 64);
   if (!CHAN_RE.test(chan)) return json({ error: "no such board" }, 400);
-  const cat = await asset(env, url, "/c3/apps.json");
+  const cat = await asset(env, url, base(chan) + "/apps.json");
   const entry = cat && (cat.apps || []).find((a) => a.id === app);
   if (!entry) return json({ error: "no such app" }, 400);
 
