@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MINI.EXE · flash the 1.47" touch board with Chrome</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%2307181c%27/%3E%3Crect x=%274.500%27 y=%271.500%27 width=%277%27 height=%2713%27 rx=%272%27 fill=%27none%27 stroke=%27%236fe0d0%27 stroke-width=%271.500%27/%3E%3Ccircle cx=%278%27 cy=%277%27 r=%271.600%27 fill=%27%23e4fffa%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* MINI.EXE (error.blue/mini): programs for the Waveshare ESP32-C6-Touch-LCD-1.47 over USB-C, from Chrome or Edge on a
+     computer (Web Serial + esptool-js from /cube/flash). programs.json is written by tools/mini/publish.py.
+     Every program has a WIFI SYNC switch. Off: the build without any WiFi update code goes on. On: the build with it goes
+     on, and after that the board takes programs over WiFi, also from a phone (src/mini.js). A program without a "wifi"
+     build in programs.json has the switch greyed out, with the reason. The board's key stays in this browser and in the
+     #k= link for the phone; it is never shown in the log. */
+  :root { --bg: #07181c; --card: #0b232a; --line: #2c6669; --ink: #6fe0d0; --hi: #e4fffa; --dim: #7db5b0; --err: #ff9a7a; --ok: #b6f0a0; }
+  * { box-sizing: border-box; min-width: 0; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--ink); font: 22px/1.25 'VT323', ui-monospace, Menlo, Consolas, monospace; }
+  .menubar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; gap: 10px; background: var(--ink); color: var(--bg); padding: 2px 14px; font-size: 24px; }
+  .menubar a { color: inherit; text-decoration: none; }
+  main { max-width: 780px; margin: 0 auto; padding: 10px 14px 40px; }
+  h1 { font-weight: normal; font-size: 34px; margin: 10px 0 0; color: var(--hi); letter-spacing: .03em; }
+  .sub { color: var(--dim); margin: 2px 0 6px; }
+  fieldset { border: 4px double var(--ink); margin: 16px 0 0; padding: 6px 14px 12px; background: var(--card); box-shadow: 10px 10px 0 0 rgba(111,224,208,.12); }
+  legend { padding: 0 8px; color: var(--hi); font-size: 24px; }
+  button { font: inherit; font-size: 24px; background: var(--ink); color: var(--bg); border: 0; padding: 4px 14px; cursor: pointer; min-height: 44px; box-shadow: 6px 6px 0 0 #000; margin: 0 6px 6px 0; }
+  button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 3px 3px 0 0 #000; }
+  button.big { width: 100%; font-size: 30px; padding: 8px; margin: 10px 0 6px; }
+  button.ghost { background: transparent; color: var(--ink); border: 2px solid var(--ink); box-shadow: none; }
+  button:disabled { opacity: .35; cursor: default; }
+  button:focus-visible, input:focus-visible, .prog:has(input[type=radio]:focus-visible) { outline: 2px solid var(--hi); outline-offset: 3px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .dim { color: var(--dim); } p { margin: 6px 0; } a { color: var(--hi); }
+  .progs { display: grid; gap: 12px; margin-top: 6px; }
+  .prog { position: relative; display: grid; grid-template-columns: 1fr 104px; gap: 0 14px; border: 2px solid var(--line); padding: 8px 10px; }
+  .prog.sel { border-color: var(--hi); background: #10343c; }
+  .prog > label:first-child { cursor: pointer; }
+  .prog input[type=radio] { position: absolute; opacity: 0; }
+  .prog b { font-weight: normal; color: var(--hi); font-size: 27px; }
+  .prog .mark { display: inline-block; width: 1.2em; color: var(--hi); }
+  .prog img { grid-column: 2; grid-row: 1 / 3; width: 104px; border: 5px solid #000; border-radius: 13px; image-rendering: pixelated; box-shadow: 0 0 0 2px #2a4a4e; align-self: center; }
+  .prog.noshot { grid-template-columns: 1fr; }
+  .sw { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); cursor: pointer; min-height: 44px; }
+  .sw input { appearance: none; flex: none; width: 52px; height: 28px; margin: 0; border: 2px solid var(--ink); background: #000; cursor: pointer; position: relative; }
+  .sw input::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; background: var(--dim); transition: transform .12s; }
+  .sw input:checked { background: #1b6a62; } .sw input:checked::after { transform: translateX(24px); background: var(--hi); }
+  @media (max-width: 560px) { .prog { grid-template-columns: 1fr 76px; } .prog.noshot { grid-template-columns: 1fr; } .prog img { width: 76px; grid-row: 1; align-self: start; } .sw { grid-column: 1 / -1; } #usbbox p { display: none; } }
+  .sw.off { cursor: not-allowed; color: #86a5a2; } .sw.off input { border-color: #46605f; cursor: not-allowed; } .sw.off input::after { background: #46605f; }
+  #state, .st { margin: 8px 2px 0; min-height: 1.3em; color: var(--hi); }
+  .ok { color: var(--ok) !important; } .err { color: var(--err) !important; }
+  .bar { height: 16px; margin-top: 8px; background: repeating-linear-gradient(90deg, #12383f 0 6px, #0a262c 6px 8px); } .bar i { display: block; height: 100%; width: 0; background: var(--ink); }
+  #log { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.35 ui-monospace, Menlo, Consolas, monospace; background: #030c0e; max-height: 240px; overflow: auto; margin-top: 8px; padding: 6px 8px; min-height: 44px; }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; font-size: 21px; } .kv span:nth-child(odd) { color: var(--hi); }
+  @media (max-width: 480px) { .kv { grid-template-columns: 1fr; } .kv span:nth-child(even) { margin-bottom: 6px; } }
+  input[type=range] { width: 100%; accent-color: #6fe0d0; min-height: 32px; }
+  input[type=text], input[type=password] { font: inherit; width: 100%; background: #000; color: var(--hi); border: 2px solid var(--line); padding: 6px 10px; min-height: 44px; border-radius: 0; }
+  form label { display: block; margin-top: 8px; }
+  #nets { display: grid; gap: 6px; margin-top: 8px; } #nets button { margin: 0; text-align: left; box-shadow: none; background: transparent; color: var(--ink); border: 2px solid var(--line); display: flex; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; } #nets button.on { border-color: var(--hi); }
+  #qr { width: 170px; background: #fff; padding: 8px; margin-top: 8px; } #qr svg { display: block; width: 100%; height: auto; }
+  ol { padding-left: 26px; margin: 6px 0; } li { margin: 4px 0; } summary { cursor: pointer; min-height: 32px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="menubar"><span>&#8801; MINI.EXE</span><a href="/flash/" title="All my flashers, as apps">&#8801; ALL FLASHERS</a></div>
+<main>
+  <h1>MINI 1.47" TOUCH · FLASHER</h1>
+  <p class="sub">Programs for the Waveshare ESP32-C6-Touch-LCD-1.47, over USB-C from Chrome or Edge on a computer. With WIFI SYNC on a program, the next ones can come over WiFi.</p>
+
+  <fieldset id="usbbox">
+    <legend>1 · USB</legend>
+    <div class="row"><button id="allow">ALLOW USB</button><span id="allowed" class="dim">…</span></div>
+    <p class="dim">Plug the board in with a USB-C <i>data</i> cable, press ALLOW USB and pick <i>USB JTAG/serial debug unit</i>. Not there? Hold <b>BOOT</b> while you plug it in.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>2 · PROGRAM</legend>
+    <div class="progs" id="progs"><span class="dim">Loading the programs…</span></div>
+    <button class="big" id="flash" disabled>FLASH</button>
+    <button class="big ghost" id="send" hidden>SEND OVER WIFI</button>
+    <div class="bar"><i id="fill"></i></div>
+    <div id="state" role="status"></div>
+  </fieldset>
+
+  <fieldset id="wifibox" hidden>
+    <legend>3 · WIFI SYNC</legend>
+    <div id="cable">
+      <p style="margin-top:0">Do this once, with the cable still in, after flashing a program with WIFI SYNC on.</p>
+      <div class="row"><button id="scan">SEARCH FOR WIFI</button><button class="ghost" id="woff">FORGET WIFI</button></div>
+      <div id="nets"></div>
+      <form id="wform"><label>WiFi name <input type="text" id="ssid" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32"></label>
+        <label>Password <input type="password" id="pass" autocomplete="off" maxlength="63"></label>
+        <div class="row"><button id="join">CONNECT</button></div></form>
+      <p class="dim">2.4 GHz only. The password goes over the cable to the board and stays there.</p>
+    </div>
+    <div class="st" id="wst" role="status"></div>
+    <details id="phone" hidden><summary>USE IT FROM YOUR PHONE</summary>
+      <p>Scan this: then you can send programs from the phone too. Keep it to yourself, whoever has this link can put our programs on your board.</p><div id="qr"></div></details>
+  </fieldset>
+
+  <fieldset class="progbox" data-prog="mouse">
+    <legend>MOUSE.EXE</legend>
+    <ol>
+      <li>The board shows PAIR. On your laptop, tablet or phone open Bluetooth and pick <b>ERROR MOUSE</b>.</li>
+      <li>After that it connects by itself. For another computer: tap the top bar, PAIR NEW, tap again. Also remove ERROR MOUSE on the old one.</li>
+    </ol>
+    <div class="kv">
+      <span>ONE FINGER</span><span>moves the pointer; a tap clicks, two taps double-click</span>
+      <span>TAP, THEN HOLD</span><span>drag something</span>
+      <span>TWO FINGERS</span><span>scroll up, down and sideways; a tap is a right click</span>
+      <span>THE RIGHT STRIP</span><span>scroll with your thumb, flick it and it rolls on</span>
+      <span>LEFT / RIGHT</span><span>real buttons: hold one and move with another finger</span>
+      <span>TOP BAR OR BOOT</span><span>settings: speed, scroll direction, light, turn the screen</span>
+    </div>
+    <p class="dim">Over the cable, while it runs:</p>
+    <p>SPEED <span id="spv" class="dim">3</span></p><input type="range" id="speed" min="1" max="5" value="3" aria-label="Pointer speed">
+    <div class="row"><button class="ghost" data-cmd="SCROLL PHONE">SCROLL LIKE A PHONE</button><button class="ghost" data-cmd="SCROLL WHEEL">SCROLL LIKE A WHEEL</button></div>
+    <div class="row"><button class="ghost" data-cmd="TURN">TURN SCREEN</button><button class="ghost" data-cmd="PAIR NEW">PAIR NEW</button><button class="ghost" data-cmd="INFO">INFO</button></div>
+    <div class="st cst"></div>
+  </fieldset>
+
+  <fieldset class="progbox" data-prog="buddy" hidden>
+    <legend>BUDDY.EXE</legend>
+    <ol>
+      <li>In the Claude app on your Mac or PC: <b>Help &gt; Troubleshooting &gt; Enable Developer Mode</b>.</li>
+      <li><b>Developer &gt; Open Hardware Buddy</b>, press Connect and pick <b>Claude-XXXX</b> (the board shows its name).</li>
+      <li>Type the six digits from the board on your computer. After that it connects by itself.</li>
+    </ol>
+    <p>When Claude asks for permission, read it on the board and tap ALLOW (this one time) or DENY.</p>
+    <div class="row"><button class="ghost" data-cmd="TURN">TURN SCREEN</button><button class="ghost" data-cmd="PAIR NEW">FORGET THE COMPUTER</button><button class="ghost" data-cmd="INFO">INFO</button></div>
+    <div class="st cst"></div>
+  </fieldset>
+
+  <fieldset id="logbox">
+    <legend>LOG</legend>
+    <button class="ghost" id="mon">SERIAL LOG</button>
+    <div id="log"></div>
+  </fieldset>
+  <p class="dim" style="margin-top:22px">Flashing: <a href="https://github.com/espressif/esptool-js">esptool-js</a> by Espressif (Apache-2.0). FACTORY.BIN and the screen's start-up lines: <a href="https://github.com/waveshareteam/ESP32-C6-Touch-LCD-1.47">Waveshare</a> (Apache-2.0). BUDDY.EXE speaks Anthropic's open <a href="https://github.com/anthropics/claude-desktop-buddy">Hardware Buddy</a> protocol; it isn't made by Anthropic.</p>
+</main>
+<script src="/lib/qrcode.js"></script>
+<script type="module">
+import { ESPLoader, Transport } from '/cube/flash/esptool.js';
+import { md5 } from '/cube/flash/md5.js';
+const $ = (id) => document.getElementById(id), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const FILTERS = [{ usbVendorId: 0x303a }], USB = 'serial' in navigator;
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('mini-' + k)); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem('mini-' + k, JSON.stringify(v)); } catch (_) {} } };
+let programs = [], cur = null, busy = false, mon = null, chosen = null, board = null, asked = '', watching = 0;
+const want = store.get('wifi') || {};             // which programs have WIFI SYNC switched on
+let key = store.get('key') || '';
+{ const m = location.hash.match(/^#k=([0-9a-f]{32})$/); if (m) { key = m[1]; store.set('key', key); history.replaceState(null, '', location.pathname + location.search); } }
+const listeners = new Set();
+function log(s) { const l = $('log'); l.textContent += s + (s.endsWith('\n') ? '' : '\n'); if (l.textContent.length > 40000) l.textContent = l.textContent.slice(-30000); l.scrollTop = l.scrollHeight; }
+function put(e, t, c = '') { e.textContent = t; e.className = (e.id === 'state' ? '' : e.classList.contains('cst') ? 'st cst ' : 'st ') + c; }
+const state = (t, c) => put($('state'), t, c), wst = (t, c) => put($('wst'), t, c), cst = (t, c) => document.querySelectorAll('.cst').forEach((e) => put(e, t, c));
+const bar = (f) => { $('fill').style.width = Math.max(0, Math.min(1, f)) * 100 + '%'; };
+const sync = (p) => !!(p && p.wifi && want[p.id]);
+const nameOf = (id) => (programs.find((p) => p.id === id) || { name: id }).name;
+
+// ---------- programs ----------
+function draw() {
+  const box = $('progs'); box.innerHTML = '';
+  for (const p of programs) {
+    const el = document.createElement('div'); el.className = 'prog' + (p === cur ? ' sel' : '') + (p.shot ? '' : ' noshot');
+    el.innerHTML = '<label><input type="radio" name="prog"><span class="mark"></span><b></b> <span class="dim v"></span><p class="about"></p></label><label class="sw"><input type="checkbox" role="switch"><span></span></label>';
+    const [pick, sw] = el.querySelectorAll('input'), lb = el.querySelector('.sw');
+    pick.checked = p === cur; el.querySelector('.mark').textContent = p === cur ? '►' : ''; el.querySelector('b').textContent = p.name; el.querySelector('.v').textContent = 'v' + p.version; el.querySelector('.about').textContent = p.about;
+    pick.onchange = () => { choose(p); box.querySelectorAll('input[type=radio]')[programs.indexOf(p)].focus(); };
+    sw.checked = sync(p); sw.disabled = !p.wifi; lb.classList.toggle('off', !p.wifi);
+    lb.querySelector('span').textContent = !p.wifi ? 'WIFI SYNC not possible: ' + (p.nowifi || 'this program has no such version') : sync(p) ? 'WIFI SYNC on: later programs can come over WiFi' : 'WIFI SYNC off: only over USB, the function is not on the board';
+    sw.onchange = () => { want[p.id] = sw.checked; store.set('wifi', want); choose(p); box.querySelectorAll('input[role=switch]')[programs.indexOf(p)].focus(); };
+    if (p.shot) { const i = new Image(172, 320); i.src = p.shot + '?v=' + p.version; i.alt = p.name + ' on the board'; i.style.height = 'auto'; i.onclick = () => choose(p); el.append(i); }
+    box.append(el);
+  }
+}
+function choose(p) { cur = p; draw(); show(); }
+function show() {
+  if (!cur) return;
+  const s = sync(cur), live = board && board.ago < 60;
+  $('flash').textContent = 'FLASH ' + cur.name + (s ? ' + WIFI SYNC' : '') + ' OVER USB'; $('flash').disabled = busy || !USB;
+  $('send').hidden = !key || !cur.wifi; $('send').disabled = busy || !live || !s;
+  $('send').textContent = !s ? 'OVER WIFI: SWITCH WIFI SYNC ON FIRST' : live ? 'SEND ' + cur.name + ' OVER WIFI' : 'SEND OVER WIFI (BOARD NOT ONLINE)';
+  $('wifibox').hidden = !key && !s; $('cable').hidden = !USB; $('phone').hidden = !key;
+  for (const b of document.querySelectorAll('.progbox')) b.hidden = b.dataset.prog !== cur.id;
+}
+function lock(on) { busy = on; for (const b of document.querySelectorAll('main button')) if (b.id !== 'flash' && b.id !== 'send') b.disabled = on || (!USB); for (const i of document.querySelectorAll('#progs input')) i.disabled = on || (i.type === 'checkbox' && !programs[[...document.querySelectorAll('#progs input[type=checkbox]')].indexOf(i)].wifi); show(); }
+async function files(p) {
+  const list = sync(p) ? [...p.parts.filter((x) => x.offset !== 0x10000), p.wifi] : p.parts, out = [];
+  for (const x of list) {
+    state('Loading ' + p.name + '… ' + (out.length + 1) + '/' + list.length);
+    const r = await fetch(x.path + '?v=' + x.md5, { cache: 'no-store' }); if (!r.ok) throw new Error(x.path + ' ' + r.status);
+    const d = new Uint8Array(await r.arrayBuffer()); if (md5(d) !== x.md5) throw new Error("the program didn't arrive whole, try again");
+    out.push({ data: d, address: x.offset });
+  }
+  return out;
+}
+
+// ---------- USB ----------
+const ports = async () => USB ? (await navigator.serial.getPorts()).filter((p) => p.getInfo().usbVendorId === 0x303a) : [];
+async function allowed() { const n = (await ports()).length; $('allowed').textContent = !USB ? 'needs Chrome or Edge on a computer' : n ? 'USB OK' : 'not allowed yet'; $('allow').textContent = n ? 'ALLOW ANOTHER PORT' : 'ALLOW USB'; }
+function oops(e) {
+  if (e && e.name === 'NotFoundError') return 'No port picked. Press ALLOW USB and pick USB JTAG/serial debug unit.';
+  if (/no answer/.test(String(e))) return "The board doesn't answer. Is one of our programs on it, and is it plugged in?";
+  return /open|busy|access|lock/i.test(String(e)) ? 'The port is busy: close any other serial monitor or flasher tab.' : String((e && e.message) || e);
+}
+$('allow').onclick = async () => { try { chosen = await navigator.serial.requestPort({ filters: FILTERS }); await monStop(); state('USB allowed.', 'ok'); } catch (e) { state(oops(e), 'err'); } allowed(); };
+async function pickPort() { const ps = await ports(); return chosen && ps.includes(chosen) ? chosen : ps.length ? ps[ps.length - 1] : (chosen = await navigator.serial.requestPort({ filters: FILTERS })); }
+async function monStop() { const m = mon; if (!m) return; mon = null; try { await m.reader.cancel(); } catch (_) {} try { m.reader.releaseLock(); } catch (_) {} try { await m.port.close(); } catch (_) {} $('mon').textContent = 'SERIAL LOG'; }
+async function monStart() {
+  if (mon) return mon;
+  const port = await pickPort(); await port.open({ baudRate: 115200, bufferSize: 16384 });
+  try { await port.setSignals({ requestToSend: false }); await port.setSignals({ dataTerminalReady: false }); } catch (_) {}   // (don't reset the chip)
+  const reader = port.readable.getReader(), me = mon = { port, reader }; $('mon').textContent = 'STOP LOG';
+  (async () => {
+    const dec = new TextDecoder(); let buf = '';
+    try { for (;;) { const { value, done } = await reader.read(); if (done) break; buf += dec.decode(value, { stream: true }); const ls = buf.split('\n'); buf = ls.pop(); for (const r of ls) { const l = r.replace(/\r$/, ''); log(l.startsWith('KEY ') ? 'KEY (kept)' : l); for (const f of [...listeners]) f(l); } } } catch (_) {}
+    if (mon === me) monStop();
+  })();
+  return me;
+}
+async function line(s) { const w = (await monStart()).port.writable.getWriter(); try { await w.write(new TextEncoder().encode(s + '\n')); } finally { w.releaseLock(); } }
+function ask(s, end, ms = 3000) {      // send a line, give back what came until one matches
+  return new Promise((ok, no) => {
+    const got = [], f = (l) => { got.push(l); if (end.test(l)) { fin(); ok(got); } }, fin = () => { listeners.delete(f); clearTimeout(t); }, t = setTimeout(() => { fin(); no(new Error('no answer')); }, ms);
+    listeners.add(f); if (s) line(s).catch((e) => { fin(); no(e); });
+  });
+}
+async function hello(tries = 2) { for (let i = 0; ; i++) try { const g = await ask('HELLO', /^MINI /, 1500); return g.pop().match(/^MINI (.*)\|(.*)\|(.*)\|([01])$/); } catch (e) { if (i >= tries - 1 || e.name === 'NotFoundError') throw e; await sleep(400); } }
+async function job(say, f) { if (busy) return; lock(true); try { await f(); } catch (e) { say(oops(e), 'err'); } lock(false); }
+$('mon').onclick = async () => { if (mon) return monStop(); try { await monStart(); await line('INFO'); } catch (e) { log(oops(e)); } };
+for (const b of document.querySelectorAll('[data-cmd]')) b.onclick = () => job(cst, async () => { const r = (await ask(b.dataset.cmd, /^(OK|ERR|INFO)/)).pop(); cst(r.startsWith('INFO') ? r.slice(6) : r.startsWith('OK') ? 'Done.' : "The program on the board doesn't know that.", r.startsWith('ERR') ? 'err' : 'ok'); });
+$('speed').oninput = () => { $('spv').textContent = $('speed').value; };
+$('speed').onchange = () => job(cst, async () => { const r = (await ask('SPEED ' + $('speed').value, /^(OK|ERR)/)).pop(); cst(r.startsWith('OK') ? 'Speed ' + $('speed').value + '.' : 'MOUSE.EXE is not on the board.', r.startsWith('OK') ? 'ok' : 'err'); });
+
+$('flash').onclick = async () => {
+  let done = false; const p = cur, withWifi = sync(p);
+  await job(state, async () => {
+    const parts = await files(p); await monStop(); bar(0); let tr = null, ld = null;
+    try {
+      tr = new Transport(await pickPort(), false); ld = new ESPLoader({ transport: tr, baudrate: 921600, romBaudrate: 115200, terminal: { clean() {}, writeLine: log, write: log } });
+      state('Connecting…');
+      try { await ld.main(); } catch (e) { throw /open|busy|access|lock/i.test(String(e)) ? e : new Error("Can't reach the board. Unplug it, hold BOOT, plug it in, let go, then FLASH again."); }
+      const chip = ld.chip.CHIP_NAME; if (chip !== 'ESP32-C6') throw new Error('That is an ' + chip + ', not the mini board (an ESP32-C6). Nothing was written.');
+      let mac = ''; try { mac = await ld.chip.readMac(ld); } catch (_) {}
+      if (mac && mac !== store.get('mac') && asked !== mac) { asked = mac; throw new Error("This page hasn't flashed this ESP32-C6 (" + mac + ') before. Nothing was written. Is this the mini board, and not your C6 AMOLED? Then press FLASH again.'); }
+      const sum = parts.reduce((n, x) => n + x.data.length, 0);
+      await ld.writeFlash({ fileArray: parts, flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep', eraseAll: false, compress: true, calculateMD5Hash: (d) => md5(d),
+        reportProgress: (i, w, t) => { const f = (parts.slice(0, i).reduce((n, x) => n + x.data.length, 0) + parts[i].data.length * (t ? w / t : 0)) / sum; bar(f); state('Writing ' + Math.round(f * 100) + '%'); } });
+      bar(1); if (mac) store.set('mac', mac); done = true; state('FLASH OK · ' + p.name + ' is written and checked. Starting…', 'ok');
+    } finally { if (ld) try { await ld.after('hard_reset'); } catch (_) {} if (tr) try { await tr.disconnect(); } catch (_) {} }
+  });
+  if (!done || p.id === 'factory') return;
+  await sleep(3000);
+  await job(state, async () => {
+    let h; try { h = await hello(8); } catch (_) { return state('Written, but it did not answer yet. Unplug the board and plug it in again.', 'err'); }
+    state(nameOf(h[1]) + ' v' + h[2] + ' is running' + (h[4] === '1' ? ', with WIFI SYNC.' : ', without WIFI SYNC.'), 'ok');
+    if (!withWifi) { key = ''; board = null; store.set('key', ''); return; }
+    await getKey(); const l = (await ask('LINK', /^LINK /)).pop();
+    if (/NO WIFI/.test(l)) { $('wifibox').scrollIntoView({ behavior: 'smooth', block: 'start' }); await search(); }
+  });
+  if (withWifi) look();
+};
+
+// ---------- WiFi sync ----------
+async function getKey() { const k = (await ask('KEY', /^(KEY [0-9a-f]{32}|ERR)/)).pop(); if (k.startsWith('ERR')) throw new Error('The program on the board has no WIFI SYNC. Switch it on in step 2 and flash over USB once.'); key = k.slice(4); store.set('key', key); qr(); show(); }
+function qr() { if (!key) return; const q = qrcode(0, 'M'); q.addData(location.origin + '/mini/#k=' + key); q.make(); $('qr').innerHTML = q.createSvgTag(4, 0); }
+async function search() {
+  wst('The board is searching…');
+  const nets = (await ask('SCAN', /^END SCAN/, 25000)).map((l) => l.match(/^NET (-?\d+)\|(\d+)\|([01])\|(.*)$/)).filter(Boolean), seen = new Set(); $('nets').textContent = '';
+  for (const [, db, , open, name] of nets) { if (seen.has(name)) continue; seen.add(name);
+    const b = document.createElement('button'), a = document.createElement('span'), s = document.createElement('span'); b.type = 'button'; a.textContent = name; s.textContent = open === '1' ? 'open' : db > -65 ? 'strong' : db > -78 ? 'ok' : 'weak'; b.append(a, s);
+    b.onclick = () => { $('ssid').value = name; for (const c of $('nets').children) c.classList.toggle('on', c === b); $('pass').focus(); }; $('nets').append(b); }
+  wst(nets.length ? 'Pick your WiFi and type the password.' : 'It sees no WiFi. It only uses 2.4 GHz.', nets.length ? 'ok' : 'err');
+}
+$('scan').onclick = () => job(wst, async () => { await getKey(); await search(); });
+$('woff').onclick = () => job(wst, async () => { await ask('WIFI OFF', /^OK WIFI OFF/); wst('The board forgot the WiFi.', 'ok'); });
+$('wform').onsubmit = (e) => { e.preventDefault(); job(wst, async () => {
+  const s = $('ssid').value, p = $('pass').value; if (!s) return wst('Search and pick your WiFi first.', 'err');
+  if (/[\t\r\n]/.test(s + p) || new TextEncoder().encode(s).length > 32 || (p && p.length < 8)) return wst('A WiFi password has at least 8 characters.', 'err');
+  await getKey(); wst('Connecting to ' + s + '…');
+  const wait = ask('', /^LINK (ONLINE|LOST\|(15|201|202|204|205|210|211|212)$)/, 45000); wait.catch(() => {});
+  await ask('WIFI ' + s + '\t' + p, /^OK WIFI/);
+  let l; try { l = (await wait).pop(); } catch (_) { return wst('No connection yet. Look in the log below.', 'err'); }
+  if (/ONLINE/.test(l)) { $('pass').value = ''; wst('Online. You can unplug it: from now on SEND OVER WIFI works.', 'ok'); } else wst(/\|(201|210|211|212)$/.test(l) ? s + ' is not in reach of the board.' : 'It could not join: is the password right?', 'err');
+}).then(look); };
+async function api(path, body) { const r = await fetch('/api/mini/' + path, { method: body ? 'POST' : 'GET', headers: { 'x-mini-key': key, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body), cache: 'no-store' }); const j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status }); return j; }
+async function look() {
+  if (!key) return; const was = board && board.ago < 60;
+  try { board = await api('board'); } catch (e) { board = null; }
+  const live = board && board.ago < 60;
+  if (!busy) { if (live) wst('Board ' + board.id + ' is online and runs ' + nameOf(board.app) + ' v' + board.ver + '.', 'ok'); else if (was || !$('wst').textContent) wst(board ? 'The board was last online ' + (board.ago < 5400 ? Math.round(board.ago / 60) + ' minutes' : Math.round(board.ago / 3600) + ' hours') + ' ago.' : 'The board has not been online yet.'); show(); }
+}
+$('send').onclick = () => job(state, async () => {
+  const p = cur, me = ++watching; bar(0); const s = await api('send', { app: p.id }); state('Sent. The board picks it up in about 10 seconds…');
+  for (let t = Date.now(); Date.now() - t < 180000 && me === watching;) {
+    await sleep(3000); try { board = await api('board'); } catch (_) { continue; }
+    if (board.done < s.n) { bar(Math.min(.9, (Date.now() - t) / 60000)); continue; }
+    if (board.err) throw new Error("It didn't work: " + board.err + '. The old program still runs.');
+    if (board.app === s.app && board.ver === s.ver) { bar(1); return state(p.name + ' v' + s.ver + ' is on the board, over WiFi.', 'ok'); }
+  }
+  throw new Error('No word from the board after 3 minutes. Is it on and near your WiFi?');
+});
+setInterval(() => { if (!busy && !document.hidden) look(); }, 10000);
+
+if (USB) { navigator.serial.addEventListener('connect', allowed); navigator.serial.addEventListener('disconnect', () => { allowed(); monStop(); }); }
+else { for (const b of document.querySelectorAll('main button')) if (b.id !== 'send') b.disabled = true; state(key ? '' : 'Flashing over USB needs Chrome or Edge on a computer.', key ? '' : 'err'); }
+allowed(); qr();
+try { programs = (await (await fetch('programs.json', { cache: 'no-store' })).json()).programs; choose(programs.find((p) => p.id === new URLSearchParams(location.search).get('p')) || programs[0]); }
+catch (e) { $('progs').textContent = "Couldn't load the programs: " + (e.message || e); }
+look();
+</script>
+</body>
+</html>

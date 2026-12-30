@@ -75,6 +75,7 @@ import { handleDav } from "./glo_dav.js";
 import { setGloPush } from "./glo_bell.js";
 import { handleTolk } from "./tolk.js";
 import { handleC3, c3Channel } from "./c3.js";
+import { handleMini } from "./mini.js";
 import { handleYt } from "./yt.js";
 import { handleFeed } from "./feed.js";
 import { handleMend, mendCron } from "./mend.js";
@@ -1198,6 +1199,9 @@ export default {
       if (path.startsWith("/c3/ch/") || path.startsWith("/c3/apps/") || path === "/c3/apps.json" ||
           (path.startsWith("/c3/flash/") && /\.(json|bin)$/.test(path))) return await newsFile(request, env, url);
 
+      // The mini board (error.blue/mini): programs over WiFi (src/mini.js), and its files fresh from the deploy
+      if (path.startsWith("/api/mini/")) return await handleMini(request, env, url);
+      if (path === "/mini/programs.json" || path.startsWith("/mini/programs/")) return await newsFile(request, env, url);
       // C3 boards (ERROR-LINK): what each board says about itself (src/c3.js)
       if (path.startsWith("/api/c3/")) return await handleC3(request, env, url);
       // CROSSFADE (error.blue/mix): search YouTube by song name (src/yt.js)

@@ -196,7 +196,7 @@
         its driver (search for "CH340 driver" or "CP210x driver").</li>
     </ul>
     <div class="ports">
-      <span>USB JTAG/serial</span><span class="dim">RLCD 4.2", ERROR-CUBE, KNOB 2.1", C3 boards, C6 AMOLED, the 1.47" board, FUNKEY DOCK (XIAO ESP32S3)</span>
+      <span>USB JTAG/serial</span><span class="dim">RLCD 4.2", ERROR-CUBE, KNOB 2.1", C3 boards, C6 AMOLED, the 1.47" board, MINI 1.47" TOUCH, FUNKEY DOCK (XIAO ESP32S3)</span>
       <span>USB-SERIAL CH340</span><span class="dim">E-PAPER 2.13"</span>
       <span>CP210x / CH340</span><span class="dim">LED MATRIX (classic ESP32)</span>
     </div>
@@ -305,12 +305,11 @@ const BOARDS = [
     src: { type: 'fm1', url: '/fm1/' },
     links: [] },
 
-  // no firmware of its own yet: no flasher, an empty list. When it gets one: flasher, src and updates, and drop `empty`
-  { id: 'touch147', exe: 'NEW BOARD', name: 'MINI 1.47"', icon: 'touch147',
-    board: 'ESP32 mini board with 1.47" screen, USB-C', chip: 'ESP32-S3 or ESP32-C6', screen: '1.47" LCD, 172×320',
-    updates: 'nothing made for it yet', empty: 'NO PROGRAMS YET: this board is new here.',
+  { id: 'mini', exe: 'MINI.EXE', name: 'MINI 1.47" TOUCH', icon: 'touch147', flasher: '/mini/',
+    board: 'Waveshare ESP32-C6-Touch-LCD-1.47', chip: 'ESP32-C6', screen: '1.47" touch LCD, 172×320',
+    updates: 'USB from the flasher; a program with WIFI SYNC on takes the next one over WiFi',
     theme: { bg: '#07181c', card: '#0b232a', ink: '#6fe0d0', hi: '#e4fffa', dim: '#5d9c97', line: '#1f5456', shot: '#030c0e' },
-    src: { type: 'static', items: [] },
+    src: { type: 'programs', url: '/mini/programs.json', link: (p) => '/mini/?p=' + p.id },
     links: [] },
 ];
 
@@ -519,9 +518,9 @@ function drawApps() {
         <div><h2>${esc(b.name)}</h2>
           <p class="spec">${esc(b.board)} · <b>${esc(b.chip)}</b> · ${esc(b.screen)}</p>
           <p class="spec">&#8635; ${esc(b.updates)}</p></div>
-        ${b.flasher ? `<a class="go" href="${b.flasher}" data-board="${b.id}" data-name="${esc(b.exe)}">OPEN FLASHER &#9658;</a>` : ''}
+        <a class="go" href="${b.flasher}" data-board="${b.id}" data-name="${esc(b.exe)}">OPEN FLASHER &#9658;</a>
       </div>
-      <p class="pick">${esc(b.empty || b.pick || 'PICK A PROGRAM: its flasher opens with it ready.')}</p>
+      <p class="pick">${esc(b.pick || 'PICK A PROGRAM: its flasher opens with it ready.')}</p>
       <div class="progs" id="p-${b.id}"></div>
       <div class="loading" id="l-${b.id}">reading ${esc(b.src.url || 'the list')}</div>
       <div class="sublist" id="s-${b.id}" hidden></div>

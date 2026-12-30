@@ -1,0 +1,6 @@
+{
+  "id": "buddy",
+  "name": "BUDDY.EXE",
+  "versionDefine": "BUDDY_VERSION",
+  "about": "A little screen on legs that shows what Claude on your computer is doing: working, ready, or waiting for you. When Claude asks for permission you read it here and tap ALLOW or DENY. Over Bluetooth, with the Hardware Buddy window of the Claude desktop app."
+}

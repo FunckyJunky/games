@@ -1,0 +1,102 @@
+{
+  "device": "Waveshare ESP32-C6-Touch-LCD-1.47",
+  "chip": "ESP32-C6",
+  "programs": [
+    {
+      "id": "mouse",
+      "name": "MOUSE.EXE",
+      "version": "1.0",
+      "built": "2026-12-30",
+      "about": "The board as a Bluetooth touch mouse for a laptop, tablet or phone. One finger moves, a tap clicks, two fingers or the strip on the right scroll, two real buttons at the bottom. No app or driver needed: pick ERROR MOUSE in the Bluetooth settings.",
+      "shot": "programs/mouse/screen.png",
+      "parts": [
+        {
+          "path": "programs/mouse/bootloader.bin",
+          "size": 20720,
+          "md5": "e41ad171bdace0bbd6ab803997589bc9",
+          "offset": 0
+        },
+        {
+          "path": "programs/mouse/partitions.bin",
+          "size": 3072,
+          "md5": "801ba71678a964614657a6d8fbc6baca",
+          "offset": 32768
+        },
+        {
+          "path": "programs/mouse/boot_app0.bin",
+          "size": 8192,
+          "md5": "e6327541e2dc394ca2c3b3280ac0f39f",
+          "offset": 57344
+        },
+        {
+          "path": "programs/mouse/mouse.bin",
+          "size": 794304,
+          "md5": "aab35dd140fbb2c734ceabfa820c5158",
+          "offset": 65536
+        }
+      ],
+      "wifi": {
+        "path": "programs/mouse/mouse-wifi.bin",
+        "size": 1600992,
+        "md5": "a5a292bf189835fb284fe7d7e801787f",
+        "offset": 65536
+      }
+    },
+    {
+      "id": "buddy",
+      "name": "BUDDY.EXE",
+      "version": "1.0",
+      "built": "2026-12-30",
+      "about": "A little screen on legs that shows what Claude on your computer is doing: working, ready, or waiting for you. When Claude asks for permission you read it here and tap ALLOW or DENY. Over Bluetooth, with the Hardware Buddy window of the Claude desktop app.",
+      "shot": "programs/buddy/screen.png",
+      "parts": [
+        {
+          "path": "programs/buddy/bootloader.bin",
+          "size": 20720,
+          "md5": "e41ad171bdace0bbd6ab803997589bc9",
+          "offset": 0
+        },
+        {
+          "path": "programs/buddy/partitions.bin",
+          "size": 3072,
+          "md5": "801ba71678a964614657a6d8fbc6baca",
+          "offset": 32768
+        },
+        {
+          "path": "programs/buddy/boot_app0.bin",
+          "size": 8192,
+          "md5": "e6327541e2dc394ca2c3b3280ac0f39f",
+          "offset": 57344
+        },
+        {
+          "path": "programs/buddy/buddy.bin",
+          "size": 807696,
+          "md5": "6afe75b4238bb267b7e3c34c36ab48e6",
+          "offset": 65536
+        }
+      ],
+      "wifi": {
+        "path": "programs/buddy/buddy-wifi.bin",
+        "size": 1613936,
+        "md5": "52dd8721f9b9bc26507403a72de25d9a",
+        "offset": 65536
+      }
+    },
+    {
+      "id": "factory",
+      "name": "FACTORY.BIN",
+      "version": "2026-11-19",
+      "built": "2026-11-19",
+      "about": "Waveshare's own demo, as the board came from the shop. Also handy to test the screen and the touch.",
+      "nowifi": "Waveshare's own program: our wifi sync isn't in it",
+      "parts": [
+        {
+          "path": "programs/factory/factory.bin",
+          "size": 3498016,
+          "md5": "c125b6e5c2c880401410d9dc819d2a1e",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

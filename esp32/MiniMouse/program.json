@@ -1,0 +1,6 @@
+{
+  "id": "mouse",
+  "name": "MOUSE.EXE",
+  "versionDefine": "MOUSE_VERSION",
+  "about": "The board as a Bluetooth touch mouse for a laptop, tablet or phone. One finger moves, a tap clicks, two fingers or the strip on the right scroll, two real buttons at the bottom. No app or driver needed: pick ERROR MOUSE in the Bluetooth settings."
+}
