@@ -208,21 +208,29 @@ static bool wifiWait(uint32_t ms) {
 static char sIconGot[257] = "";
 struct Fw { char name[33]; char elf[65]; char path[96]; uint32_t size; char md5[33]; char app[25]; char sel[28]; };
 // 1 = read it, 2 = nothing published on this channel (404), 0 = no answer, -1 = not enough memory for HTTPS
+// An app on a LAUNCHER board looks over plain HTTP: with Bluetooth and WiFi both on, the ~45 KB for HTTPS is often not
+// there (PET never got through). What it reads is only a hint to restart into the launcher, which reads it again over
+// HTTPS, with the memory free, and installs only from there.
+static WiFiClient gPlain;
+static bool openUrl(WiFiClientSecure& tls, HTTPClient& http, const char* path) {
+  if (sHosted) return http.begin(gPlain, String("http://" LINK_HOST) + path);
+  return http.begin(tls, String("https://" LINK_HOST) + path);
+}
 static int fetchFw(WiFiClientSecure& tls, HTTPClient& http, Fw& fw) {
-  if (ESP.getMaxAllocHeap() < 20000) return -1;
+  if (ESP.getMaxAllocHeap() < (sHosted ? 5000 : 20000)) return -1;
   char url[160];
-  snprintf(url, sizeof(url), "https://" LINK_HOST "/c3/ch/%s/firmware.json?b=%s&t=%lu", sChan, sId, (unsigned long)millis());
-  if (!http.begin(tls, url)) return 0;
+  snprintf(url, sizeof(url), "/c3/ch/%s/firmware.json?b=%s&t=%lu", sChan, sId, (unsigned long)millis());
+  if (!openUrl(tls, http, url)) return 0;
   http.setUserAgent(LINK_UA);
   http.setConnectTimeout(8000);
   http.setTimeout(8000);
   int code = http.GET();
   if (code != 200) {
     char e[48] = "";
-    if (code < 0) tls.lastError(e, sizeof(e));
+    if (code < 0 && !sHosted) tls.lastError(e, sizeof(e));
     http.end();
     if (code == 404) return 2;
-    if (code < 0) tls.stop();
+    if (code < 0) { if (sHosted) gPlain.stop(); else tls.stop(); }
     Serial.printf("[link] firmware.json: %d %s\n", code, e);
     return (strstr(e, "alloc") || strstr(e, "ALLOC")) ? -1 : 0;
   }
@@ -245,10 +253,11 @@ static int fetchFw(WiFiClientSecure& tls, HTTPClient& http, Fw& fw) {
 // and on error.blue/c3 (which app runs, an install's progress: inst + pct, why one failed: err / fail, a build that
 // was rolled back: bad)
 static void postStatus(WiFiClientSecure& tls, HTTPClient& http, const char* inst = nullptr, int pct = -1, const char* err = nullptr) {
-  if (ESP.getMaxAllocHeap() < 20000) return;
+  if (ESP.getMaxAllocHeap() < (sHosted ? 5000 : 20000)) return;
   JsonDocument d;
   d["id"] = sId; d["name"] = sName; d["app"] = sApp; d["build"] = sBuild; d["chan"] = sChan;
-  d["ssid"] = WiFi.SSID(); d["bssid"] = WiFi.BSSIDstr(); d["wch"] = WiFi.channel(); d["rssi"] = WiFi.RSSI();
+  if (!sHosted) { d["ssid"] = WiFi.SSID(); d["bssid"] = WiFi.BSSIDstr(); }   // (not over plain HTTP)
+  d["wch"] = WiFi.channel(); d["rssi"] = WiFi.RSSI();
   d["ip"] = sIp; d["up"] = millis() / 1000; d["heap"] = ESP.getFreeHeap(); d["diag"] = sDiag[sDiagCur];
   if (inst) { d["inst"] = inst; d["pct"] = pct; }
   if (err && err[0]) d["err"] = err;
@@ -259,13 +268,13 @@ static void postStatus(WiFiClientSecure& tls, HTTPClient& http, const char* inst
   d["link"] = sStatus;
   String body;
   serializeJson(d, body);
-  if (!http.begin(tls, "https://" LINK_HOST "/api/c3/status")) return;
+  if (!openUrl(tls, http, "/api/c3/status")) return;
   http.setUserAgent(LINK_UA);
   http.setConnectTimeout(8000);
   http.setTimeout(8000);
   http.addHeader("Content-Type", "application/json");
   int code = http.POST(body);
-  if (code > 0) http.getString(); else tls.stop();
+  if (code > 0) http.getString(); else if (sHosted) gPlain.stop(); else tls.stop();
   http.end();
 }
 
@@ -529,6 +538,7 @@ static void linkTask(void*) {
   HTTPClient& http = *gHttp;
   uint32_t nextPoll = 0, heldAt = 0, joinTry = millis(), statusAt = 8000;
   int memFails = 0;
+  uint32_t goodAt = millis();
   bool retried = false;
   for (;;) {
     uint32_t now = millis();
@@ -579,13 +589,14 @@ static void linkTask(void*) {
       } else if (r == -1) {
         setStatus("ONLINE (LOW MEM)");
         ++memFails;
-        // an app on a LAUNCHER board that leaves too little memory for HTTPS: the launcher looks instead, now and then
-        if (sHosted && memFails >= 3 && now > 1800000 && !sHold) { R.mode = M_CHECK; delay(50); ESP.restart(); }
         if (!sHosted && memFails == 3 && !sBootChk) { sBootChk = true; putBool("bootchk", true); }   // check at next start then
       } else {
         setStatus("ERROR.BLUE?");
         if (!retried) { retried = true; nextPoll = now + 1500; }   // a kept-alive connection the server had closed: try again now
       }
+      if (r > 0) goodAt = now;
+      // on WiFi, but error.blue out of an app's reach for half an hour: the launcher looks instead
+      if (sHosted && now - goodAt > 1800000 && !sHold) { R.mode = M_CHECK; delay(50); ESP.restart(); }
       if (r != 0) retried = false;
       if (r == 1 && wanted(fw)) {
         if (sHold) { setStatus("UPDATE WAITING"); nextPoll = now + 2000; }

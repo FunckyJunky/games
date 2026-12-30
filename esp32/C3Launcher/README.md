@@ -11,7 +11,8 @@ of its own; a new app takes the place of the one before. Apps come over WiFi fro
   starts the app again. An app that crashes 3 times in a row: the menu, and another try after a minute.
 - What is sent: `/c3/ch/launch/firmware.json` (src/c3.js; a pick on error.blue/c3 or `tools/c3-launch.sh --send`,
   whichever is newer). An app picked in the board's own menu stays until something new is sent (`sel`).
-- An app with ErrorLink looks every 20 s itself and restarts into the launcher when something was sent. An app without WiFi
+- An app with ErrorLink looks every 20 s itself (over plain HTTP: HTTPS needs memory that Bluetooth + WiFi leave no room for) and
+  restarts into the launcher when something was sent; the launcher reads it again over HTTPS and installs only from there. An app without WiFi
   (MATRIX) can't: the board sees it at the next start, or in the menu.
 - The launcher itself can't be replaced over WiFi (it runs from its own slot): a new one goes on over USB.
 - WiFi: PHONE SETUP by itself when none is saved, later WIFI in the menu.
