@@ -1,8 +1,8 @@
 // node tools/kast.mjs FOLDER KEY : packs "Mijn boekenkast" into public/kast/ for error.blue/kast
-// FOLDER holds the files of the private artifact (index.html, *.js, covers/, beelden/). This repository is public, so the
+// FOLDER holds the files of the private artifact (index.html, *.js, covers/, beelden/, kop/). This repository is public, so the
 // page goes in encrypted (AES-GCM, key from KEY by PBKDF2) and only opens with the link that has KEY behind the #.
 // Never put KEY in this repository: it stands in web.txt in the private artifact.
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { webcrypto as c } from "node:crypto";
 import { runInNewContext } from "node:vm";
@@ -25,6 +25,18 @@ if (/(src|href)="(covers|beelden)\//.test(html)) throw new Error("a picture is l
 if (!/^\s*<!doctype/i.test(html)) html = '<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' + html;
 const ios = '<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kast"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="/kast/app.webmanifest"><link rel="apple-touch-icon" href="/kast/icon.png"><link rel="icon" href="/kast/icon.png">';
 html = html.replace("<title>", ios + "<title>");
+// The real screenshots of a project (kop: [["kop/x-1.webp", w, h]]) stay outside the page: one encrypted file per project in public/kast/kop/.
+// Its name and its iv come from the content, so an unchanged picture gives the same file again.
+const sha = async (x) => Buffer.from(await c.subtle.digest("SHA-256", x)), kopKey = await c.subtle.importKey("raw", await sha(Buffer.from("kast-kop:" + key)), "AES-GCM", false, ["encrypt"]), KOPPEN = {}, keep = new Set();
+mkdirSync("public/kast/kop", { recursive: true });
+for (const b of [...win.BOEKEN, ...win.DEVICES, ...win.APPS]) if (b.kop) {
+  const parts = b.kop.map(([f]) => readFileSync(join(dir, f))), plain = Buffer.concat([Buffer.from([parts.length]), ...parts.flatMap((x) => { const n = Buffer.alloc(4); n.writeUInt32BE(x.length); return [n, x]; })]);
+  const h = await sha(Buffer.concat([Buffer.from("kast-kop-naam:" + key), plain])), name = h.toString("hex").slice(0, 20), iv = h.subarray(20, 32), to = "public/kast/kop/" + name + ".bin";
+  KOPPEN[b.id] = name; keep.add(name + ".bin");
+  if (!existsSync(to)) writeFileSync(to, Buffer.concat([iv, Buffer.from(await c.subtle.encrypt({ name: "AES-GCM", iv }, kopKey, plain))]));
+}
+for (const f of readdirSync("public/kast/kop")) if (!keep.has(f)) rmSync("public/kast/kop/" + f);
+html = html.replace("<script>", () => "<script>window.KOPPEN=" + JSON.stringify(KOPPEN) + "</script><script>");
 const salt = c.getRandomValues(new Uint8Array(16)), iv = c.getRandomValues(new Uint8Array(12));
 const k = await sleutel(salt, "encrypt");
 const enc = Buffer.from(await c.subtle.encrypt({ name: "AES-GCM", iv }, k, new TextEncoder().encode(html)));
