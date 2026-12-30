@@ -956,6 +956,10 @@ once and the page mixes the answers. Not on the home menu.
 - **Keys** are the visitor's own: kept in their browser (`seek.settings`), sent as `X-Seek-Key`, never stored, logged or cached.
 - **Ranking** is in the page (`ranked()`): votes by position times the slider, more for a page found twice or a liked site.
 - **Forums**: `forumOf()` keeps only links that look like a thread; "old" = phpBB, vBulletin, SMF and so on, "new" = the rest.
+  `first post` reads the opening post (`/api/seek/peek`), a click on an old thread goes through `/api/seek/open`: a dead one opens
+  its copy in the Internet Archive.
+- **Filters** (web, forums): period (`d`, done by Tavily, Brave and Hacker News, checked by date for the rest) and language (`x=1` plus
+  a word count in the page). **Saved** results are in `seek.settings` too.
 - **Shortcuts**: `!w zeppelin` asks only Wikipedia; `!forums`, `!images`, `!news`, `!video` pick a kind.
 - **Browser**: `https://error.blue/search/?q=%s` works as a search engine in Chrome.
 - **Test**: `node tools/seek.test.mjs` (made-up answers, no network).

@@ -50,7 +50,7 @@ body:not(.home) .home-foot,body.home .kinds,body.home #out,body.home .top>#set{d
 
 .kinds{display:flex;gap:8px;margin:12px 0 0;overflow-x:auto;scrollbar-width:none}
 .kinds button,.ages button,.top button{flex:none;white-space:nowrap}
-@media (max-width:480px){.kinds,.ages{gap:6px}.kinds button,.ages button{padding:4px 9px}.r.pic p{display:none}}
+@media (max-width:480px){.kinds,.ages{gap:6px}.kinds button,.ages button{padding:4px 9px}#bar select{flex:1;padding:4px 6px}#ages{width:100%;flex-wrap:nowrap}#ages button{flex:auto;padding:4px 6px}.r.pic p{display:none}}
 .srcs{display:flex;flex-wrap:wrap;gap:2px 18px;margin:12px 0 16px;padding:8px 0;border:solid var(--line);border-width:1px 0;color:var(--amber);font-size:19px}
 .srcs i{font-style:normal;color:var(--dim)}
 .srcs .off{color:var(--dim)}
@@ -68,7 +68,14 @@ ol{list-style:none;margin:0;padding:0}
 .r p{margin:3px 0 0;color:#b4e6c4}
 .r .by{color:var(--amber);font-size:18px}
 .r a.copy{color:inherit;font-size:inherit;text-decoration:underline;padding:6px 0}
-.ages{display:flex;gap:8px;margin:0 0 14px}
+.ages{display:flex;flex-wrap:wrap;gap:8px}
+#bar{margin:0 0 14px}
+#hidden{margin:-4px 0 14px;font-size:19px}
+#hidden:empty{display:none}
+.act{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center}
+.act button{border:0;background:none;color:var(--ink);text-decoration:underline;min-height:40px;padding:0;font-size:19px}
+.act button[aria-pressed=true]{color:var(--amber)}
+.r p.peek{border-left:3px solid var(--amber);padding:4px 0 4px 12px;margin:6px 0;color:var(--hi)}
 .r.pic{display:grid;grid-template-columns:168px 1fr;gap:14px}
 .r.pic img{width:168px;aspect-ratio:16/9;object-fit:cover;background:var(--pan);border:1px solid var(--line)}
 @media (max-width:480px){.r.pic{grid-template-columns:116px 1fr;gap:10px}.r.pic img{width:116px}.r.pic a{font-size:23px}}
@@ -106,11 +113,16 @@ textarea{min-height:76px;resize:vertical}
     <div class="ask"><span aria-hidden="true">C:\&gt;</span><input id="q" name="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" aria-label="What are you looking for?" placeholder="what are you looking for?"><button>GO</button></div>
     <button type="button" id="set" data-set>SETUP</button>
   </form>
-  <div class="home-foot"><span id="count"></span><button type="button" data-set>SETUP</button></div>
+  <div class="home-foot"><span id="count"></span><span class="ages"><button type="button" id="hs">SAVED</button><button type="button" data-set>SETUP</button></span></div>
   <nav class="kinds" id="kinds" aria-label="Kind of results"></nav>
   <main id="out">
     <div class="srcs" id="srcs" aria-live="polite"></div>
-    <div class="ages" id="ages" role="group" aria-label="Which forums" hidden></div>
+    <div class="ages" id="bar" hidden>
+      <span id="ages" class="ages" role="group" aria-label="Which forums"></span>
+      <select id="when" aria-label="Period"><option value="">ANY TIME</option><option value="year">THIS YEAR</option><option value="new">SINCE 2020</option><option value="mid">2010 - 2019</option><option value="old">BEFORE 2010</option></select>
+      <select id="tongue" aria-label="Language of the results"><option value="">ANY LANGUAGE</option><option value="nl">NEDERLANDS</option><option value="en">ENGLISH</option><option value="uk">УКРАЇНСЬКА</option></select>
+    </div>
+    <p class="msg" id="hidden"></p>
     <button id="fresh" type="button" hidden></button>
     <div id="list"></div>
     <button id="more" type="button" hidden>MORE RESULTS</button>
@@ -124,7 +136,7 @@ textarea{min-height:76px;resize:vertical}
     <p>Slide a service up to put its finds higher, or all the way down to leave it out. Type its shortcut to ask only that one: !w zeppelin.</p>
     <div id="srcset"></div>
     <h3>Language</h3>
-    <select id="lang" aria-label="Language"><option value="nl">Nederlands</option><option value="en">English</option></select>
+    <select id="lang" aria-label="Language"><option value="nl">Nederlands</option><option value="en">English</option><option value="uk">Українська</option></select>
     <h3>Sites you like</h3>
     <p>One per line, such as tweakers.net. These go up.</p>
     <textarea id="love" spellcheck="false" autocapitalize="off" aria-label="Sites you like"></textarea>
@@ -138,7 +150,8 @@ textarea{min-height:76px;resize:vertical}
 'use strict';
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const KINDS = { web: 'WEB', forum: 'FORUMS', img: 'IMAGES', news: 'NEWS', vid: 'VIDEO' };
+const KINDS = { web: 'WEB', forum: 'FORUMS', img: 'IMAGES', news: 'NEWS', vid: 'VIDEO', saved: 'SAVED' };
+const GONE = { gone: 'This thread is gone, and the Internet Archive kept no copy.', shut: 'This forum does not let me read along. Open it yourself.', empty: 'I could not find the first post. Open the thread.', slow: 'This forum is too slow. Try again.' };
 // w = starting weight. key: 'must' = silent without one, 'may' = works without, more with
 const SRC = {
   tavily: { n: 'Tavily', b: 't', k: ['web', 'forum', 'news'], w: 3, key: 'may', site: 'https://app.tavily.com', d: 'The whole web. Free without a key up to a limit; a free key gives 1,000 searches a month.' },
@@ -160,13 +173,34 @@ const WHY = { key: 'needs a key', badkey: 'key refused', limit: 'limit reached',
 const LEVEL = ['off', 'low', 'normal', 'high'], MULT = [0, .5, 1, 1.8];
 
 /* settings */
-const S = { w: {}, key: {}, peer: '', lang: /^nl/i.test(navigator.language) ? 'nl' : 'en', love: [], ban: [] };
+const S = { w: {}, key: {}, peer: '', lang: (/^(nl|uk)/i.exec(navigator.language) || ['en'])[0].toLowerCase(), when: '', tongue: '', saved: [], love: [], ban: [] };
 try { Object.assign(S, JSON.parse(localStorage.getItem('seek.settings') || '{}')); } catch {}
 const save = () => { try { localStorage.setItem('seek.settings', JSON.stringify(S)); } catch {} };
 const weight = (s) => S.w[s] ?? SRC[s].w;
 const sites = (t) => [...new Set(t.split(/[\s,]+/).map((x) => x.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*/, '')).filter(Boolean))];
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const onList = (h, list) => list.some((x) => h === x || h.endsWith('.' + x));
+
+/* period and language: what a service can't do itself is sorted out here */
+const filters = () => kind === 'web' || kind === 'forum';
+const SPAN = { year: [new Date().getFullYear(), 9999], new: [2020, 9999], mid: [2010, 2019], old: [0, 2009] };
+const NLW = /(^|[^a-z])(de|het|een|van|voor|niet|met|zijn|dat|ik|heb|wordt|naar|maar|ook|bij|je)(?=[^a-z]|$)/g, ENW = /(^|[^a-z])(the|and|of|to|is|for|with|that|you|are|this|have|it|from|my|on)(?=[^a-z]|$)/g;
+function tongueOf(t) {
+  t = t.toLowerCase();
+  if (/[а-яіїєґ]/.test(t)) return /[іїєґ]/.test(t) ? 'uk' : /[ыэъё]/.test(t) ? 'ru' : '';
+  const n = (t.match(NLW) || []).length, e = (t.match(ENW) || []).length;
+  return n > e ? 'nl' : e > n ? 'en' : '';
+}
+function keep(r) {
+  if (!filters()) return true;
+  if (S.when) {
+    const y = +(/\b(19|20)\d\d\b/.exec(r.date || '') || [])[0];
+    if (y ? y < SPAN[S.when][0] || y > SPAN[S.when][1] : !r.ok) { y || undated++; return false; }
+  }
+  if (S.tongue) { const l = tongueOf(r.t + ' ' + r.d); if (l && l !== S.tongue) return false; }
+  return true;
+}
+let undated = 0;
 
 /* searching */
 // "!w zeppelin" asks only Wikipedia; !web !forums !images !news !video pick a kind
@@ -181,11 +215,11 @@ async function ask(s, p, id) {
   strip();
   let j;
   try {
-    const u = '/api/seek?' + new URLSearchParams({ s, t: kind, q, p, l: S.lang, ...(SRC[s].peer && S.peer ? { peer: S.peer } : {}) });
+    const u = '/api/seek?' + new URLSearchParams({ s, t: kind, q, p, l: (filters() && S.tongue) || S.lang, ...(filters() && S.tongue ? { x: 1 } : {}), ...(filters() && S.when ? { d: S.when } : {}), ...(SRC[s].peer && S.peer ? { peer: S.peer } : {}) });
     j = await (await fetch(u, { headers: keyOf(s) ? { 'x-seek-key': keyOf(s) } : {}, signal: stop.signal })).json();
   } catch { j = { ok: false, why: 'down' }; }
   if (id !== run) return;
-  if (j.ok) { (got[s] ||= []).push(...j.items); last[s] = j.items.length; state[s] = { n: got[s].length, ms: j.ms }; }
+  if (j.ok) { (got[s] ||= []).push(...(j.dated ? j.items.map((r) => ({ ...r, ok: 1 })) : j.items)); last[s] = j.items.length; state[s] = { n: got[s].length, ms: j.ms }; }
   else { last[s] = 0; state[s] = { why: j.why || 'down' }; }
   strip();
   // someone who is already reading keeps the list as it is until they ask for the new finds
@@ -201,13 +235,14 @@ function search(first = true) {
 /* ranking: every service votes by position, weighed with the sliders; the same page found twice climbs */
 const same = (u) => { try { const x = new URL(u); for (const k of [...x.searchParams.keys()]) if (/^(utm_|fbclid|gclid|ref$)/.test(k)) x.searchParams.delete(k); return x.hostname.replace(/^(www|m)\./, '') + x.pathname.replace(/\/$/, '') + x.search; } catch { return u; } };
 function ranked() {
+  undated = 0;
   const all = new Map(), words = q.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
   for (const s in got) {
     const m = only ? 1 : MULT[weight(s)];
     if (!m) continue;
     got[s].forEach((r, i) => {
       const h = host(r.u);
-      if (onList(h, S.ban) || (kind === 'forum' && age !== 'all' && r.f !== age)) return;
+      if (onList(h, S.ban) || (kind === 'forum' && age !== 'all' && r.f !== age) || !keep(r)) return;
       const k = same(r.u);
       let e = all.get(k);
       if (!e) all.set(k, e = { ...r, h, by2: new Set(), score: 0 });
@@ -234,9 +269,10 @@ function draw() {
   const list = ranked(), busy = Object.values(state).some((x) => x.busy);
   shown = list.length;
   $('fresh').hidden = true;
+  $('hidden').textContent = undated ? undated + (undated === 1 ? ' find' : ' finds') + ' left out, because the date is unknown.' : '';
   $('more').hidden = busy || !Object.values(last).some((n) => n > 0) || page >= 10;
   if (!list.length) {
-    $('list').replaceChildren(el('p', 'msg', busy ? 'Asking around...' : !active().length ? 'Every service for this kind is off. Open SETUP and slide one up.' : kind === 'forum' && age !== 'all' && Object.values(got).some((x) => x.length) ? 'No ' + age + ' forums among these finds. Pick ALL to see the rest.' : 'Nothing found. Try other words' + (Object.values(state).some((x) => x.why) ? ', or try again in a minute: not every service answered.' : '.')));
+    $('list').replaceChildren(el('p', 'msg', busy ? 'Asking around...' : !active().length ? 'Every service for this kind is off. Open SETUP and slide one up.' : kind === 'forum' && age !== 'all' && Object.values(got).some((x) => x.length) ? 'No ' + age + ' forums among these finds. Pick ALL to see the rest.' : filters() && (S.when || S.tongue) ? 'Nothing in this period or language. Pick a wider one.' : 'Nothing found. Try other words' + (Object.values(state).some((x) => x.why) ? ', or try again in a minute: not every service answered.' : '.')));
     return;
   }
   if (kind === 'img') {
@@ -245,21 +281,45 @@ function draw() {
     $('list').replaceChildren(g);
     return;
   }
+  $('list').replaceChildren(rows(list));
+}
+function rows(list) {
   const ol = el('ol');
   for (const e of list) {
     const li = el('li', e.img ? 'r pic' : 'r'), box = el('div');
     if (e.img) li.append(pic(e.img));
     const a = anchor(e); a.textContent = e.t;
+    // half of the old forums are gone: a normal click looks first, and opens the saved copy when the thread is dead
+    if (e.f === 'old') a.onclick = (v) => { if (v.button || v.metaKey || v.ctrlKey || v.shiftKey) return; v.preventDefault(); location.href = '/api/seek/open?u=' + encodeURIComponent(e.u); };
     let path = ''; try { path = decodeURIComponent(new URL(e.u).pathname).replace(/\/$/, '').replaceAll('/', ' > '); } catch {}
     box.append(a, el('div', 'at', kind === 'web' || kind === 'forum' ? [(e.h + path).slice(0, 90), kind === 'forum' && day(e.date)].filter(Boolean).join(' · ') : [e.by || e.h, day(e.date)].filter(Boolean).join(' · ')));
     if (e.d) box.append(el('p', '', e.d));
-    const by = el('div', 'by', 'found by ' + [...e.by2].map((s) => SRC[s].n).join(' + '));
-    if (kind === 'forum') { const c = el('a', 'copy', 'saved copy'); c.href = 'https://web.archive.org/web/' + e.u; c.rel = 'noopener noreferrer'; c.title = 'For threads that are gone: how the Internet Archive kept it'; by.append(' · ', c); }
-    box.append(by);
+    const by = el('div', 'by', e.by2 ? 'found by ' + [...e.by2].map((s) => SRC[s].n).join(' + ') : 'saved ' + day(e.saved));
+    if (e.f) { const c = el('a', 'copy', 'saved copy'); c.href = 'https://web.archive.org/web/' + e.u; c.rel = 'noopener noreferrer'; c.title = 'For threads that are gone: how the Internet Archive kept it'; by.append(' · ', c); }
+    const act = el('div', 'act');
+    if (e.f && !/(^|\.)reddit\.com$/.test(e.h)) { const b = el('button', '', 'first post'); b.type = 'button'; b.onclick = () => peek(e, b, act); act.append(b); }
+    const st = el('button'); st.type = 'button';
+    const mark = () => { const on = S.saved.some((x) => x.u === e.u); st.textContent = on ? 'saved, remove' : 'save'; st.setAttribute('aria-pressed', on); };
+    st.onclick = () => { const i = S.saved.findIndex((x) => x.u === e.u); if (i < 0) S.saved.unshift({ t: e.t, u: e.u, d: e.d, by: e.by, date: e.date, img: /^https/.test(e.img || '') ? e.img : '', f: e.f, h: e.h, saved: new Date().toISOString() }); else S.saved.splice(i, 1); save(); kinds(); mark(); };
+    mark(); act.append(st);
+    box.append(by, act);
     li.append(box);
     ol.append(li);
   }
-  $('list').replaceChildren(ol);
+  return ol;
+}
+async function peek(e, b, act) {
+  const old = act.nextElementSibling;
+  if (old) { old.remove(); b.textContent = 'first post'; return; }
+  b.disabled = true; b.textContent = 'reading...';
+  let j; try { j = await (await fetch('/api/seek/peek?u=' + encodeURIComponent(e.u))).json(); } catch { j = { why: 'slow' }; }
+  act.after(el('p', 'peek', j.ok ? (j.archived ? 'From the saved copy, the thread itself is gone: ' : '') + j.text : GONE[j.why] || GONE.empty));
+  b.disabled = false; b.textContent = 'hide first post';
+}
+function savedList() {
+  $('fresh').hidden = $('more').hidden = true; $('hidden').textContent = '';
+  $('srcs').replaceChildren(el('span', 'off', S.saved.length ? S.saved.length + ' saved in this browser' : 'Your own list'));
+  $('list').replaceChildren(S.saved.length ? rows(S.saved) : el('p', 'msg', 'Nothing saved yet. Press "save" under a result to keep it here.'));
 }
 function strip() {
   $('srcs').replaceChildren(...active().map((s) => {
@@ -286,25 +346,29 @@ function fromUrl() {
   });
   if (words.length || !q) q = words.join(' '); else only = '';
   if (only && !SRC[only].k.includes(kind)) kind = SRC[only].k[0];
-  document.body.classList.toggle('home', !q);
+  document.body.classList.toggle('home', !q && kind !== 'saved');
   document.title = q ? q + ' - SEEK' : 'SEEK';
   kinds();
   ages();
-  if (q) search(); else { stop?.abort(); run++; }
+  if (kind === 'saved') { stop?.abort(); run++; savedList(); } else if (q) search(); else { stop?.abort(); run++; }
 }
 function go(newQ, newKind = kind) {
-  if (!newQ.trim()) return $('q').focus();
-  history.pushState(null, '', '/search/?' + new URLSearchParams({ q: newQ.trim(), ...(newKind !== 'web' ? { t: newKind } : {}) }));
+  if (!newQ.trim() && newKind !== 'saved') return $('q').focus();
+  history.pushState(null, '', '/search/?' + new URLSearchParams({ ...(newQ.trim() ? { q: newQ.trim() } : {}), ...(newKind !== 'web' ? { t: newKind } : {}) }));
   fromUrl();
 }
 function kinds() {
-  $('kinds').replaceChildren(...Object.entries(KINDS).map(([k, n]) => { const b = el('button', '', n); b.type = 'button'; b.setAttribute('aria-pressed', k === kind); b.onclick = () => go(($('q').value || q).split(' ').filter((w) => !/^!\w+$/.test(w)).join(' ') || q, k); return b; }));
+  $('kinds').replaceChildren(...Object.entries(KINDS).map(([k, n]) => { const b = el('button', '', k === 'saved' && S.saved.length ? n + ' ' + S.saved.length : n); b.type = 'button'; b.setAttribute('aria-pressed', k === kind); b.onclick = () => go(($('q').value || q).split(' ').filter((w) => !/^!\w+$/.test(w)).join(' ') || q, k); return b; }));
 }
 function ages() {
+  $('bar').hidden = !filters();
+  $('when').value = S.when; $('tongue').value = S.tongue;
   $('ages').hidden = kind !== 'forum';
   $('ages').replaceChildren(...Object.entries({ all: 'ALL', old: 'OLD FORUMS', new: 'NEW FORUMS' }).map(([a, n]) => { const b = el('button', '', n); b.type = 'button'; b.setAttribute('aria-pressed', a === age); b.onclick = () => { age = a; ages(); draw(); }; return b; }));
 }
-$('form').onsubmit = (e) => { e.preventDefault(); $('q').blur(); go($('q').value); };
+for (const k of ['when', 'tongue']) $(k).onchange = () => { S[k] = $(k).value; save(); if (q) search(); };
+$('form').onsubmit = (e) => { e.preventDefault(); $('q').blur(); go($('q').value, kind === 'saved' ? 'web' : kind); };
+$('hs').onclick = () => go('', 'saved');
 $('brand').onclick = (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); history.pushState(null, '', '/search/'); fromUrl(); $('q').focus(); };
 $('more').onclick = () => { page++; $('more').hidden = true; search(false); };
 $('fresh').onclick = () => { draw(); scrollTo(0, 0); };
@@ -319,7 +383,7 @@ function setup() {
     name.append(el('small', '', x.d));
     r.type = 'range'; r.min = 0; r.max = 3; r.step = 1; r.value = weight(s); r.setAttribute('aria-label', x.n);
     const show = () => { o.textContent = LEVEL[r.value]; r.setAttribute('aria-valuetext', LEVEL[r.value]); };
-    r.oninput = () => { if (+r.value && !weight(s)) again = true; S.w[s] = +r.value; save(); show(); if (q) { strip(); draw(); } };
+    r.oninput = () => { if (+r.value && !weight(s)) again = true; S.w[s] = +r.value; save(); show(); if (q && kind !== 'saved') { strip(); draw(); } };
     show(); right.append(r, o); row.append(name, right);
     if (x.key || x.peer) {
       const l = el('label', 'key', x.peer ? 'Your own YaCy address (optional, https) ' : 'Key '), i = el('input');
@@ -334,11 +398,11 @@ function setup() {
   $('lang').value = S.lang; $('love').value = S.love.join('\n'); $('ban').value = S.ban.join('\n');
 }
 $('lang').onchange = () => { S.lang = $('lang').value; again = true; save(); };
-for (const k of ['love', 'ban']) $(k).oninput = () => { S[k] = sites($(k).value); save(); if (q) draw(); };
+for (const k of ['love', 'ban']) $(k).oninput = () => { S[k] = sites($(k).value); save(); if (q && kind !== 'saved') draw(); };
 for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => { again = false; setup(); $('dlg').showModal(); };
 $('shut').onclick = () => $('dlg').close();
 $('dlg').onclick = (e) => { if (e.target === $('dlg')) $('dlg').close(); };
-$('dlg').addEventListener('close', () => { count(); if (again && q) search(); });
+$('dlg').addEventListener('close', () => { count(); if (again && q && kind !== 'saved') search(); });
 const count = () => { $('count').textContent = Object.keys(SRC).filter((s) => weight(s) && (SRC[s].key !== 'must' || keyOf(s))).length + ' search services ready'; };
 
 count();

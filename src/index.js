@@ -1234,7 +1234,7 @@ export default {
       // TRAINS (error.blue/trains): every NS train live, from NS's Virtual Train API (src/trains.js)
       if (path === "/api/trains" || path === "/api/trains/stations") return await handleTrains(request, env, url);
       // SEEK (error.blue/search): their own search engine, several search services at once (src/seek.js)
-      if (path === "/api/seek") return await handleSeek(request, env, url, ctx);
+      if (path === "/api/seek" || path.startsWith("/api/seek/")) return await handleSeek(request, env, url, ctx);
       if (path.startsWith("/api/")) return json({ error: "not found" }, 404);
 
       // old addresses of games that moved to a short one (error.blue/voyage)

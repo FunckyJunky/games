@@ -56,4 +56,24 @@ assert.equal((await ask({ s: "wiki", q: "z" }, { "sec-fetch-site": "cross-site" 
 for (const [code, why] of [[429, "limit"], [500, "down"], [401, "badkey"]]) { mode = code; assert.equal((await ask({ s: "wiki", q: "fail" + code })).why, why); }
 assert.equal((await ask({ s: "tavily", q: "f2" })).why, "limit");
 assert.equal((await ask({ s: "yacy", q: "f3" })).why, "down");
+mode = "ok";
+await ask({ s: "tavily", t: "forum", q: "boot", d: "old", l: "nl", x: 1 }); let bd = JSON.parse(calls.at(-1).o.body); assert.deepEqual([bd.start_date, bd.end_date, bd.country], ["1995-01-01", "2009-12-31", "netherlands"]);
+assert.equal((await ask({ s: "hn", q: "boot", d: "mid" })).dated, true); assert.match(calls.at(-1).u.searchParams.get("numericFilters"), /^created_at_i>1262304000,created_at_i<1577836800$/);
+await ask({ s: "brave", q: "boot", d: "old" }, K); assert.equal(calls.at(-1).u.searchParams.get("freshness"), "1995-01-01to2009-12-31");
+assert.equal((await ask({ s: "wiki", q: "boot", d: "old" })).dated, undefined);
+await ask({ s: "tavily", t: "forum", q: "човен", l: "uk", x: 1 }); assert.match(JSON.parse(calls.at(-1).o.body).query, /форум$/);
+// dead threads
+const html = globalThis.fetch;
+globalThis.HTMLRewriter = class { on() { return this; } transform(r) { return r; } };
+globalThis.fetch = async (u, o) => { calls.push({ u: new URL(u), o }); u = String(u);
+  if (u.startsWith("https://web.archive.org/")) return new Response("<p>", { headers: { "content-type": "text/html" } });
+  if (u.includes("dead")) throw new TypeError("dns"); if (u.includes("lost")) return new Response("", { status: 404 }); if (u.includes("shut")) return new Response("", { status: 403 });
+  return new Response("<p>", { headers: { "content-type": "text/html" } }); };
+const go = async (u, h = { "sec-fetch-site": "same-origin" }) => { const url = new URL("https://error.blue/api/seek/open?u=" + encodeURIComponent(u)); const r = await handleSeek(new Request(url, { headers: h }), {}, url, { waitUntil() {} }); return r.headers.get("location") || r.status; };
+assert.equal(await go("http://live.nl/viewtopic.php?t=1"), "http://live.nl/viewtopic.php?t=1");
+assert.equal(await go("http://shut.nl/viewtopic.php?t=1"), "http://shut.nl/viewtopic.php?t=1");
+for (const x of ["dead", "lost"]) assert.equal(await go(`http://${x}.nl/viewtopic.php?t=1`), `https://web.archive.org/web/2/http://${x}.nl/viewtopic.php?t=1`);
+assert.equal(await go("http://live.nl/viewtopic.php?t=1", {}), 403);
+assert.equal(await go("https://evil.com/login"), 403);
+globalThis.fetch = html;
 console.log("seek: all good");
