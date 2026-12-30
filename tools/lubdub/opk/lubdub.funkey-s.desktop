@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Lub Dub
+Comment=You are a heart. One small job, for one whole life
+Exec=lubdub
+Icon=lubdub
+Terminal=false
+Type=Application
+Categories=games;
+StartupNotify=true
+

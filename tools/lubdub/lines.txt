@@ -1,0 +1,92 @@
+# ElevenLabs v4: H Christian 9tDTdJ4PNZKfRdHpwIR3 (the heart), B Nelson EaX6rnyDKjJx35tchi80 (the brain), S Ancient Beast C6J5avpvCt5D3XfSKeaC (the stomach), Y Selah XuyFzfn8qRx4FGXpE3n9 (Vera, 19), V Nan jVMsZEw3hfmEAe9OUUtS (Vera, old), I Valf XvLoeRMiL61xTijlXYxl (Ida), N Molly Cool 3bUrWTGKpFFyKPbUmLBj (another brain), see mkvoice.py
+# id | speaker | text
+t1|H|I started before he was born.
+t2|H|I have never had one day off.
+t3|H|He thinks that he runs. He thinks that he falls in love.
+t4|H|That is me. That is all me.
+t5|B|Faster! There is a goose!
+t6|H|One small job. Two billion times.
+a0|H|Dark. Warm. Quiet. Nobody tells me what to do.
+a1|H|So I try something.
+a2|H|Oh. That was me!
+a3|H|Again. This is my job now. I am a heart.
+a4|H|The big slow one up there? That is his mother.
+a5|H|Then one day somebody turned on the light. It was terrible. He screamed. I was so proud.
+a6|B|Hello? Is this thing on? I am the Brain. I am in charge here.
+a7|H|Of course you are.
+b1|B|Report! We are six years old, and there is a goose. A very large goose. It is looking at us.
+b2|S|Can we eat it?
+b3|B|Run! Heart! Do something!
+b4|B|Faster! Faster!
+b5|B|Not so fast! We are getting tired!
+b6|S|It bit us. That was our good side.
+b7|H|He told everybody that he won. He did not say who did the work.
+c1|B|Disaster. We are ten. We must say a poem. In front of people! I need air up here!
+c2|H|Then I will bring it to you myself.
+c3|S|Hello. This is the stomach. Did you bring cheese?
+c4|B|Air! Thank you. I remember my own name again.
+d1|B|Forty people. Eighty eyes. We are going to die.
+d2|H|Nobody ever died from a poem. Slow down with me.
+d3|B|Is there a fire? I think there is a fire!
+d4|B|What if our trousers fall down?
+d5|B|Oh. It is quiet. That is nice.
+d6|H|The night has lost a button. It rolled across the sea.
+d7|H|I found it, round and silver, and it was warm to me.
+d8|H|One person clapped. His mother. Then everybody.
+e1|B|We are nineteen. Nothing special. A girl asks if we can dance. We can not.
+e2|H|What is that? What is happening to me?
+e3|S|Butterflies. I did not order butterflies.
+e4|H|She looked at him. I forgot to beat.
+e6|Y|You dance very badly. Do it again.
+e7|H|Her name is Vera. I learned it before the Brain did.
+w1|B|It is the wedding day! Everybody wants something. All at the same time!
+w2|S|There will be cake. They promised me cake.
+w3|H|One at a time, please. There is only one of me.
+w4|B|The speech! I forgot the speech!
+w5|S|More cake!
+w6|Y|Yes. Of course, yes.
+w7|H|That was the best beat of my life.
+f1|H|She is three hours old. Her name is Ida. She weighs less than a cheese.
+f2|B|She does not sleep. We read four books about this. The books are wrong.
+f3|H|Put her here. On me. I know this one. A big heart and a small heart.
+f4|H|First, listen to her. Then answer.
+f5|H|She sleeps. Nobody move. Nobody move for twenty years.
+g1|I|Papa! Pudding is in the water!
+g2|B|The dog is under the ice. The water is two degrees. I say no.
+g3|H|He has already jumped.
+g4|H|It is black down here. My beat is the only light. But every beat costs air.
+g5|B|Air! Look for the bubbles under the ice!
+g6|H|There. One very wet dog.
+g7|B|Never again.
+g8|H|He would do it again tomorrow.
+h1|S|I would like to say sorry. About the cheese.
+h2|B|A road is closed. Our left side feels strange. Heart?
+h3|H|I see it. Hold on, everybody. I am coming through.
+h4|H|There it is. Forty years of cheese. Together now. Push!
+h5|H|Open. Listen. Everything runs again.
+h6|S|From now on, soup. I promise.
+i1|H|He is sixty-one. Vera turns on the radio. It is our song.
+i2|B|Heart? Something broke up here. I can not find the words.
+i3|B|The lights are going out. Room by room.
+i4|B|You were always the strong one. I never said it. Keep going. For a little while.
+i5|H|Brain? Brain?
+i6|H|It is so quiet. But nobody told me to stop.
+i7|V|He always gave everything away. His coat. His bike. So, yes. My answer is yes.
+i8|H|And then, for the first time in my life, I stopped.
+j1|H|Dark. Cold. Quiet. I know this place.
+j2|H|So I try something.
+j3|N|Hello? Who is that? You are not our heart!
+j4|H|No. I am second-hand. But I work.
+j5|N|I am Noor's brain. She is nineteen. She has never climbed these stairs. Not one time.
+j6|H|How many floors?
+j7|N|Five.
+j8|H|Easy. I once escaped from a goose.
+j9|N|We are at the top. She is laughing. What do I do? I have no plan for this!
+j10|N|There is a goose!
+j11|H|Oh no.
+k1|N|She wrote us a letter. She said, sit with me. Only one minute.
+k2|V|May I? May I listen?
+k3|H|I know this ear.
+k4|V|There you are. You still dance very badly.
+k5|H|I am a heart. I have one small job.
+k6|H|Lub. Dub.

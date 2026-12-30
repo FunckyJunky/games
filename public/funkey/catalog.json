@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "lubdub",
+      "name": "Lub Dub",
+      "version": "1.0",
+      "built": "2026-12-30",
+      "about": "You are a heart. One small job, for one whole life. The Brain talks too much, the Stomach wants cheese, and there is a goose.",
+      "category": "game",
+      "desktop": "lubdub.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/lubdub.opk",
+      "size": 2191360,
+      "sha256": "7d9fd30ae464f193f600ec957f943162a67449c8f4f7aeb27744ba14f1fb5ae4",
+      "icon": "icons/lubdub.png",
+      "shot": "shots/lubdub.png",
+      "notes": "New. Press A to beat: your beat is the music, the speed and the light. Twelve chapters, five ways to play, with a trailer, voices, a guide on the screen, autosave and golden moments to find."
+    },
+    {
       "id": "seamila",
       "name": "SEA vs MILA",
       "version": "1.0",
@@ -482,7 +498,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-30T01:57Z",
+  "updated": "2026-12-30T03:44Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",
