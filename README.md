@@ -1985,3 +1985,12 @@ Two separate AIs in a drawn attic: Max, a brilliant nihilist game developer, and
 - No circles: every answer names its point (`kern`), both minds see what was already said, `askIdeeen` sets the course of the story (`draad`), and `uitKring()` breaks in when lines start to look alike.
 - `src/filter.js` holds the film looks. Only Claude chooses them (`<filter>` in his answer); a few moments of the story bring their own.
 - While a voice is still being made DOOS mumbles and trembles, and Max may comment (`wek()` in `src/main.js`); his first line about a new body is written before the body is finished (`straks()` in `src/breinen.js`).
+
+## Mijn boekenkast (error.blue/kast, not on the menu)
+
+The owner's private idea shelf as a web app: games on a bookcase, devices on a table, apps in a box of floppy disks, each
+with a branching view, a PRD and a process log. The source is a private artifact, not this repository. `public/kast/kast.bin`
+is that page, encrypted; it opens only with the link that carries the key behind the `#`.
+
+After a change in the artifact: put its files in a folder and run `node tools/kast.mjs FOLDER KEY`, then commit
+`public/kast/kast.bin`. The key stands in `web.txt` in the artifact. Never put the key or the unpacked files here.
