@@ -1,0 +1,10 @@
+{
+  "name": "Workshop",
+  "short_name": "Workshop",
+  "lang": "nl",
+  "scope": "/kast/",
+  "display": "standalone",
+  "background_color": "#6b3f26",
+  "theme_color": "#6b3f26",
+  "icons": [{ "src": "/kast/icon.png", "sizes": "180x180", "type": "image/png" }]
+}

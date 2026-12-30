@@ -89,6 +89,7 @@ import { handleEcho } from "./echo.js";
 import { handleSleeve } from "./sleeve.js";
 import { handleTrains } from "./trains.js";
 import { handleSeek } from "./seek.js";
+import { handleKast, setKastPush } from "./kast.js";
 
 const GAME_RE = /^[a-z0-9-]{1,40}$/;
 const PLAYER_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -858,6 +859,8 @@ setHfPush({ send: sendPush, ok: pushEndpointOk });
 setMicroPush({ send: sendPush, ok: pushEndpointOk });
 // GLOVIA: a reminder, or something she wants to say (src/glo_bell.js)
 setGloPush({ send: sendPush, ok: (env, endpoint) => pushEndpointOk(endpoint, env.PUSH_LOCAL_TEST === "1") });
+// WORKSHOP: a chat finished or started something (src/kast.js)
+setKastPush({ send: sendPush, ok: (env, endpoint) => pushEndpointOk(endpoint, env.PUSH_LOCAL_TEST === "1") });
 // someone typed their name in TUSA: tell every other phone that asked for it
 // (at most once every 10 minutes per friend, so reconnecting doesn't spam)
 const TUSA_HELLO = {
@@ -1234,6 +1237,7 @@ export default {
       // TRAINS (error.blue/trains): every NS train live, from NS's Virtual Train API (src/trains.js)
       if (path === "/api/trains" || path === "/api/trains/stations") return await handleTrains(request, env, url);
       // SEEK (error.blue/search): their own search engine, several search services at once (src/seek.js)
+      if (path.startsWith("/api/kast/")) return await handleKast(request, env, url);
       if (path === "/api/seek" || path.startsWith("/api/seek/")) return await handleSeek(request, env, url, ctx);
       if (path.startsWith("/api/")) return json({ error: "not found" }, 404);
 

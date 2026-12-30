@@ -2,9 +2,9 @@
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kast</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#6b3f26">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kast"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="/kast/icon.png"><link rel="icon" href="/kast/icon.png">
+<link rel="manifest" href="/kast/app.webmanifest"><link rel="apple-touch-icon" href="/kast/icon.png"><link rel="icon" href="/kast/icon.png">
 <style>body{margin:0;min-height:100dvh;display:grid;place-content:center;gap:14px;padding:24px;background:#6b3f26;color:#fff;font:700 18px/1.4 system-ui,sans-serif;text-align:center}input,button{font:inherit;padding:12px 14px;border-radius:6px;border:0}button{background:#ffd76a;color:#2a1a10}[hidden]{display:none}form{display:grid;gap:10px}</style></head>
-<body><p id="t">De kast gaat open...</p><form id="f" hidden><input id="k" aria-label="Sleutel" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sleutel"><button>Open de kast</button></form>
+<body><p id="t">De kast gaat open...</p><form id="f" hidden><input id="k" aria-label="Sleutel" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="link of sleutel"><button>Open de kast</button></form>
 <script>
 // The page itself is in kast.bin, encrypted (tools/kast.mjs). The key stands behind the # in the link and never goes to the server.
 (async () => {
@@ -24,8 +24,8 @@
   };
   const ask = (m) => { $('t').textContent = m; $('f').hidden = false; };
   const go = (key) => open(key).catch((e) => ask(e.name === 'OperationError' ? 'Deze sleutel past niet.' : 'Geen verbinding. Probeer het opnieuw.'));
-  $('f').onsubmit = (e) => { e.preventDefault(); $('t').textContent = 'De kast gaat open...'; go($('k').value.trim()); };
+  $('f').onsubmit = (e) => { e.preventDefault(); $('t').textContent = 'De kast gaat open...'; go($('k').value.trim().split('#').pop().split('.')[0]); };
   const key = location.hash.slice(1).split('.')[0] || store.get();
-  if (key) go(key); else ask('Open de link met je sleutel, of vul de sleutel hier in.');
+  if (key) go(key); else ask('Open de link met je sleutel, of plak de link hier.');
 })();
 </script></body></html>

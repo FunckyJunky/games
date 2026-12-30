@@ -13,7 +13,7 @@ let html = read("index.html").replace(/<script src="([\w-]+\.js)"><\/script>/g, 
   "<script>" + read(f).replace(/(["'])((?:covers|beelden)\/[\w.-]+)\1/g, (_, q, p) => q + data(p) + q).replace(/<\/script/gi, "<\\/script") + "</script>");
 if (/(src|href)="(covers|beelden)\//.test(html)) throw new Error("a picture is left outside");
 if (!/^\s*<!doctype/i.test(html)) html = '<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' + html;
-const ios = '<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kast"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="/kast/icon.png"><link rel="icon" href="/kast/icon.png">';
+const ios = '<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kast"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="/kast/app.webmanifest"><link rel="apple-touch-icon" href="/kast/icon.png"><link rel="icon" href="/kast/icon.png">';
 html = html.replace("<title>", ios + "<title>");
 const salt = c.getRandomValues(new Uint8Array(16)), iv = c.getRandomValues(new Uint8Array(12));
 const k = await c.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 200000 }, await c.subtle.importKey("raw", new TextEncoder().encode(key), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt"]);

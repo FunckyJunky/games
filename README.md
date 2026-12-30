@@ -1993,4 +1993,5 @@ with a branching view, a PRD and a process log. The source is a private artifact
 is that page, encrypted; it opens only with the link that carries the key behind the `#`.
 
 After a change in the artifact: put its files in a folder and run `node tools/kast.mjs FOLDER KEY`, then commit
-`public/kast/kast.bin`. The key stands in `web.txt` in the artifact. Never put the key or the unpacked files here.
+`public/kast/kast.bin`. Notifications: every `project_update` a chat gives to Glovia goes to the phones that turned them on in the web app
+(`src/kast.js`, `public/kast/sw.js`), and into its list of messages. The key stands in `web.txt` in the artifact. Never put the key or the unpacked files here.

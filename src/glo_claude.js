@@ -2,6 +2,7 @@
 // other tools write in the same log, people and journal as her own page. An MCP server (Streamable HTTP) at /api/glo/claude/<secret>, for a
 // custom connector in Claude. The secret in the address is the key: it is made in Setup, one per person, and only its hash is kept (glo_link).
 // Her memory is the row in D1 (glo_user) that the page uses too, handled by the page's own brain.js; two writers at once are merged.
+import { kastTell } from "./kast.js";
 import { claim } from "./glo_build.js";
 import "../public/other/glovia/brain.js";
 import { allOf } from "./glo_music.js";
@@ -127,6 +128,7 @@ async function call(env, l, name, a) {
     }
     await record(env, l.k, b.S, "claude").catch((e) => console.log("glo log", String(e).slice(0, 100)));
   }
+  if (dirty && name === "project_update") await kastTell(env, l.k, a.project, a.status).catch((e) => console.log("kast tell", String(e).slice(0, 100)));
   if (dirty) { const o = await ring(env, l.k, b.S); if (name === "remind_me" && t.startsWith("Set:") && !o.on) return { t: t + " But notifications are off: they can turn them on in Glovia's own app, in Setup." }; }
   return { t: gone ? `${t} Also ${gone} line${gone === 1 ? "" : "s"} with those words taken out of the kept talks.` : t };
 }
