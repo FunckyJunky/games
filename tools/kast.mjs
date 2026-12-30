@@ -1,5 +1,5 @@
 // node tools/kast.mjs FOLDER KEY : packs "Mijn boekenkast" into public/kast/ for error.blue/kast
-// FOLDER holds the files of the private artifact (index.html, *.js, covers/, beelden/, kop/). This repository is public, so the
+// FOLDER holds the files of the private artifact (index.html, *.js, covers/, beelden/, kop/, kamer/, los/). This repository is public, so the
 // page goes in encrypted (AES-GCM, key from KEY by PBKDF2) and only opens with the link that has KEY behind the #.
 // Never put KEY in this repository: it stands in web.txt in the private artifact.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync } from "node:fs";
@@ -29,14 +29,24 @@ html = html.replace("<title>", ios + "<title>");
 // Its name and its iv come from the content, so an unchanged picture gives the same file again.
 const sha = async (x) => Buffer.from(await c.subtle.digest("SHA-256", x)), kopKey = await c.subtle.importKey("raw", await sha(Buffer.from("kast-kop:" + key)), "AES-GCM", false, ["encrypt"]), KOPPEN = {}, keep = new Set();
 mkdirSync("public/kast/kop", { recursive: true });
-for (const b of [...win.BOEKEN, ...win.DEVICES, ...win.APPS]) if (b.kop) {
-  const parts = b.kop.map(([f]) => readFileSync(join(dir, f))), plain = Buffer.concat([Buffer.from([parts.length]), ...parts.flatMap((x) => { const n = Buffer.alloc(4); n.writeUInt32BE(x.length); return [n, x]; })]);
+const pak = async (files) => {
+  const parts = files.map((f) => readFileSync(join(dir, f))), plain = Buffer.concat([Buffer.from([parts.length]), ...parts.flatMap((x) => { const n = Buffer.alloc(4); n.writeUInt32BE(x.length); return [n, x]; })]);
   const h = await sha(Buffer.concat([Buffer.from("kast-kop-naam:" + key), plain])), name = h.toString("hex").slice(0, 20), iv = h.subarray(20, 32), to = "public/kast/kop/" + name + ".bin";
-  KOPPEN[b.id] = name; keep.add(name + ".bin");
   if (!existsSync(to)) writeFileSync(to, Buffer.concat([iv, Buffer.from(await c.subtle.encrypt({ name: "AES-GCM", iv }, kopKey, plain))]));
+  keep.add(name + ".bin"); return name;
+};
+for (const b of [...win.BOEKEN, ...win.DEVICES, ...win.APPS]) if (b.kop) KOPPEN[b.id] = await pak(b.kop.map(([f]) => f));
+// The rooms (kamer/) and the loose 3D pictures (los/) go out the same way: PAKKEN[pack] = [file name, its pictures]. A page loads only the packs it shows.
+const PAKKEN = {}, pakken = {};
+if (existsSync(join(dir, "kamers.js"))) {
+  runInNewContext(read("kamers.js"), { window: win }); const K = Object.keys(win.KAMERS);
+  for (const k of K) pakken["kamer-" + k] = ["huis", "rij", "kaart", "muur"].map((d) => `kamer/${k}-${d}.webp`);
+  pakken.stalen = K.map((k) => `kamer/${k}-klein.webp`);
+  for (const [s, l] of [["g", win.BOEKEN], ["d", win.DEVICES], ["a", win.APPS]]) pakken["los-" + s] = l.filter((b) => win.LOS[b.id]).map((b) => `los/${b.id}.webp`);
 }
+for (const [n, files] of Object.entries(pakken)) PAKKEN[n] = [await pak(files), files];
 for (const f of readdirSync("public/kast/kop")) if (!keep.has(f)) rmSync("public/kast/kop/" + f);
-html = html.replace("<script>", () => "<script>window.KOPPEN=" + JSON.stringify(KOPPEN) + "</script><script>");
+html = html.replace("<script>", () => "<script>window.KOPPEN=" + JSON.stringify(KOPPEN) + (Object.keys(PAKKEN).length ? ";window.PAKKEN=" + JSON.stringify(PAKKEN) : "") + "</script><script>");
 const salt = c.getRandomValues(new Uint8Array(16)), iv = c.getRandomValues(new Uint8Array(12));
 const k = await sleutel(salt, "encrypt");
 const enc = Buffer.from(await c.subtle.encrypt({ name: "AES-GCM", iv }, k, new TextEncoder().encode(html)));
