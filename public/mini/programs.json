@@ -5,7 +5,7 @@
     {
       "id": "mouse",
       "name": "MOUSE.EXE",
-      "version": "1.0",
+      "version": "1.1",
       "built": "2026-12-30",
       "about": "The board as a Bluetooth touch mouse for a laptop, tablet or phone. One finger moves, a tap clicks, two fingers or the strip on the right scroll, two real buttons at the bottom. No app or driver needed: pick ERROR MOUSE in the Bluetooth settings.",
       "shot": "programs/mouse/screen.png",
@@ -30,22 +30,22 @@
         },
         {
           "path": "programs/mouse/mouse.bin",
-          "size": 794320,
-          "md5": "b8cfa269f18661eeb436fdb9719199ba",
+          "size": 796000,
+          "md5": "52c0e46d31d9f082b89ea168a07926f6",
           "offset": 65536
         }
       ],
       "wifi": {
         "path": "programs/mouse/mouse-wifi.bin",
-        "size": 1600944,
-        "md5": "3e2b054004fb9c56d5ed84b753d7b8f8",
+        "size": 1601776,
+        "md5": "b98dc456a16b38097cb18f520094679c",
         "offset": 65536
       }
     },
     {
       "id": "buddy",
       "name": "BUDDY.EXE",
-      "version": "1.0",
+      "version": "1.1",
       "built": "2026-12-30",
       "about": "A little screen on legs that shows what Claude on your computer is doing: working, ready, or waiting for you. When Claude asks for permission you read it here and tap ALLOW or DENY. Over Bluetooth, with the Hardware Buddy window of the Claude desktop app.",
       "shot": "programs/buddy/screen.png",
@@ -70,15 +70,15 @@
         },
         {
           "path": "programs/buddy/buddy.bin",
-          "size": 807712,
-          "md5": "d911e1e04b0dfac2d1a68b9776be2493",
+          "size": 809600,
+          "md5": "16e507f1f06a196611a193cdf85e58bc",
           "offset": 65536
         }
       ],
       "wifi": {
         "path": "programs/buddy/buddy-wifi.bin",
-        "size": 1613904,
-        "md5": "2a417a80fbd1b63f4a40e3f82a0180b9",
+        "size": 1614960,
+        "md5": "59c2ef3de57ef04e1cf8ac489954bebc",
         "offset": 65536
       }
     },

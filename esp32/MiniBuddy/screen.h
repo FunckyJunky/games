@@ -16,7 +16,7 @@ struct BuddyState {
   int sent = 0;                                        // 1 allowed, 2 denied: waiting for Claude
   int press = 0;                                       // the button under the finger: 1 DENY, 2 ALLOW
   uint32_t happyTill = 0;
-  int light = 80, pct = -1; const char* self = "Claude-0000";
+  int light = 80, pct = -1; const char* self = "Claude-0000"; const char* radio = "bluetooth: on air";
 };
 static void buddyBar(MiniCanvas& c, const char* name, const char* right, uint8_t col) {
   c.rect(0, 0, MW, BAR_H, CARD); c.rect(0, BAR_H - 1, MW, 1, LINE);
@@ -73,7 +73,7 @@ static void drawBuddy(MiniCanvas& c, const BuddyState& s, uint32_t t) {
   if (!s.linked || !s.live) {
     buddyBar(c, "BUDDY", s.linked ? "..." : "PAIR", WARN); drawBit(c, 80, 44, SLEEP, t);
     c.mid(86, 158, "In Claude on your", DIM); c.mid(86, 176, "computer: Developer", DIM); c.mid(86, 194, "> Hardware Buddy", DIM); c.mid(86, 212, "> Connect, and pick", DIM);
-    c.rect(20, 242, 132, 36, CARD); c.frame(20, 242, 132, 36, INK); c.mid(86, 250, s.self, HI); return;
+    c.rect(20, 242, 132, 36, CARD); c.frame(20, 242, 132, 36, INK); c.mid(86, 250, s.self, HI); c.mid(86, 290, s.radio, DIM); return;
   }
   if (s.ask[0] && !s.sent) {                 // Claude wants to do something
     buddyBar(c, "ALLOW THIS?", "", WARN);

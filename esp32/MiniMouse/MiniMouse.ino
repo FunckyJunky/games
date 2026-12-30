@@ -1,11 +1,10 @@
 // MOUSE.EXE: the Waveshare ESP32-C6-Touch-LCD-1.47 as a Bluetooth LE touch mouse (error.blue/mini). See README.md.
-#define MOUSE_VERSION "1.0"
+#define MOUSE_VERSION "1.1"
 #include <BLEDevice.h>
 #include <BLEHIDDevice.h>
 #include <BLESecurity.h>
-#include <host/ble_store.h>
-#include <host/ble_gap.h>
 #include <MiniBoard.h>
+#include <MiniBle.h>
 #include "gestures.h"
 #include "screen.h"
 
@@ -41,10 +40,10 @@ struct Link : BLEServerCallbacks {
 struct Safe : BLESecurityCallbacks {
   void onAuthenticationComplete(ble_gap_conn_desc* d, int st) override { secure = st == 0 && d->sec_state.encrypted; Serial.printf("BLE %s\n", secure ? "READY" : "NOT SECURE"); }
 };
-static void forget() { ble_store_clear(); if (linked) server->disconnect(conn); }
+static void forget() { miniBleForget(); }                    // starts the board again
 
 static void bleStart() {
-  BLEDevice::init("ERROR MOUSE");
+  miniBleBegin("ERROR MOUSE");
   BLEDevice::setSecurityCallbacks(new Safe);
   BLESecurity::setCapability(ESP_IO_CAP_NONE);
   BLESecurity::setAuthenticationMode(true, false, true);
@@ -66,7 +65,7 @@ static bool line(const char* s) {
   int v;
   if (sscanf(s, "SPEED %d", &v) == 1) { tm.speed = constrain(v, 1, 5); miniPrefs.putUChar("speed", tm.speed); Serial.printf("OK SPEED %d\n", tm.speed); }
   else if (!strcmp(s, "SCROLL PHONE") || !strcmp(s, "SCROLL WHEEL")) { tm.natural = s[7] == 'P'; miniPrefs.putBool("natural", tm.natural); Serial.println("OK SCROLL"); }
-  else if (!strcmp(s, "PAIR NEW")) { forget(); Serial.println("OK PAIR NEW"); }
+  else if (!strcmp(s, "PAIR NEW")) { Serial.println("OK PAIR NEW"); Serial.flush(); forget(); }
   else if (!strcmp(s, "STATE")) Serial.printf("STATE %s|%d|%s|%d\n", linked ? secure ? "CONNECTED" : "CONNECTING" : "WAITING", tm.speed, tm.natural ? "PHONE" : "WHEEL", miniLight);
   else return false;
   miniWake(); return true;
@@ -111,6 +110,7 @@ void loop() {
   if (linked && !was) asked = false;
   was = linked;
   if (secure && !asked && t - linkedAt > 2000) { asked = true; server->requestConnParams(conn, 6, 12, 0, 300); }   // 7.5 to 15 ms: smooth
+  miniBleWatch(server, linked, secure, conn, 60000);
   miniSerial(line);
   if (!miniDark && t - drawn >= (n || view.pct >= 0 ? 33 : 80)) {
     drawn = t; view.linked = linked && secure; view.light = miniLight; view.pct = -1; view.wifi = nullptr;

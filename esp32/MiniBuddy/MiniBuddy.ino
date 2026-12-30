@@ -1,14 +1,13 @@
 // BUDDY.EXE: a desk buddy for the Claude desktop app on the Waveshare ESP32-C6-Touch-LCD-1.47 (error.blue/mini).
 // It speaks the Hardware Buddy protocol (github.com/anthropics/claude-desktop-buddy, REFERENCE.md): JSON lines over the
 // Nordic UART service, paired with a 6-digit code. See esp32/MiniMouse/README.md.
-#define BUDDY_VERSION "1.0"
+#define BUDDY_VERSION "1.1"
 #include <BLEDevice.h>
 #include <BLESecurity.h>
-#include <host/ble_store.h>
-#include <host/ble_gap.h>
 #include <ArduinoJson.h>
 #include <freertos/stream_buffer.h>
 #include <MiniBoard.h>
+#include <MiniBle.h>
 #include "screen.h"
 
 static BuddyState st;
@@ -28,7 +27,7 @@ struct Safe : BLESecurityCallbacks {
 struct Rx : BLECharacteristicCallbacks {
   void onWrite(BLECharacteristic* c) override { String v = c->getValue(); if (xStreamBufferSend(inBuf, v.c_str(), v.length(), 0) != v.length()) lost = true; }
 };
-static void forget() { ble_store_clear(); if (linked) server->disconnect(conn); }
+static void forget() { miniBleForget(); }                    // starts the board again
 
 static void say(JsonDocument& d) {
   if (!linked || !secure) return;
@@ -80,8 +79,8 @@ static void answer(bool yes) {
   st.sent = yes ? 1 : 2; if (yes) okN++; else noN++;
 }
 static bool line(const char* s) {
-  if (!strcmp(s, "PAIR NEW")) { forget(); Serial.println("OK PAIR NEW"); }
-  else if (!strcmp(s, "STATE")) Serial.printf("STATE %s|0|-|%d\n", st.live ? "CONNECTED" : linked ? "CONNECTING" : "WAITING", miniLight);
+  if (!strcmp(s, "PAIR NEW")) { Serial.println("OK PAIR NEW"); Serial.flush(); forget(); }
+  else if (!strcmp(s, "STATE")) Serial.printf("STATE %s|%s|-|%d\n", st.live ? "CONNECTED" : linked ? "CONNECTING" : "WAITING", miniOnAir() ? "ON AIR" : "-", miniLight);
   else return false;
   miniWake(); return true;
 }
@@ -92,7 +91,7 @@ void setup() {
   pinMode(PIN_BOOT, INPUT_PULLUP);
   snprintf(selfName, sizeof selfName, "Claude-%s", miniId); st.self = selfName;
   inBuf = xStreamBufferCreate(8192, 1);
-  BLEDevice::init(selfName); BLEDevice::setMTU(247);
+  miniBleBegin(selfName); BLEDevice::setMTU(247);
   BLEDevice::setSecurityCallbacks(new Safe);
   BLESecurity::setCapability(ESP_IO_CAP_OUT); BLESecurity::setPassKey(false); BLESecurity::regenPassKeyOnConnect(true);
   BLESecurity::setAuthenticationMode(true, true, true);
@@ -110,6 +109,8 @@ void loop() {
   static uint32_t drawn = 0, sureAt = 0; static bool wait = false, boot = false; static int lx = 0, ly = 0, sx = 0, sy = 0; static bool down = false;
   uint32_t t = millis(); int xs[2], ys[2], n = touchRead(xs, ys);
   listen();
+  miniBleWatch(server, linked, secure, conn, 90000);
+  st.radio = linked ? (secure ? "connected" : "computer found me") : miniOnAir() ? "bluetooth: on air" : "bluetooth: OFF";
   if (pinNew) { pinNew = false; st.pin = pinNow; st.showPin = pinNow != 0; miniWake(); }
   st.linked = linked && secure;
   if (!st.linked || t - heard > 30000) { st.live = false; st.ask[0] = 0; st.sent = 0; st.running = st.waiting = 0; }

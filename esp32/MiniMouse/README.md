@@ -20,6 +20,9 @@ greyed-out switch with its `nowifi` text (FACTORY.BIN). `publish.py` refuses mix
 `lcdPush()` in the loop, a `program.json`, `public/mini/programs/<id>/screen.png` (172x320), then `tools/mini/build.sh`.
 Declare functions before use (the workspace has no real Arduino ctags).
 
+**Bluetooth** (`MiniBle.h`): every program has an address of its own, and PAIR NEW takes a fresh one. Version 1.0 used one address for all,
+and the Claude app on Windows then didn't find BUDDY (30 Dec 2026; the likely cause, not proven on the board).
+
 **Board:** 8 MB flash, no PSRAM. LCD JD9853: SCK 1, MOSI 2, CS 14, DC 15, RST 22, light 23, columns start at 34. Touch
 AXS5106L at 0x63: SDA 18, SCL 19, RST 20, INT 21; write WITH stop, then read; two fingers. BOOT = GPIO 9 (Waveshare's docs
 say 8). QMI8658 at 0x6B and the battery on GPIO 0 (x3) aren't used yet. No microphone, no speaker.
