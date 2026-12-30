@@ -159,7 +159,7 @@ const SRC = {
   lemmy: { n: 'Lemmy', b: 'l', k: ['forum'], w: 1, d: 'New forums run by volunteers.' },
   brave: { n: 'Brave', b: 'b', k: ['web', 'forum', 'img', 'news', 'vid'], w: 3, key: 'must', site: 'https://api-dashboard.search.brave.com', d: 'The whole web, from its own index. Needs a key and a credit card; about 1,000 searches a month are free.' },
   yacy: { n: 'YaCy', b: 'y', k: ['web', 'forum'], w: 2, peer: true, d: 'Run by its users together, no company behind it.' },
-  marginalia: { n: 'Marginalia', b: 'm', k: ['web', 'forum'], w: 2, d: 'Small personal sites, the old web.' },
+  marginalia: { n: 'Marginalia', b: 'm', k: ['web', 'forum'], w: 2, key: 'may', site: 'https://about.marginalia-search.com/article/api', d: 'Small personal sites, the old web. Without a key you share one with everybody, so it is often full.' },
   mojeek: { n: 'Mojeek', b: 'mo', k: ['web', 'forum'], w: 2, key: 'must', site: 'https://www.mojeek.com/services/search/web-search-api/', d: 'An independent British index. Needs a paid key.' },
   mwmbl: { n: 'Mwmbl', b: 'mw', k: ['web'], w: 1, d: 'Non-profit and small.' },
   wiki: { n: 'Wikipedia', b: 'w', k: ['web'], w: 2, d: 'Facts, in the language you pick below.' },
@@ -210,13 +210,39 @@ let q = '', kind = 'web', run = 0, page = 1, got = {}, state = {}, last = {}, st
 const active = () => Object.keys(SRC).filter((s) => SRC[s].k.includes(kind) && (only ? s === only : weight(s) > 0));
 const keyOf = (s) => S.key[SRC[s].keyOf || s] || '';
 
+// the site is at a free limit: this browser asks the same question itself
+async function myself(j) {
+  try {
+    const { u, ...o } = j.self, r = await (await fetch(u, { ...o, signal: stop.signal })).json(), { forumOf } = await import('/search/forums.js');
+    if (!Array.isArray(r.results)) return j;
+    const items = r.results.map((x) => ({ t: x.title || '', u: x.url, d: (x.content || '').replace(/\s+/g, ' ').slice(0, 320), date: x.published_date || '', f: kind === 'forum' ? forumOf(x.url) : '' }));
+    return { ok: true, dated: j.dated, items: items.filter((x) => x.t && /^https?:/.test(x.u) && (kind !== 'forum' || x.f)) };
+  } catch { return j; }
+}
+// YaCy on this computer or in this house: only this browser can reach it
+const home = (u) => /^https?:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|[\w-]+\.local\b)/.test(u);
+async function homeYacy(p) {
+  const one = async (resource) => {
+    const r = await (await fetch(new URL(S.peer).origin + '/yacysearch.json?' + new URLSearchParams({ query: q, resource, verify: 'false', contentdom: 'text', startRecord: (p - 1) * 20, maximumRecords: 20,
+      ...(kind === 'forum' ? { urlmaskfilter: '.*(viewtopic|showthread|viewthread|showtopic|forum|topic|thread).*' } : {}) }), { signal: AbortSignal.any([stop.signal, AbortSignal.timeout(20000)]) })).json();
+    const { forumOf } = await import('/search/forums.js'), text = (h) => new DOMParser().parseFromString(h || '', 'text/html').body.textContent;
+    const items = r.channels[0].items.map((x) => ({ t: text(x.title), u: x.link, d: text(x.description).slice(0, 320), date: x.pubDate || '', f: kind === 'forum' ? forumOf(x.link) : '' })).filter((x) => x.t && /^https?:/.test(x.u) && (kind !== 'forum' || x.f));
+    if (!items.length) throw 0;
+    return items;
+  };
+  try { return { ok: true, items: await Promise.any(['local', 'global'].map(one)) }; }
+  catch (e) { return e.errors?.includes(0) ? { ok: true, items: [] } : { ok: false, why: 'down' }; }
+}
 async function ask(s, p, id) {
   state[s] = { busy: true };
   strip();
   let j;
   try {
-    const u = '/api/seek?' + new URLSearchParams({ s, t: kind, q, p, l: (filters() && S.tongue) || S.lang, ...(filters() && S.tongue ? { x: 1 } : {}), ...(filters() && S.when ? { d: S.when } : {}), ...(SRC[s].peer && S.peer ? { peer: S.peer } : {}) });
+    if (s === 'yacy' && home(S.peer)) j = await homeYacy(p); else {
+    const u = '/api/seek?' + new URLSearchParams({ s, kind, q, p, l: (filters() && S.tongue) || S.lang, ...(filters() && S.tongue ? { x: 1 } : {}), ...(filters() && S.when ? { d: S.when } : {}), ...(SRC[s].peer && S.peer ? { peer: S.peer } : {}) });
     j = await (await fetch(u, { headers: keyOf(s) ? { 'x-seek-key': keyOf(s) } : {}, signal: stop.signal })).json();
+    if (j.self) j = await myself(j);
+    }
   } catch { j = { ok: false, why: 'down' }; }
   if (id !== run) return;
   if (j.ok) { (got[s] ||= []).push(...(j.dated ? j.items.map((r) => ({ ...r, ok: 1 })) : j.items)); last[s] = j.items.length; state[s] = { n: got[s].length, ms: j.ms }; }
@@ -386,10 +412,10 @@ function setup() {
     r.oninput = () => { if (+r.value && !weight(s)) again = true; S.w[s] = +r.value; save(); show(); if (q && kind !== 'saved') { strip(); draw(); } };
     show(); right.append(r, o); row.append(name, right);
     if (x.key || x.peer) {
-      const l = el('label', 'key', x.peer ? 'Your own YaCy address (optional, https) ' : 'Key '), i = el('input');
+      const l = el('label', 'key', x.peer ? 'Your own YaCy (optional). On this computer: http://localhost:8090 ' : 'Key '), i = el('input');
       if (x.site) { const a = el('a', '', 'get one'); a.href = x.site; a.target = '_blank'; a.rel = 'noopener noreferrer'; l.append(a); }
       i.type = x.peer ? 'url' : 'password'; i.autocomplete = 'off'; i.value = x.peer ? S.peer : S.key[s] || '';
-      if (x.peer) i.placeholder = 'https://';
+      if (x.peer) i.placeholder = 'http://localhost:8090';
       i.onchange = () => { const v = i.value.trim(); if (x.peer) S.peer = v; else if (v) S.key[s] = v; else delete S.key[s]; again = true; save(); };
       l.append(i); row.append(l);
     }

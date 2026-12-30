@@ -1,7 +1,8 @@
 // seek.js: SEEK (error.blue/search), their own search engine: it asks several search services at once and mixes the answers.
 //
-//   GET /api/seek?s=SOURCE&t=web|forum|img|news|vid&q=...[&p=1][&l=nl|en|uk][&x=1][&d=old|mid|new|year][&peer=https://my-yacy-peer]
+//   GET /api/seek?s=SOURCE&kind=web|forum|img|news|vid&q=...[&p=1][&l=nl|en|uk][&x=1][&d=old|mid|new|year][&peer=https://my-yacy-peer]
 //       -> {ok:true, s, ms, items:[{t, u, d, img, date, by, f}]}   t = title, u = link, d = text, by = maker / channel, f = old|new forum
+//          self = the same question for the visitor's own browser to ask, when the site is at the free limit
 //          dated:true = the service itself kept to the period asked for (d); x=1 = only that language, as far as it can
 //        | {ok:false, s, why:"key"|"limit"|"slow"|"down"|"badkey"}
 //
@@ -12,14 +13,16 @@
 // One request per source, so the page can show each answer as it comes in; ranking is done in the page (public/search/).
 // Keys are the visitor's own: sent as X-Seek-Key, used for this one request, never stored or logged, and those answers
 // are never cached. Answers without a key stay 10 minutes in the edge cache, to go easy on the free services.
-// YaCy is a search engine run by its users together. Each peer answers for the whole network; YACY has public ones, tried
-// side by side, and a visitor can name their own peer.
+// YaCy is a search engine run by its users together. Each peer can answer for the whole network (slow) or from
+// its own index (quick); both are asked and the first with finds wins. A visitor can name their own peer.
 
 import { handleYt } from "./yt.js";
+import { forumOf } from "../public/search/forums.js";
+export { forumOf };
 
 const UA = "SEEK/1.0 (+https://error.blue/search)";
 const N = 20;
-const YACY = ["https://yacy.searchlab.eu", "https://search.lomig.me", "https://yacy.ecosys.eu", "https://search.webproject.link"];
+const YACY = ["https://yacy.searchlab.eu"];   // the other public ones we knew were gone in December 2026
 
 const json = (o, status = 200, age = 0) => new Response(JSON.stringify(o), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": age ? "public, max-age=" + age : "no-store" },
@@ -39,20 +42,6 @@ const link = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.prot
 const item = (t, u, d, more = {}) => ({ t: plain(t, 160), u: link(u), d: plain(d), ...more });
 const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== "")).toString();
 
-// Forums: the services are asked for "... forum" and only links that look like a thread or board stay. "old" = the forum
-// programs of 1998-2010 (phpBB, vBulletin, SMF, IPB, ...), "new" = Reddit, Lemmy, Hacker News, Discourse and the rest.
-const OLD_FORUM = /viewtopic|viewforum|showthread|showtopic|forumdisplay|viewthread|printthread|threadview|ubbthreads|ultimatebb|yabb|postlist|\/bbs\/|[?;&](topic|board|act)=|\/(threads?|topics?)\/[^/]*\.(html?|php)|\/f\d+\/.*\d+\.html|\/list_messages\//i;
-const NEW_FORUM = /(^|\.)(reddit\.com|news\.ycombinator\.com|lemmy\.\w+|stackexchange\.com|stackoverflow\.com)$/i;
-const BOARD_HOST = /(^|\.)(forums?|community|boards?|discuss|discourse|gathering|talk|bbs)\./i;
-const BOARD_PATH = /\/(forums?|community|discussions?|boards?|threads?|topics?|topic|onderwerp|t)\/.+/i;
-export function forumOf(u) {
-  try {
-    const x = new URL(u), rest = x.pathname + x.search;
-    if (NEW_FORUM.test(x.hostname)) return "new";
-    if (OLD_FORUM.test(rest)) return "old";
-    return (BOARD_HOST.test(x.hostname) && rest.length > 1) || BOARD_PATH.test(rest) ? "new" : "";
-  } catch { return ""; }
-}
 const asForum = (q, l) => (/\bforums?\b|форум/i.test(q) ? q : q + (l === "uk" ? " форум" : " forum"));
 
 // d -> [from, to]
@@ -75,13 +64,16 @@ async function get(u, opt = {}, ms = 7000) {
 
 async function tavily({ p, key, span, l, x }, what) {
   if (p > 1) return [];
-  const j = await get("https://api.tavily.com/search", {
+  const u = "https://api.tavily.com/search", o = {
     method: "POST",
     headers: { "content-type": "application/json", ...(key ? { authorization: "Bearer " + key } : { "x-tavily-access-mode": "keyless" }) },
     body: JSON.stringify({ max_results: N, search_depth: "basic", include_published_date: true,
       ...(span ? { start_date: span[0], end_date: span[1] } : {}), ...(x && COUNTRY[l] && what.topic === "general" ? { country: COUNTRY[l] } : {}), ...what }),
-  }, 9000).catch((e) => { throw !key && e.why === "badkey" ? new Why("limit") : e; });
-  if (!Array.isArray(j.results)) throw new Why("limit");   // past the free limit it explains itself in words
+  };
+  const full = () => Object.assign(new Why("limit"), key ? {} : { self: { u, ...o } });
+  let j;
+  try { j = await get(u, o, 9000); } catch (e) { throw e.why === "limit" || (!key && e.why === "badkey") ? full() : e; }
+  if (!Array.isArray(j.results)) throw full();   // past the free limit it explains itself in words
   return j.results.map((r) => item(r.title, r.url, r.content, { date: r.published_date || "" }));
 }
 
@@ -101,24 +93,25 @@ export const SOURCES = {
       date: r.page_age || r.age || "", img: page ? "" : link(r.thumbnail?.src), by: r.video?.creator || r.source || r.meta_url?.hostname || "" }));
   } },
   yacy: { kinds: ["web", "forum"], async ask({ q, t, p, peer, l, x }) {
-    const path = "/yacysearch.json?" + qs({ query: q, resource: "global", verify: "false", contentdom: "text", lr: x ? "lang_" + l : undefined,
-      urlmaskfilter: t === "forum" ? ".*(viewtopic|showthread|viewthread|showtopic|forum|topic|thread).*" : undefined, startRecord: (p - 1) * N, maximumRecords: N });
-    const one = async (base) => {
-      const j = await get(base + path, {}, 9000);
+    const one = async ([base, resource]) => {
+      const j = await get(base + "/yacysearch.json?" + qs({ query: q, resource, verify: "false", contentdom: "text", lr: x ? "lang_" + l : undefined,
+        urlmaskfilter: t === "forum" ? ".*(viewtopic|showthread|viewthread|showtopic|forum|topic|thread).*" : undefined, startRecord: (p - 1) * N, maximumRecords: N }), {}, 20000);
       const list = (Array.isArray(j) ? j[0] : j)?.channels?.[0]?.items;
       if (!Array.isArray(list)) throw new Why("down");
-      if (!list.length) throw new Why("none");               // let a peer that did find something win
+      if (!list.length) throw new Why("none");               // let the other one win
       return list.map((r) => item(r.title, r.link, r.description, { date: r.pubDate || "" }));
     };
-    try { return await Promise.any((peer ? [peer] : YACY).map(one)); }
+    try { return await Promise.any((peer ? [peer] : YACY).flatMap((b) => [[b, "local"], [b, "global"]]).map(one)); }
     catch (e) {
       const whys = (e.errors || []).map((x) => x.why);
       if (whys.includes("none")) return [];
       throw new Why(whys.includes("slow") ? "slow" : "down");
     }
   } },
-  marginalia: { kinds: ["web", "forum"], async ask({ q, t, p }) {
-    const j = await get("https://api2.marginalia-search.com/search?" + qs({ query: t === "forum" ? asForum(q, "") : q, count: t === "forum" ? 100 : N, page: p, nsfw: 1 }), { headers: { "api-key": "public" } });
+  marginalia: { kinds: ["web", "forum"], async ask({ q, t, p, key }) {
+    const go = () => get("https://api2.marginalia-search.com/search?" + qs({ query: t === "forum" ? asForum(q, "") : q, count: t === "forum" ? 100 : N, page: p, nsfw: 1 }), { headers: { "api-key": key || "public" } });
+    // everyone without a key shares one, which is often full for a moment
+    const j = await go().catch(async (e) => { if (key || (e.why !== "limit" && e.why !== "down")) throw e; await new Promise((r) => setTimeout(r, 1800)); return go(); });
     return (j.results || []).map((r) => item(r.title, r.url, r.description));
   } },
   mojeek: { kinds: ["web", "forum"], key: "must", async ask({ q, t, p, key }) {
@@ -274,7 +267,7 @@ export async function handleSeek(request, env, url, ctx) {
   if (url.pathname === "/api/seek/open") return open(request, url.searchParams.get("u") || "");
   if (url.pathname === "/api/seek/peek") return peek(url.searchParams.get("u") || "", ctx);
   const g = (k) => url.searchParams.get(k) || "";
-  const s = g("s"), t = g("t") || "web", src = Object.hasOwn(SOURCES, s) ? SOURCES[s] : null;
+  const s = g("s"), t = g("kind") || g("t") || "web", src = Object.hasOwn(SOURCES, s) ? SOURCES[s] : null;
   const q = g("q").replace(/\s+/g, " ").trim().slice(0, 200), p = Math.min(20, Math.max(1, parseInt(g("p"), 10) || 1)), l = ["nl", "uk"].includes(g("l")) ? g("l") : "en";
   const x = g("x") === "1", d = g("d"), span = period(d);
   if (!src || !src.kinds.includes(t)) return json({ error: "unknown source" }, 400);
@@ -294,5 +287,5 @@ export async function handleSeek(request, env, url, ctx) {
     const out = { ok: true, s, ms: Date.now() - t0, ...(span && src.dated ? { dated: true } : {}), items };
     if (cache && items.length) ctx.waitUntil(cache.put(ck, json(out, 200, 600)));
     return json(out);
-  } catch (e) { return json({ ok: false, s, ms: Date.now() - t0, why: e.why || "down" }); }
+  } catch (e) { return json({ ok: false, s, ms: Date.now() - t0, why: e.why || "down", ...(e.self ? { self: e.self, dated: !!span } : {}) }); }
 }

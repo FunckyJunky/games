@@ -54,7 +54,7 @@ assert.equal((await ask({ s: "constructor", q: "z" })).status, 400);
 assert.equal((await ask({ s: "wiki", q: " " })).status, 400);
 assert.equal((await ask({ s: "wiki", q: "z" }, { "sec-fetch-site": "cross-site" })).status, 403);
 for (const [code, why] of [[429, "limit"], [500, "down"], [401, "badkey"]]) { mode = code; assert.equal((await ask({ s: "wiki", q: "fail" + code })).why, why); }
-assert.equal((await ask({ s: "tavily", q: "f2" })).why, "limit");
+{ const x = await ask({ s: "tavily", q: "f2" }); assert.equal(x.why, "limit"); assert.equal(x.self.u, "https://api.tavily.com/search"); assert(!JSON.stringify(await ask({ s: "tavily", q: "f2" }, K)).includes("abc")); }
 assert.equal((await ask({ s: "yacy", q: "f3" })).why, "down");
 mode = "ok";
 await ask({ s: "tavily", t: "forum", q: "boot", d: "old", l: "nl", x: 1 }); let bd = JSON.parse(calls.at(-1).o.body); assert.deepEqual([bd.start_date, bd.end_date, bd.country], ["1995-01-01", "2009-12-31", "netherlands"]);

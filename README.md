@@ -951,7 +951,7 @@ once and the page mixes the answers. Not on the home menu.
 
 - **Kinds**: web, forums, images, news, video. `GET /api/seek?s=SOURCE&t=KIND&q=...` asks one service, so answers show as they come in.
 - **Services**: Tavily (works without a key up to a limit), Brave and Mojeek (need a key), YaCy (public peers in `YACY`, or the
-  visitor's own peer), Marginalia, Mwmbl, Wikipedia, Hacker News, Lemmy, Reddit (through Tavily), Wikimedia, Openverse, YouTube
+  visitor's own peer; one at home, such as `http://localhost:8090`, is asked by the browser itself), Marginalia, Mwmbl, Wikipedia, Hacker News, Lemmy, Reddit (through Tavily), Wikimedia, Openverse, YouTube
   (`src/yt.js`), Internet Archive. Add one in `SOURCES` (server) and `SRC` (page).
 - **Keys** are the visitor's own: kept in their browser (`seek.settings`), sent as `X-Seek-Key`, never stored, logged or cached.
 - **Ranking** is in the page (`ranked()`): votes by position times the slider, more for a page found twice or a liked site.
