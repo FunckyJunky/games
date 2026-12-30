@@ -1,7 +1,8 @@
 // C3APP: PLAYER | Runs small scripts (Lua) sent from the chat: a new one is on the panel in seconds, no firmware.
 // PLAYER, an app of the LAUNCHER. It asks error.blue/api/c3/script every 5 s for the script of its channel (src/c3.js; kept
 // in the database, table c3_script), over HTTPS, keeps the last one on the board, and runs it: see core.h for what a script
-// can do. A script with a mistake: a red ! on the panel and the error on the OLED; the player waits for the next one.
+// can do. A script with a mistake: a red ! on the panel and the error on the OLED for 4 s, and the last good script runs
+// again. How the newest one went (OK, or the error) goes along with the next question (&st=): Claude reads it back.
 //   remote: VOL+/- brightness, POWER panel off / on, FUNC/STOP the launcher; the other buttons and BOOT are the script's
 #include <ErrorLink.h>
 #include <C3Panel.h>
@@ -22,6 +23,9 @@ U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, 6, 5);
 static SemaphoreHandle_t mtx;
 static String inSrc, inName; static volatile bool fresh = false;   // from the network task to the loop
 static volatile uint32_t rev = 0;
+static char verdict[160] = ""; static volatile bool tell = false;    // how script `rev` went, and: say it now
+static String cand;                                // the new script, until it has run 2 s: then it is the good one
+static bool trial = false; static uint32_t failAt = 0;
 static char name[33] = "";
 static bool ok = false, dark = false;
 static const char* pressed = nullptr;
@@ -34,10 +38,15 @@ static void fetchTask(void*) {
   HTTPClient http;
   http.setReuse(true);
   for (;;) {
-    vTaskDelay(pdMS_TO_TICKS(rev ? 5000 : 1500));
+    for (int i = 0; i < (rev ? 50 : 15) && !tell; i++) vTaskDelay(pdMS_TO_TICKS(100));
+    tell = false;
     if (WiFi.status() != WL_CONNECTED) continue;
-    char url[120];
+    static char url[640];
     snprintf(url, sizeof url, "https://error.blue/api/c3/script?chan=%s&have=%lu", ErrorLink::channel(), (unsigned long)rev);
+    if (verdict[0]) {
+      size_t n = strlen(url); n += snprintf(url + n, sizeof url - n, "&st=");
+      for (const char* c = verdict; *c && n < sizeof url - 4; c++) n += isalnum((uint8_t)*c) ? snprintf(url + n, sizeof url - n, "%c", *c) : snprintf(url + n, sizeof url - n, "%%%02X", (uint8_t)*c);
+    }
     if (!http.begin(tls, url)) continue;
     http.setConnectTimeout(8000); http.setTimeout(8000);
     int code = http.GET();
@@ -47,7 +56,7 @@ static void fetchTask(void*) {
       if (!deserializeJson(d, body)) {
         body = String();
         xSemaphoreTake(mtx, portMAX_DELAY);
-        inSrc = d["src"] | ""; inName = d["name"] | "script"; rev = d["rev"] | 0u; fresh = true;
+        inSrc = d["src"] | ""; inName = d["name"] | "script"; rev = d["rev"] | 0u; verdict[0] = 0; fresh = true;
         xSemaphoreGive(mtx);
       }
     } else if (code < 0) tls.stop();
@@ -64,6 +73,19 @@ static bool nowLocal(int* o) {
 static void saveNum(const char* k, float v) { Preferences p; if (p.begin("c3play", false)) { char b[16]; strlcpy(b, k, sizeof b); if (p.getFloat(b, NAN) != v) p.putFloat(b, v); p.end(); } }
 static bool loadNum(const char* k, float* v) { Preferences p; if (!p.begin("c3play", true)) return false; char b[16]; strlcpy(b, k, sizeof b); bool h = p.isKey(b); if (h) *v = p.getFloat(b); p.end(); return h; }
 
+static bool runSaved() {                           // the last good one
+  File f = LittleFS.open("/script.lua", "r");
+  if (!f || !f.size()) return false;
+  strlcpy(name, f.readStringUntil('\n').c_str(), sizeof name);
+  String s = f.readString(); f.close();
+  ok = core::start(s.c_str(), s.length(), name);
+  startAt = millis();
+  return ok;
+}
+static void failed(uint32_t now) {
+  failAt = now | 1;
+  if (trial) { trial = false; cand = String(); strlcpy(verdict, core::err, sizeof verdict); tell = true; }
+}
 static void run(const String& src) {
   ok = core::start(src.c_str(), src.length(), name);
   startAt = millis();
@@ -105,10 +127,7 @@ void setup() {
   core::ms = [] { return (uint32_t)millis(); }; core::now = nowLocal; core::save = saveNum; core::load = loadNum;
   core::key = [] { const char* k = pressed; pressed = nullptr; return k; };
   mtx = xSemaphoreCreateMutex();
-  if (LittleFS.begin(true, "/littlefs", 3, "spiffs")) {          // the last script, for a start without internet
-    File f = LittleFS.open("/script.lua", "r");
-    if (f && f.size()) { strlcpy(name, f.readStringUntil('\n').c_str(), sizeof name); String s = f.readString(); f.close(); run(s); }
-  }
+  if (LittleFS.begin(true, "/littlefs", 3, "spiffs")) runSaved();   // for a start without internet
   xTaskCreate(fetchTask, "script", 10240, nullptr, 1, nullptr);
 }
 void loop() {
@@ -118,13 +137,24 @@ void loop() {
   if (fresh) {
     String s;
     xSemaphoreTake(mtx, portMAX_DELAY); s = inSrc; inSrc = String(); strlcpy(name, inName.c_str(), sizeof name); fresh = false; xSemaphoreGive(mtx);
+    failAt = 0; trial = true; cand = s;
     run(s); diagAt = 0;
+    if (!ok) failed(now);
+  }
+  if (trial && ok && now - startAt > 2000) {       // it runs: kept, and said
+    trial = false;
     File f = LittleFS.open("/script.lua", "w");
-    if (f) { f.print(name); f.print('\n'); f.print(s); f.close(); }
+    if (f) { f.print(name); f.print('\n'); f.print(cand); f.close(); }
+    cand = String();
+    strcpy(verdict, "OK"); tell = true;
+  }
+  if (failAt && now - failAt > 4000) {             // back to the good one; one that keeps failing: the ! stays, a try a minute
+    static uint32_t backAt = 0;
+    if (!backAt || now - backAt > 60000) { backAt = now; failAt = 0; if (!runSaved()) failAt = now | 1; }
   }
   if (now - last >= 33) {
     last = now;
-    if (ok) ok = core::frame((now - startAt) / 1000.f);
+    if (ok && !(ok = core::frame((now - startAt) / 1000.f))) failed(now);
     if (!ok) {
       memset(core::img, 0, sizeof core::img);
       if (name[0]) for (int y : { 3, 4, 5, 6, 7, 8, 11, 12 }) for (int x : { 7, 8 }) core::img[y][x][0] = 1.f;   // a red !

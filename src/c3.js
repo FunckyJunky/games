@@ -24,7 +24,7 @@ function tables(env) {
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_status (id TEXT PRIMARY KEY, at INTEGER NOT NULL, data TEXT NOT NULL)`),
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_select (chan TEXT PRIMARY KEY, app TEXT NOT NULL, at INTEGER NOT NULL)`),
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_lock (k TEXT PRIMARY KEY, salt TEXT NOT NULL, hash TEXT NOT NULL, epoch INTEGER NOT NULL, at INTEGER NOT NULL)`),
-      env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_script (chan TEXT PRIMARY KEY, rev INTEGER NOT NULL, name TEXT NOT NULL, src TEXT NOT NULL)`),
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_script (chan TEXT PRIMARY KEY, rev INTEGER NOT NULL, name TEXT NOT NULL, src TEXT NOT NULL, state TEXT)`),
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_fail (ip TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)`),
     ]).catch((e) => { ready = null; throw e; });
   }
@@ -129,9 +129,12 @@ export async function handleC3(request, env, url) {
   if (url.pathname === "/api/c3/script" && request.method === "GET") {
     const chan = str(url.searchParams.get("chan"), 16);
     if (!CHAN_RE.test(chan)) return json({ error: "no such board" }, 400);
-    const row = await env.DB.prepare(`SELECT rev, name, src FROM c3_script WHERE chan = ?1`).bind(chan).first();
-    if (!row || String(row.rev) === url.searchParams.get("have")) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
-    return json(row);
+    const row = await env.DB.prepare(`SELECT rev, name, src, state FROM c3_script WHERE chan = ?1`).bind(chan).first();
+    const st = str(url.searchParams.get("st"), 160);          // how that script went on the board: OK, or its error
+    const same = row && String(row.rev) === url.searchParams.get("have");
+    if (same && st && st !== row.state) await env.DB.prepare(`UPDATE c3_script SET state = ?2 WHERE chan = ?1 AND rev = ?3`).bind(chan, st, row.rev).run();
+    if (!row || same) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+    return json({ rev: row.rev, name: row.name, src: row.src });
   }
   if (url.pathname !== "/api/c3/status") return json({ error: "not found" }, 404);
   const now = Date.now();
