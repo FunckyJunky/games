@@ -348,7 +348,7 @@ public/                 the website
   flash/                FLASH.EXE (error.blue/flash, APPS tab, logo `flash`): every board flasher as an app on one home screen.
                         Pick a board and its window opens with the programs its flasher has (read live from rlcd/, knob/,
                         eink/ programs.json, the cube's cube/bios/catalog.json + each firmware.json, the C3 page's app menu
-                        and manifests, the Home Front manifests); a program opens its flasher with it ready (?p=id, #app).
+                        and manifests, the FM-1 page's APPS list, the Home Front manifests); a program opens its flasher with it ready (?p=id, #app).
                         flash/#rlcd opens that board. A new board: add it to BOARDS in flash/index.html. Every flasher page
                         links back with ALL FLASHERS.
   flight/               FLIGHT (error.blue/flight, ONLINE tab, logo `flight`): the Real World drone game on one screen.

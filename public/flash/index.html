@@ -10,7 +10,7 @@
   /* FLASH.EXE: every flasher on error.blue as an app on one home screen. Pick an app (a board) and its window opens with
      the programs that flasher can put on it; pick a program to open the flasher with it ready. Each app wears the colours
      of its own flasher page. The program lists and versions are read live from the flashers' own files (programs.json,
-     firmware.json, the manifests, the cube's ERROR-BIOS catalog, the C3 page's app menu), so a new program shows up here
+     firmware.json, the manifests, the cube's ERROR-BIOS catalog, the C3 page's app menu, the FM-1 page's shelf), so a new program shows up here
      by itself. A new board: add it to BOARDS below. error.blue/flash/#rlcd opens that app straight away. */
   :root { --bg: #020604; --ink: #39ff7a; --hi: #b8ffd0; --dim: #1f9a4c; --line: #1b7a3c; }
   * { box-sizing: border-box; }
@@ -296,10 +296,38 @@ const BOARDS = [
     theme: { bg: '#0c0c0b', card: '#161614', ink: '#dcb36b', hi: '#f1eee6', dim: '#a8a395', line: '#4a4639', shot: '#000000' },
     src: { type: 'programs', url: '/xiao/programs.json', link: (p) => '/xiao/?p=' + p.id },
     links: [['WiFi setup', '/xiao/#s-wifi'], ['Battery and wiring', '/xiao/#s-bat']] },
+
+  { id: 'fm1', exe: 'FM-1 APPS', name: 'FM-1 SYNTH', big: true, icon: 'fm1', flasher: '/fm1/',
+    board: 'M-VAVE FM-1 synthesizer', chip: '27 keys, 7 knobs', screen: 'colour screen',
+    updates: 'USB-C from its own page (Web MIDI); one app at a time, and M-VAVE\'s own firmware can go back on',
+    pick: 'PICK AN APP: the FM-1 page opens, choose it there on the shelf.',
+    theme: { bg: '#1d1020', card: '#2b172c', ink: '#ff9a4d', hi: '#ffe6cf', dim: '#b98a86', line: '#6b3b45', shot: '#120a14' },
+    src: { type: 'fm1', url: '/fm1/' },
+    links: [] },
+
+  // no firmware of its own yet: no flasher, an empty list. When it gets one: flasher, src and updates, and drop `empty`
+  { id: 'touch147', exe: 'NEW BOARD', name: 'MINI 1.47"', icon: 'touch147',
+    board: 'ESP32 mini board with 1.47" screen, USB-C', chip: 'ESP32-S3 or ESP32-C6', screen: '1.47" LCD, 172×320',
+    updates: 'nothing made for it yet', empty: 'NO PROGRAMS YET: this board is new here.',
+    theme: { bg: '#07181c', card: '#0b232a', ink: '#6fe0d0', hi: '#e4fffa', dim: '#5d9c97', line: '#1f5456', shot: '#030c0e' },
+    src: { type: 'static', items: [] },
+    links: [] },
 ];
 
 // ---------- the boards' pictures (line drawings in the board's own colour) ----------
 const ICONS = {
+  fm1: `<rect x="3" y="10" width="90" height="54" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>
+    <rect x="27" y="16" width="19" height="17" rx="2" fill="currentColor" opacity=".25"/><path d="M29 25q3-8 5 0t5 0 5 0" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <g fill="currentColor"><circle cx="12" cy="19" r="3"/><circle cx="21" cy="19" r="3"/><circle cx="12" cy="29" r="3"/><circle cx="53" cy="19" r="3"/><circle cx="63" cy="19" r="3"/><circle cx="73" cy="19" r="3"/><circle cx="83" cy="19" r="3"/></g>
+    <path d="M51 27h35M51 32h35" stroke="currentColor" stroke-width="3" stroke-dasharray="4 2.2" opacity=".7"/>
+    <rect x="9" y="38" width="78" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M18.750 38v20M28.500 38v20M38.250 38v20M48 38v20M57.750 38v20M67.500 38v20M77.250 38v20" stroke="currentColor" stroke-width="1.5" opacity=".7"/>
+    <path d="M18.750 38v11M28.500 38v11M48 38v11M57.750 38v11M67.500 38v11" stroke="currentColor" stroke-width="5"/>`,
+  touch147: `<rect x="10" y="14" width="76" height="42" rx="10" fill="none" stroke="currentColor" stroke-width="3"/>
+    <rect x="20" y="20" width="56" height="30" rx="5" fill="currentColor" opacity=".16"/>
+    <path d="M22 45c8-8 14-8 21-2s15 3 31-9" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="33" cy="29" r="4" fill="currentColor"/>
+    <rect x="3" y="28" width="7" height="14" rx="2" fill="currentColor"/>
+    <path d="M24 56v7M32 56v7M40 56v7M48 56v7M56 56v7M64 56v7M72 56v7" stroke="currentColor" stroke-width="2.5" opacity=".7"/>`,
   xiao: `<rect x="22" y="12" width="52" height="58" rx="5" fill="none" stroke="currentColor" stroke-width="3"/>
     <rect x="37" y="2" width="22" height="13" rx="2" fill="currentColor" opacity=".45"/>
     <rect x="33" y="21" width="30" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="48" cy="36" r="10" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="48" cy="36" r="4" fill="currentColor"/>
@@ -461,6 +489,12 @@ const LOAD = {
     return [{ name: b.src.name, ver: m.version, about: b.src.about, link: b.src.link, tag: b.src.tag || '' }];
   },
   async static(b) { return b.src.items; },
+  async fm1(b) {   // the app shelf is written into the FM-1 page itself: const APPS = [...] on one line
+    const html = await (await fetch(b.src.url, { cache: 'no-store' })).text();
+    const m = html.match(/^\s*const APPS = (\[.*\]);?\s*$/m);
+    if (!m) throw new Error('no apps found on ' + b.src.url);
+    return JSON.parse(m[1]).map((a) => ({ name: a.name, ver: a.version, about: a.tag, link: b.src.url, shot: a.icon }));
+  },
 };
 
 
@@ -485,9 +519,9 @@ function drawApps() {
         <div><h2>${esc(b.name)}</h2>
           <p class="spec">${esc(b.board)} · <b>${esc(b.chip)}</b> · ${esc(b.screen)}</p>
           <p class="spec">&#8635; ${esc(b.updates)}</p></div>
-        <a class="go" href="${b.flasher}" data-board="${b.id}" data-name="${esc(b.exe)}">OPEN FLASHER &#9658;</a>
+        ${b.flasher ? `<a class="go" href="${b.flasher}" data-board="${b.id}" data-name="${esc(b.exe)}">OPEN FLASHER &#9658;</a>` : ''}
       </div>
-      <p class="pick">PICK A PROGRAM: its flasher opens with it ready.</p>
+      <p class="pick">${esc(b.empty || b.pick || 'PICK A PROGRAM: its flasher opens with it ready.')}</p>
       <div class="progs" id="p-${b.id}"></div>
       <div class="loading" id="l-${b.id}">reading ${esc(b.src.url || 'the list')}</div>
       <div class="sublist" id="s-${b.id}" hidden></div>
