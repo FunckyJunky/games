@@ -17,7 +17,13 @@ namespace Panel {
 static CRGB leds[256];
 static uint16_t xy[16][16];
 static uint8_t gam[256];
-static uint8_t rot = 0, orient = 1, bright = 110, oledOn = 1, oledFlip = 0, zigzag = 1;   // zigzag: every other row of LEDs runs back; 0: all rows start on the same side
+#if CONFIG_IDF_TARGET_ESP32S3                       // CLOUD MATRIX 3: its rows run zigzag, seen from the other side (photo, 31 Dec 2026)
+#define PANEL_ZIGZAG 1                             // fixed: px() gives the same picture as on panels 1 and 2, also after wiring(0)
+#define PANEL_ORIENT 0
+#else
+#define PANEL_ORIENT 1
+#endif
+static uint8_t rot = 0, orient = PANEL_ORIENT, bright = 110, oledOn = 1, oledFlip = 0, zigzag = 1;   // zigzag: every other row of LEDs runs back; 0: all rows start on the same side
 static uint16_t maxMa = 500;
 static uint32_t t0 = 0;
 
@@ -43,7 +49,9 @@ inline void begin() {
     maxMa = constrain(p.getUShort("maxma", maxMa), 300, 1500);
     oledOn = p.getUChar("oled", oledOn);
     oledFlip = p.getUChar("oflip", oledFlip);
+#ifndef PANEL_ZIGZAG
     zigzag = p.getUChar("zigzag", zigzag);
+#endif
     p.end();
   }
   for (int i = 0; i < 256; i++) gam[i] = (uint8_t)(powf(i / 255.f, 2.2f) * 255.f + 0.5f);
@@ -57,6 +65,9 @@ inline void begin() {
   t0 = millis();
 }
 inline void wiring(uint8_t z) {                    // kept on the board, for every app with C3Panel
+#ifdef PANEL_ZIGZAG
+  return;
+#endif
   z = z ? 1 : 0;
   if (z == zigzag) return;
   zigzag = z; map();
