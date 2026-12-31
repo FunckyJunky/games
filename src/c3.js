@@ -122,6 +122,41 @@ async function select(request, env, url) {
   return json({ ok: true, chan, app, name: entry.name, elf: r && r.fw.elf, size: r && r.fw.size, newLock });
 }
 
+// Live trains in a script of the PLAYER: its line "--@departures UT" (a station's code at NS) becomes
+//   D = {{at, late, cancelled, "direction", "track"}, ...}   at: leaves then, delay included, in minutes of the day; late: minutes
+// NS is asked at most once a minute; when something changed the script gets a new rev, so the board fetches it again.
+async function live(env, chan, row) {
+  const m = /^--@departures ([A-Z]{1,8})$/m.exec(row.src);
+  if (!m) return;
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_live (chan TEXT PRIMARY KEY, what TEXT NOT NULL, at INTEGER NOT NULL, good INTEGER NOT NULL, data TEXT NOT NULL, note TEXT)`).run();
+  const old = await env.DB.prepare(`SELECT what, at, good, data FROM c3_live WHERE chan = ?1`).bind(chan).first();
+  const mine = old && old.what === m[1] ? old : null, now = Date.now();
+  let data = mine ? mine.data : "D = {}";
+  if (!mine || now - mine.at > 60000) {
+    let good = mine ? mine.good : 0, note = "ok";
+    try {
+      const r = await fetch("https://gateway.apiportal.ns.nl/reisinformatie-api/api/v2/departures?maxJourneys=15&station=" + m[1],
+        { headers: { "Ocp-Apim-Subscription-Key": (env.NS_API_KEY || "").trim(), Accept: "application/json" }, signal: AbortSignal.timeout(5000) });
+      if (!r.ok) throw new Error("NS answered " + r.status);
+      const min = (t) => { const x = /T(\d\d):(\d\d)/.exec(t || ""); return x ? x[1] * 60 + +x[2] : null; };
+      const word = (t, n) => String(t ?? "").normalize("NFD").replace(/[^A-Za-z0-9 .'-]/g, "").slice(0, n);      // it ends up in Lua: plain letters only
+      const rows = [];
+      for (const d of (await r.json()).payload?.departures || []) {
+        const plan = min(d.plannedDateTime), at = min(d.actualDateTime) ?? plan;
+        if (plan === null) continue;
+        rows.push(`{${at}, ${Math.max(0, ((at - plan + 2160) % 1440) - 720)}, ${d.cancelled ? "true" : "false"}, "${word(d.direction, 24)}", "${word(d.actualTrack ?? d.plannedTrack, 4)}"}`);
+      }
+      data = `D = {${rows.join(", ")}}`; good = now;
+    } catch (e) { note = str(e.message, 80); if (now - good > 600000) data = "D = {}"; }   // old news is no news
+    await env.DB.prepare(`INSERT INTO c3_live VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(chan) DO UPDATE SET what = ?2, at = ?3, good = ?4, data = ?5, note = ?6`).bind(chan, m[1], now, good, data, note).run();
+    if (mine && data !== mine.data) {
+      const u = await env.DB.prepare(`UPDATE c3_script SET rev = rev + 1 WHERE chan = ?1 AND rev = ?2`).bind(chan, row.rev).run();
+      if (u.meta.changes) row.rev++;
+    }
+  }
+  row.src = row.src.replace(m[0], () => data);
+}
+
 export async function handleC3(request, env, url) {
   await tables(env);
   if (url.pathname === "/api/c3/select") return select(request, env, url);
@@ -131,6 +166,7 @@ export async function handleC3(request, env, url) {
     const chan = str(url.searchParams.get("chan"), 16);
     if (!CHAN_RE.test(chan)) return json({ error: "no such board" }, 400);
     const row = await env.DB.prepare(`SELECT rev, name, src, state FROM c3_script WHERE chan = ?1`).bind(chan).first();
+    if (row) await live(env, chan, row);                      // a script with live trains in it: fill them in
     const st = str(url.searchParams.get("st"), 160);          // how that script went on the board: OK, or its error
     const same = row && String(row.rev) === url.searchParams.get("have");
     if (same && st && st !== row.state) await env.DB.prepare(`UPDATE c3_script SET state = ?2 WHERE chan = ?1 AND rev = ?3`).bind(chan, st, row.rev).run();

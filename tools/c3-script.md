@@ -24,3 +24,8 @@ Back on the panel:
 While something takes longer than half a minute, show how far it is, over whatever runs (st: 1 busy, 2 done: a green flash, 3 failed: red, 0 away).
 A step at each real stage (written, built, pushed, live), never a made-up number:
    `INSERT INTO c3_progress VALUES ('launch', unixepoch(), ?1, ?2, unixepoch()) ON CONFLICT(chan) DO UPDATE SET rev = max(rev + 1, unixepoch()), pct = excluded.pct, st = excluded.st, at = excluded.at`
+
+## Live trains in a script
+
+The line `--@departures UT` (NS station code) is replaced by the site with the coming departures: see `live()` in src/c3.js, example scripts/trein.lua.
+Refreshed once a minute; what NS last said is in the table `c3_live` (`note`: ok, or what went wrong).
