@@ -28,6 +28,7 @@
 //   GET    /api/glo/song?q=&a=       half a minute of a real song (src/glo_song.js)
 //   GET PUT POST /api/glo/music...         their own MP3s, kept privately in R2 (src/glo_music.js)
 //   GET POST /api/glo/jam, GET /api/glo/fm1    the jam with her on the FM-1 synth (src/glo_jam.js)
+//   GET POST /api/glo/led {x}        his LED matrix: put on what he kept (src/glo_led.js)
 //   POST   /api/glo/funkey {ahead, files}    what they told the small Glovia on their FunKey, brought by error.sync (src/glo_funkey.js)
 //   GET /pods, POST /make, POST /say      error.online, Mini Glovia's hut on the phone: podcasts, a fresh show, their voices (src/online.js)
 //   GET    /api/glo/projects -> {items: [{t, x}]}   what was made lately: the notes under this site's changes on GitHub, read every 5 minutes
@@ -54,6 +55,7 @@ import { photo, see, sweep, burn } from "./glo_photo.js";
 import { music, play, burnMusic } from "./glo_music.js";
 import { funkey } from "./glo_funkey.js";
 import { fm1, fm1song, jam, forgetJam } from "./glo_jam.js";
+import { led } from "./glo_led.js";
 import { app as gloApp, syncs } from "./glo_app.js";
 import { online, hutText } from "./online.js";
 
@@ -267,6 +269,7 @@ export async function handleGlo(request, env, url) {
   if (path === "/api/glo/funkey" && method === "POST") { if (!(await take(env, k, "fk", 300, 3000))) return json({ error: "Enough for today." }, 429); const r = await funkey(env, k, b); return json(r.o, r.s || 200); }
   if (["/api/glo/pods", "/api/glo/make", "/api/glo/say", "/api/glo/own", "/api/glo/hut"].includes(path)) return online(env, k, path, b, (what, mine, all) => take(env, k, what, mine, all));   // error.online, the hut on the phone
   if (path === "/api/glo/jam") return jam(request, env, k, b, (what, mine, all) => take(env, k, what, mine, all));
+  if (path === "/api/glo/led") return led(request, env, k, b, (what, mine, all) => take(env, k, what, mine, all));   // his LED matrix, by asking her
   if (path === "/api/glo/log") return gloLog(env, k, method, url, b);   // error.blue/logbook
   if (path === "/api/glo/said") return gloSaid(env, k, method, url, b);   // every talk word for word
   if (path === "/api/glo/synclog" && method === "GET") return syncs(env, k);

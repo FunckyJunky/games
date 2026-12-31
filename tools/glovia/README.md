@@ -119,3 +119,6 @@ The speech recognition is told one language at the start. It was the language of
 - `node tools/glovia/songs.test.mjs` checks words and every song.
 - `liedjes/bouw.py` makes the library. Sources: the 127 songs of the FM-1 app Lastivka and the five of her book, 26 well-known ones by hand (`wereld.txt`), OpenScore Lieder (CC0, voice line and chords out of the piano), and old dances from the Nottingham Music Database (E. Foxley, as published by jukedeck under GPL-3). `oekr.txt` and `nott.txt` say what each is about. Not in it: the Essen collection (its licence does not allow it) and anything by somebody who died less than 70 years ago.
 - What it sounds like: Magic Keys (piano, harp, strings), Magic Flute (horn, pan flute, far synth), Magic Guitar (nylon strings, organ), all made by the FM-1 itself.
+
+## His LED matrix (31 December 2026)
+`public/glovia/led.js` + `src/glo_led.js`: she puts a kept picture on the panel, keeps what is on, makes it dark, or chooses one herself. It goes through app_do `sounds` with "matrix ..." in front, because the list of things app_do can do is fixed at ElevenLabs. Only pictures from `c3_saved` can run; new ones are made in a chat. Only for the owner's code (settings `kast.owner`): the panel is his. Check: `node tools/glovia/led.test.mjs`.
