@@ -48,4 +48,6 @@ Keep big tables out of scripts (a table for each dot = 30 kB): pack a colour in 
 2. A small wish (draw, remove, slower) is a script and nothing else: no firmware, no extras nobody asked for.
 3. Firmware (tools/c3-launch.sh) is a job of its own, in the background, and said beforehand: "the board restarts once". One build at a time:
    wait until the board reports the new build (c3_status) before the next. The site holds a new build back for 150 s, until the deploy is everywhere.
-4. The newest wish comes first; a wish that a later one makes pointless is dropped.
+4. A new picture runs on the PC first (sim/run.cpp, a few seconds), then goes to the board: a red ! and a second try take longer. A tiny
+   change (move a dot, another colour, slower) goes straight to the board. The user agreed to this on 31 December.
+5. The newest wish comes first; a wish that a later one makes pointless is dropped.
