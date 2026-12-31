@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b100c">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Hand">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Hand zonder glas</title>
+<meta name="claude:search" content="A realistic 3D left hand in a relaxed holding pose, with the glass removed. Drag to turn it, pinch to zoom, jump between four viewpoints and switch between skin, clay and wireframe. Dark scene with warm candlelight and a cool blue rim light. 3D model viewer.">
+<style>
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:#1b100c;color:#f8e9da;color-scheme:dark;font:16px/1.4 Figtree,system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}
+h1{position:fixed;left:20px;top:calc(14px + env(safe-area-inset-top));margin:0;font-size:22px;font-weight:600;pointer-events:none}
+nav{position:fixed;left:0;right:0;bottom:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center}
+nav div{display:flex;gap:4px;background:#0009;border-radius:14px;padding:4px;max-width:100%}
+button{font:inherit;font-size:15px;color:inherit;background:none;border:0;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:#f3b27a;color:#26130a}button:focus-visible{outline:2px solid #8fc4ff}
+#w{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
+</style></head><body>
+<h1>Hand zonder glas</h1><p id="w">Hand laden…</p>
+<nav><div id="views" role="group" aria-label="Kijkhoek"></div><div id="looks" role="group" aria-label="Materiaal"></div></nav>
+<script src="hand-data.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module">
+import * as T from 'three';
+import {OrbitControls} from './lib/OrbitControls.js';
+const $=i=>document.getElementById(i);
+try{
+const raw=Uint8Array.from(atob(HAND.b),c=>c.charCodeAt(0)).buffer,n=HAND.v;
+let o=0;const pos=new Float32Array(raw,0,n*3);o=n*12;const nor=new Int8Array(raw,o,n*3);o+=n*3;o=Math.ceil(o/4)*4;
+const col=new Uint8Array(raw,o,n*4);o+=n*4;const idx=new Uint32Array(raw,o,HAND.t*3);
+const g=new T.BufferGeometry();
+g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3,true));
+const rgb=new Uint8Array(n*3),nail=new Uint8Array(n);for(let i=0;i<n;i++){rgb.set(col.subarray(i*4,i*4+3),i*3);nail[i]=col[i*4+3]}
+g.setAttribute('color',new T.BufferAttribute(rgb,3,true));g.setAttribute('nail',new T.BufferAttribute(nail,1,true));
+g.setIndex(new T.BufferAttribute(idx,1));
+
+const r=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+r.setPixelRatio(Math.min(devicePixelRatio,2));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.15;document.body.prepend(r.domElement);
+const s=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.1,50);
+
+// reflections: candles on one side, the LED matrix on the other
+const e=new T.Scene();e.background=new T.Color(0x1a0f0a);
+const panel=(c,i,p,w,h)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i),side:2}));m.position.set(...p);m.lookAt(0,0,0);e.add(m)};
+panel('#ffd0a8',6,[3,3.5,2],3,2);panel('#5aa0ff',7,[-3.5,2,-2.5],1.8,1.8);panel('#ffe6d4',1.5,[2,-3,3],5,3);panel('#ffe0c4',2,[4,.5,-3],2,3);
+s.environment=new T.PMREMGenerator(r).fromScene(e,.05).texture;s.environmentIntensity=.75;
+
+// backdrop: warm glow fading to dark
+const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),q=x.createRadialGradient(256,230,20,256,256,380);
+q.addColorStop(0,'#6b3a22');q.addColorStop(.45,'#3a2017');q.addColorStop(1,'#120a08');x.fillStyle=q;x.fillRect(0,0,512,512);
+s.background=new T.CanvasTexture(c);s.background.colorSpace=T.SRGBColorSpace;
+
+// lights travel with the viewer so every side reads well
+const rig=new T.Group();s.add(rig);
+const key=new T.DirectionalLight('#ffe6d2',2.5);key.position.set(-2.2,3.4,2.6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=6;key.shadow.normalBias=.012;key.shadow.bias=-.0004;
+Object.assign(key.shadow.camera,{left:-1.5,right:1.5,top:1.5,bottom:-1.5,near:1,far:9});
+const rim=new T.DirectionalLight('#6aa8ff',3);rim.position.set(2.6,1.6,-2.6);rig.add(key,key.target,rim,rim.target);
+
+const skin=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.56,sheen:.25,sheenRoughness:.5,sheenColor:new T.Color('#ff9a70')});
+skin.onBeforeCompile=m=>{
+ m.vertexShader=m.vertexShader.replace('#include <common>','#include <common>\nattribute float nail;varying float vN;varying vec3 vO;').replace('#include <begin_vertex>','#include <begin_vertex>\nvN=nail;vO=position;');
+ m.fragmentShader=m.fragmentShader.replace('#include <common>',`#include <common>
+varying float vN;varying vec3 vO;
+vec3 h3(vec3 p){p=fract(p*vec3(.1031,.103,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float cell(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 k=vec3(x,y,z);float d=length(k+h3(i+k)-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return smoothstep(0.,.22,b-a);}`)
+ .replace('#include <roughnessmap_fragment>','float cl=cell(vO*85.);float fade=1.-smoothstep(.006,.022,length(fwidth(vO)));float roughnessFactor=mix(roughness+.10*(1.-cl)*fade,.27,vN);')
+ .replace('#include <normal_fragment_maps>',`{float H=cl*.00016*fade*(1.-vN);vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 a=cross(sy,normal),b=cross(normal,sx);float D=dot(sx,a);vec3 gr=sign(D)*(dFdx(H)*a+dFdy(H)*b);normal=normalize(abs(D)*normal-gr);}`)
+ .replace('#include <opaque_fragment>',`// light that bleeds red through thin skin and shadow edges
+ {vec3 V=normalize(vViewPosition);float f=pow(1.-saturate(dot(normal,V)),2.5);float lum=dot(outgoingLight,vec3(.3,.6,.1));outgoingLight+=diffuseColor.rgb*vec3(1.,.22,.1)*(.05+.22*f)*(1.-vN)*(1.-smoothstep(.0,.5,lum));}
+ #include <opaque_fragment>`);
+};
+const clay=new T.MeshStandardMaterial({color:'#c9b8a8',roughness:.8}),wire=new T.MeshBasicMaterial({color:'#f3b27a',wireframe:true,transparent:true,opacity:.28});
+const hand=new T.Mesh(g,skin);hand.castShadow=hand.receiveShadow=true;s.add(hand);
+
+const ctl=new OrbitControls(cam,r.domElement);Object.assign(ctl,{enableDamping:true,dampingFactor:.07,enablePan:false,minDistance:1.6,maxDistance:9});
+let dirty=3,go=null;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const V=[['Palm',0,8],['Van boven',35,40],['Voorkant',-62,14],['Rug',180,18]],dist=()=>Math.max(3.9,3.55/Math.min(cam.aspect,1.2)*1.05);
+const at=(a,l)=>new T.Spherical(dist(),Math.PI/2-l*Math.PI/180,Math.PI/2-a*Math.PI/180);
+const press=(p,b)=>{for(const k of p.children)k.setAttribute('aria-pressed',k===b)};
+V.forEach(([t,a,l],i)=>{const b=document.createElement('button');b.textContent=t;b.id='v'+i;b.onclick=()=>{press($('views'),b);const S=new T.Spherical().setFromVector3(cam.position),E=at(a,l);let d=E.theta-S.theta;d=Math.atan2(Math.sin(d),Math.cos(d));go={S,E,d,t:still?1:0}};$('views').append(b)});
+[['Huid',skin],['Klei',clay],['Draadmodel',wire]].forEach(([t,m],i)=>{const b=document.createElement('button');b.textContent=t;b.id='l'+i;b.onclick=()=>{press($('looks'),b);hand.material=m;dirty=3};$('looks').append(b)});
+press($('views'),$('v0'));press($('looks'),$('l0'));
+ctl.addEventListener('start',()=>{go=null;press($('views'),null)});ctl.addEventListener('change',()=>dirty=3);
+const size=()=>{r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.setViewOffset(innerWidth,innerHeight,0,Math.min(45,innerHeight*.05),innerWidth,innerHeight);dirty=3};
+addEventListener('resize',size);size();cam.position.setFromSpherical(at(0,8));
+let last=0;r.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t;
+ if(go){go.t=Math.min(1,go.t+dt/.8);const k=go.t*go.t*(3-2*go.t);cam.position.setFromSphericalCoords(go.S.radius+(go.E.radius-go.S.radius)*k,go.S.phi+(go.E.phi-go.S.phi)*k,go.S.theta+go.d*k);if(go.t===1)go=null;dirty=3}
+ ctl.update();if(dirty>0){dirty--;rig.rotation.y=Math.atan2(cam.position.x,cam.position.z);r.render(s,cam)}});
+$('w').remove();
+}catch(x){console.error(x);$('w').textContent='De 3D-weergave kon niet starten in deze browser.'}
+</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>

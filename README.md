@@ -627,6 +627,8 @@ public/                 the website
                         with × = not true. STEPS: doing / done (a win, she cheers) / not for me. Cloud: private 24-letter code,
                         header X-Whoami-Code, D1 whoami_user. other/astra/ forwards here. Installable (manifest, sw.js
                         whoami-v2, icons rendered from her face)
+  other/hand/           Hand zonder glas (error.blue/other/hand, unlisted, noindex): a 3D left hand in a holding pose, turned by drag; skin, clay or
+                        wireframe. Own home-screen app, works offline. Mesh in hand-data.js (from the MIT generic hand of webxr-input-profiles)
   other/popspiegel/     Popspiegel (error.blue/other/popspiegel, unlisted, noindex, temporary preview): the robot doll copies the person in front of
                         the camera or in a video. MediaPipe Holistic (holistic/, with fingers) or Pose (pose/, without; both Apache-2.0) runs on the device; nadoen.js turns
                         points into bone turns. A video is first watched whole (max 60 s, 20 per second), then copied in sync.
