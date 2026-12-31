@@ -49,6 +49,7 @@
 #define STABLE_MS       30000             // running this long clears the crash counter
 #define SAFE_CRASHES    3                 // crashes in a row → SAFE MODE
 #define HOLD_SETUP_MS   3000              // hold BOOT this long → PHONE SETUP
+#define HOLD_HOME_MS    1000              // LAUNCHER board: hold BOOT this long → its menu
 #define STATUS_MS       30000             // how often the board tells error.blue how it is (/api/c3/status)
 #define KEEP_HEAP       100000            // keepConnection(false): less free memory than this, close the HTTPS
                                           // connection after each check (an open one holds ~50 KB; an app with its own
@@ -166,6 +167,7 @@ static void draw(const char* title, const char* l1, const char* l2 = "", const c
 #ifdef LINK_SIM
   Serial.printf("[oled] %s | %s | %s | %s | %s | %d\n", title, l1, l2, l3, l4, pct); return;
 #endif
+  if (sLauncher) return;                           // the launcher draws its own, bigger screen (oled_ui.h)
   if (!oledOk) { oled.begin(); oled.setBusClock(400000); oledOk = true; }
   oled.clearBuffer();
   oled.setFont(u8g2_font_4x6_tf);
@@ -449,7 +451,9 @@ static bool phoneSetup() {
   Serial.printf("[link] PHONE SETUP: join WiFi %s, open 192.168.4.1\n", sAp);
   bool done = false, skipped = false;
   uint32_t lastDraw = 0, okAt = 0, btnAt = 0;
-  bool btnWas = false;
+  bool btnWas = true;                              // BOOT may still be held from choosing this: letting go is not a click
+  btnAt = millis() - 60000;
+  uint32_t badAt = 0, seenAt = millis();
   joining = false; joinedOk = false; gMsg[0] = 0;
   while (!done) {
     dns.processNextRequest();
@@ -469,16 +473,19 @@ static bool phoneSetup() {
         joining = false;
         snprintf(gMsg, sizeof(gMsg), "COULD NOT JOIN %s. WRONG PASSWORD, OR TOO FAR AWAY?", jSsid);
         WiFi.disconnect(false);
+        badAt = now | 1;
       }
     }
+    if (WiFi.softAPgetStationNum() || joining) seenAt = now;
+    if (sLauncher && sSsid[0] && now - seenAt > 300000) { done = true; skipped = true; }   // nobody came: on with the saved WiFi
     if (joinedOk && now - okAt > 4000) done = true;          // give the phone a moment to see "CONNECTED"
     bool btn = digitalRead(BOOT_PIN) == LOW;                 // click BOOT = carry on without WiFi
     if (btn && !btnWas) btnAt = now;
-    if (!btn && btnWas && now - btnAt > 40 && now - btnAt < 1500 && !joining) { done = true; skipped = true; }
+    if (!btn && btnWas && now - btnAt > 40 && now - btnAt < (sLauncher ? 30000 : 1500) && !joining) { done = true; skipped = true; }
     btnWas = btn;
     if (now - lastDraw > 400) {
       lastDraw = now;
-      if (hPaint) hPaint(joinedOk ? "WIFIOK" : joining ? "JOIN" : "SETUP", joining ? jSsid : sAp, -1);
+      if (hPaint) hPaint(joinedOk ? "WIFIOK" : joining ? "JOIN" : badAt && now - badAt < 9000 ? "BADPASS" : WiFi.softAPgetStationNum() ? "PHONE" : "SETUP", joining ? jSsid : sAp, -1);
       if (joinedOk) draw("WIFI OK", sSsid, WiFi.localIP().toString().c_str(), "", "STARTING APP...");
       else if (joining) { char l[20]; snprintf(l, sizeof(l), "%us", (unsigned)((now - joinAt) / 1000)); draw("JOINING WIFI", jSsid, l, "", ""); }
       else draw("PHONE SETUP", "JOIN WIFI:", sAp, "OPEN 192.168.4.1", gMsg[0] ? "TRY AGAIN" : "BOOT = SKIP");
@@ -562,7 +569,7 @@ static void linkTask(void*) {
     if (!bootOutput()) {                  // hold BOOT 3 s → PHONE SETUP
       if (gpio_get_level((gpio_num_t)BOOT_PIN) == 0) {
         if (!heldAt) heldAt = now ? now : 1;
-        else if (now - heldAt > HOLD_SETUP_MS) {
+        else if (now - heldAt > (sHosted ? HOLD_HOME_MS : HOLD_SETUP_MS)) {
           Serial.println(sHosted ? "[link] BOOT held: LAUNCHER" : "[link] BOOT held: PHONE SETUP");
           if (sHosted) {                               // the blue LED: let go now (BOOT held at a start is flash mode)
             led(true);

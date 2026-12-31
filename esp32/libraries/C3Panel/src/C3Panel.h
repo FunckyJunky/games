@@ -1,9 +1,8 @@
-// C3Panel: the 16x16 WS2812B panel (DIN on GPIO3) and the IR receiver (GPIO4) of the ESP32-C3 OLED board, for the
+// C3Panel: the 16x16 WS2812B panel (DIN on GPIO3) of the ESP32-C3 OLED board, for the
 // LAUNCHER and small apps. The wiring, turn, brightness and power limit are the ones MATRIX and the other C3 apps
 // keep on the board ("mmatrix"), so the picture is the right way up in every app. Header only: include it once.
 //
 //   Panel::begin(); ... Panel::show(img, k);      img[y][x][rgb] 0..1, k = share of the saved brightness
-//   IrRemote::begin(); int b = IrRemote::poll();  a button of the ELEGOO kit remote (its NEC command), -1 none
 #pragma once
 #include <Arduino.h>
 #include <FastLED.h>
@@ -67,48 +66,3 @@ inline void show(const float (*img)[16][3], float k = 1.f) {
 #endif
 }
 }  // namespace Panel
-
-namespace IrRemote {
-// the ELEGOO 21-key remote (NEC, address 0): its commands
-enum { POWER = 0x45, VOLUP = 0x46, FUNC = 0x47, PREV = 0x44, PLAY = 0x40, NEXT = 0x43, DOWN = 0x07, VOLDN = 0x15, UP = 0x09,
-       K0 = 0x16, EQ = 0x19, REPT = 0x0D, K1 = 0x0C, K2 = 0x18, K3 = 0x5E, K4 = 0x08, K5 = 0x1C, K6 = 0x5A, K7 = 0x42,
-       K8 = 0x52, K9 = 0x4A };
-static volatile uint32_t last = 0, bits = 0, got = 0;
-static volatile uint8_t n = 0, have = 0;
-static int lastCmd = -1;
-static uint32_t lastAt = 0;
-// on every falling edge (a mark begins): the time since the one before is the whole mark + space
-static void IRAM_ATTR isr() {
-  uint32_t t = micros(), d = t - last;
-  last = t;
-  if (d > 12000 && d < 15000) { n = 0; bits = 0; have |= 2; return; }         // 9 + 4.5 ms: a frame starts
-  if (d > 10500 && d <= 12000) { have |= 4; return; }                          // 9 + 2.25 ms: still held
-  if (!(have & 2)) return;
-  if (d > 800 && d < 1500) bits = bits >> 1;                                   // 1.125 ms: 0
-  else if (d >= 1500 && d < 2900) bits = (bits >> 1) | 0x80000000u;            // 2.25 ms: 1
-  else { have &= ~2; return; }
-  if (++n == 32) { got = bits; have = (have & ~2) | 1; }
-}
-inline void begin(int pin = 4) {
-  pinMode(pin, INPUT_PULLUP);
-  attachInterrupt(digitalPinToInterrupt(pin), isr, FALLING);
-}
-// a press: its command. held: the same button again while it is held (volume and brightness want those)
-inline int poll(bool* held = nullptr) {
-  noInterrupts();
-  uint8_t h = have;
-  uint32_t v = got;
-  have &= ~5;
-  interrupts();
-  uint32_t now = millis();
-  if (held) *held = false;
-  if (h & 1) {
-    uint8_t a = v, na = v >> 8, c = v >> 16, nc = v >> 24;
-    if ((uint8_t)(c ^ nc) != 0xFF || a != 0 || na != 0xFF) return -1;
-    lastCmd = c; lastAt = now;
-    return c;
-  }
-  if ((h & 4) && lastCmd >= 0 && now - lastAt < 250) { lastAt = now; if (held) { *held = true; return lastCmd; } }
-  return -1;
-}
-}  // namespace IrRemote

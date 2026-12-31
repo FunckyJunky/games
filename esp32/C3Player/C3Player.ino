@@ -3,7 +3,7 @@
 // in the database, table c3_script), over HTTPS, keeps the last one on the board, and runs it: see core.h for what a script
 // can do. A script with a mistake: a red ! on the panel and the error on the OLED for 4 s, and the last good script runs
 // again. How the newest one went (OK, or the error) goes along with the next question (&st=): Claude reads it back.
-//   remote: VOL+/- brightness, POWER panel off / on, FUNC/STOP the launcher; the other buttons and BOOT are the script's
+//   BOOT: a tap = the launcher
 #include <ErrorLink.h>
 #include <C3Panel.h>
 #include <Lua54.h>
@@ -27,9 +27,8 @@ static char verdict[160] = ""; static volatile bool tell = false;    // how scri
 static String cand;                                // the new script, until it has run 2 s: then it is the good one
 static bool trial = false; static uint32_t failAt = 0;
 static char name[33] = "";
-static bool ok = false, dark = false;
-static const char* pressed = nullptr;
-static uint32_t startAt = 0, brightAt = 0;
+static bool ok = false;
+static uint32_t startAt = 0;
 
 static void fetchTask(void*) {
   WiFiClientSecure tls;
@@ -91,21 +90,12 @@ static void run(const String& src) {
   startAt = millis();
   Serial.printf("[player] %s: %s\n", name, ok ? "runs" : core::err);
 }
-static void remote(uint32_t now) {
-  static const struct { uint8_t c; const char* n; } K[] = { { IrRemote::K0, "0" }, { IrRemote::K1, "1" }, { IrRemote::K2, "2" }, { IrRemote::K3, "3" }, { IrRemote::K4, "4" },
-    { IrRemote::K5, "5" }, { IrRemote::K6, "6" }, { IrRemote::K7, "7" }, { IrRemote::K8, "8" }, { IrRemote::K9, "9" }, { IrRemote::PLAY, "PLAY" }, { IrRemote::NEXT, "NEXT" },
-    { IrRemote::PREV, "PREV" }, { IrRemote::UP, "UP" }, { IrRemote::DOWN, "DOWN" }, { IrRemote::EQ, "EQ" }, { IrRemote::REPT, "REPT" } };
-  bool held; int c = IrRemote::poll(&held);
-  if (c == IrRemote::VOLUP || c == IrRemote::VOLDN) { Panel::bright = constrain(Panel::bright + (c == IrRemote::VOLUP ? 12 : -12), 10, 255); brightAt = now | 1; }
-  else if (c == IrRemote::POWER && !held) dark = !dark;
-  else if (c == IrRemote::FUNC && !held) ErrorLink::home();
-  else for (auto& k : K) if (c == k.c) pressed = k.n;
+static void button(uint32_t now) {
   static bool was = false; static uint32_t at = 0;
   bool down = digitalRead(9) == LOW;
   if (down && !was) at = now;
-  if (!down && was && now - at > 30 && now - at < 800) pressed = "BOOT";
+  if (!down && was && now - at > 30 && now - at < 900) ErrorLink::home();              // a tap: the launcher's menu
   was = down;
-  if (brightAt && now - brightAt > 2000) { brightAt = 0; Panel::saveBright(); }
 }
 static void screen() {
   oled.clearBuffer(); oled.setFont(u8g2_font_4x6_tf);
@@ -119,13 +109,11 @@ static void screen() {
 void setup() {
   ErrorLink::begin("PLAYER");
   Panel::begin();
-  uint8_t pin = 4; { Preferences p; if (p.begin("c3matrix", true)) { pin = p.getUChar("irpin", 4); p.end(); } }
-  IrRemote::begin(pin);
   pinMode(9, INPUT_PULLUP);
   oled.begin(); oled.setBusClock(400000); oled.setDisplayRotation(Panel::oledFlip ? U8G2_R2 : U8G2_R0);
   configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "pool.ntp.org", "time.cloudflare.com");
   core::ms = [] { return (uint32_t)millis(); }; core::now = nowLocal; core::save = saveNum; core::load = loadNum;
-  core::key = [] { const char* k = pressed; pressed = nullptr; return k; };
+  core::bright = [](int v) { Panel::bright = constrain(v, 5, 255); };
   mtx = xSemaphoreCreateMutex();
   if (LittleFS.begin(true, "/littlefs", 3, "spiffs")) runSaved();   // for a start without internet
   xTaskCreate(fetchTask, "script", 10240, nullptr, 1, nullptr);
@@ -133,7 +121,7 @@ void setup() {
 void loop() {
   static uint32_t last = 0, oledAt = 0, diagAt = 0;
   uint32_t now = millis();
-  remote(now);
+  button(now);
   if (fresh) {
     String s;
     xSemaphoreTake(mtx, portMAX_DELAY); s = inSrc; inSrc = String(); strlcpy(name, inName.c_str(), sizeof name); fresh = false; xSemaphoreGive(mtx);
@@ -160,8 +148,7 @@ void loop() {
       if (name[0]) for (int y : { 3, 4, 5, 6, 7, 8, 11, 12 }) for (int x : { 7, 8 }) core::img[y][x][0] = 1.f;   // a red !
       else core::img[8][4 + now / 300 % 3 * 4][2] = 1.f;                                                          // waiting
     }
-    static float none[16][16][3];
-    Panel::show(dark ? none : core::img);
+    Panel::show(core::img);
   }
   if (now - oledAt >= 300) { oledAt = now; screen(); }
   if (!diagAt || now - diagAt > 10000) { diagAt = now | 1; char d[190]; snprintf(d, sizeof d, "%s rev %lu %s, lua %u, free %u block %u", name, (unsigned long)rev, ok ? "OK" : core::err, (unsigned)core::memory(), (unsigned)ESP.getMinFreeHeap(), (unsigned)ESP.getMaxAllocHeap()); ErrorLink::diag(d); }

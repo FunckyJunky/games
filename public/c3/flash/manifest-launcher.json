@@ -1,6 +1,6 @@
 {
   "name": "LAUNCHER (ESP32-C3 OLED + 16x16 panel on GPIO3): one app at a time, over WiFi",
-  "version": "e9bbab8d",
+  "version": "8a082231",
   "new_install_prompt_erase": false,
   "builds": [
     {

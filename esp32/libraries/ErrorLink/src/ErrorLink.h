@@ -31,7 +31,7 @@ namespace ErrorLink {
   void keepConnection(bool keep);    // false: close the link's HTTPS connection (~50 KB) between checks when memory
                                      // is short, for an app that opens its own (CAMPFIRE's relay). Default true.
   // On a LAUNCHER board (esp32/C3Launcher: it stays on the board and runs one app at a time, any app with ErrorLink):
-  // begin() returns at once, holding BOOT 3 s goes to the launcher, a new app sent from error.blue restarts into it.
+  // begin() returns at once, holding BOOT 1 s goes to the launcher, a new app sent from error.blue restarts into it.
   bool hosted();                     // the launcher started this app
   void home();                       // restart into the launcher's menu
   void diag(const char *line);       // a line about how the app is doing: sent to error.blue/api/c3/status every 30 s

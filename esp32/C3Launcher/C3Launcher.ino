@@ -1,20 +1,26 @@
 // C3APP: LAUNCHER | Stays on the board and runs one app at a time, sent from error.blue over WiFi.
-// LAUNCHER for the ESP32-C3 board with the 0.42" OLED and the 16x16 LED panel (DIN GPIO3, ELEGOO remote GPIO4).
+// LAUNCHER for the ESP32-C3 board with the 0.42" OLED and the 16x16 LED panel (DIN GPIO3).
 // It is put on the board once, over USB (error.blue/c3/flash), and stays in the first app slot. The app it runs is in the
 // second: a new one replaces it. See README.md for how that works and how to make an app.
 //
 // At power on: the WiFi, a look at error.blue for something new, the app. No WiFi yet: PHONE SETUP by itself.
-// The menu (hold BOOT 3 s in an app, or tap BOOT while this starts):
-//   BOOT: tap = next, hold = OK      remote: < > or UP/DOWN = choose, PLAY = OK, 1-9 = that app, EQ = WIFI
-// It goes on with the app by itself after a minute.
+// The menu (hold BOOT 1 s in an app (PLAYER: a tap), or tap BOOT while this starts):
+//   BOOT: a tap = the next one; leave it and the one shown opens by itself after 3 s (no holding)
+// Nobody touches it for three minutes: it goes on with the app (the last 20 seconds are counted down). No WiFi: the menu
+// opens on WIFI. The little screen: oled_ui.h.
 #include <ErrorLink.h>
 #include <C3Panel.h>
+#include <U8g2lib.h>
+#include <WiFi.h>
 #include "launch_fx.h"
+#include "oled_ui.h"
 
 using namespace ErrorLink;
 
 #define APPS_MAX 14
 #define BTN 9
+#define OPEN_MS 3000                               // after a tap, the one shown opens this much later
+#define MENU_MS 180000                             // untouched this long: on with the app
 static LaunchApp apps[APPS_MAX + 1];              // the list, then WIFI
 static int appN = 0, sel = 0;
 static bool listed = false;                       // the list came from error.blue
@@ -23,14 +29,22 @@ static bool listed = false;                       // the list came from error.bl
 static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 static lf::State ui = {};
 static uint32_t uiAt = 0;
+static OledState os = {};                         // the little screen, drawn by the same task
+static U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, 6, 5);
 static QueueHandle_t keys;
-enum { K_NEXT = 1, K_PREV, K_OK, K_WIFI, K_MENU, K_NUM = 100 };
+enum { K_NEXT = 1, K_OK };
 static volatile bool btnMine = true;              // PHONE SETUP reads BOOT itself
 
 static void setUi(uint8_t what) {
   portENTER_CRITICAL(&mux);
   if (ui.what != what) uiAt = millis();
   ui.what = what;
+  portEXIT_CRITICAL(&mux);
+}
+static void say(int what, const char* word = nullptr, int pct = 0) {
+  portENTER_CRITICAL(&mux);
+  os.what = what; os.pct = pct;
+  if (word) strlcpy(os.word, word, sizeof(os.word));
   portEXIT_CRITICAL(&mux);
 }
 static void setIcon(const char* ic, int dir) {
@@ -40,18 +54,21 @@ static void setIcon(const char* ic, int dir) {
   ui.dir = dir; ui.slide = dir ? 1.f : 0.f;
   portEXIT_CRITICAL(&mux);
 }
-static void paint(const char* what, const char*, int pct) {
+static void paint(const char* what, const char* word, int pct) {
+  say(!strcmp(what, "INSTALL") ? O_INSTALL : !strcmp(what, "SETUP") ? O_SETUP : !strcmp(what, "PHONE") ? O_PHONE : !strcmp(what, "JOIN") ? O_JOIN :
+      !strcmp(what, "WIFIOK") ? O_WIFIOK : !strcmp(what, "BADPASS") ? O_BADPASS : O_FAIL, word, pct > 0 ? pct : 0);
   if (pct == 0 && !strcmp(what, "INSTALL")) setIcon(launcherAppIcon(), 0);
   if (pct >= 0) ui.pct = pct;
-  setUi(!strcmp(what, "INSTALL") ? lf::S_INSTALL : !strcmp(what, "SETUP") ? lf::S_SETUP : !strcmp(what, "JOIN") ? lf::S_JOIN :
+  setUi(!strcmp(what, "INSTALL") ? lf::S_INSTALL : !strcmp(what, "SETUP") || !strcmp(what, "PHONE") ? lf::S_SETUP : !strcmp(what, "JOIN") ? lf::S_JOIN :
         !strcmp(what, "WIFIOK") ? lf::S_OK : lf::S_FAIL);
 }
 static void push(uint8_t k) { xQueueSend(keys, &k, 0); }
 static void uiTask(void*) {
   static lf::Img img;
   static lf::State s;
-  bool was = false, held = false;
-  uint32_t downAt = 0, last = millis();
+  bool was = false;
+  uint32_t downAt = 0, last = millis(), oledAt = 0;
+  oled.begin(); oled.setBusClock(400000); oled.setDisplayRotation(Panel::oledFlip ? U8G2_R2 : U8G2_R0);
   for (;;) {
     uint32_t now = millis();
     float dt = (now - last) / 1000.f;
@@ -64,22 +81,17 @@ static void uiTask(void*) {
     lf::draw(img, s, (now - at) / 1000.f);
     Panel::show(img);
     bool down = digitalRead(BTN) == LOW && btnMine;
-    if (down && !was) { downAt = now; held = false; }
-    if (down && !held && now - downAt > 700) { held = true; push(K_OK); }
-    if (!down && was && !held && now - downAt > 30) push(K_NEXT);
-    was = down;
-    bool rep;
-    int c = IrRemote::poll(&rep);
-    if (c >= 0 && !rep) {
-      static const uint8_t NUM[9] = { IrRemote::K1, IrRemote::K2, IrRemote::K3, IrRemote::K4, IrRemote::K5, IrRemote::K6,
-                                      IrRemote::K7, IrRemote::K8, IrRemote::K9 };
-      if (c == IrRemote::NEXT || c == IrRemote::UP) push(K_NEXT);
-      else if (c == IrRemote::PREV || c == IrRemote::DOWN) push(K_PREV);
-      else if (c == IrRemote::PLAY) push(K_OK);
-      else if (c == IrRemote::EQ) push(K_WIFI);
-      else if (c == IrRemote::FUNC) push(K_MENU);
-      else for (int i = 0; i < 9; i++) if (NUM[i] == c) push(K_NUM + i);
+    if (down && !was) downAt = now;
+    if (now - oledAt > 60) {
+      oledAt = now;
+      static OledState o;
+      portENTER_CRITICAL(&mux); o = os; portEXIT_CRITICAL(&mux);
+      o.ms = now; o.wifi = online();
+      oledDraw(oled.getU8g2(), &o);
+      oled.sendBuffer();
     }
+    if (!down && was && now - downAt > 30) push(K_NEXT);   // however long: a press is a tap
+    was = down;
     vTaskDelay(pdMS_TO_TICKS(25));
   }
 }
@@ -89,12 +101,12 @@ static uint8_t key(uint32_t ms) { uint8_t k = 0; xQueueReceive(keys, &k, pdMS_TO
 static String ownIcon() { return String(launcherAppIcon()); }
 static void start() {
   if (!launcherAppId()[0]) return;
-  screen("LAUNCHER", "STARTING", launcherAppName());
+  say(O_START, launcherAppName());
   setIcon(ownIcon().c_str(), 0);
   setUi(lf::S_START);
   delay(520);
   launcherStart();                                 // comes back only when the slot is broken
-  screen("LAUNCHER", "COULD NOT START", launcherAppName());
+  say(O_FAIL);
   setUi(lf::S_FAIL);
   delay(2000);
 }
@@ -133,55 +145,54 @@ static void loadList() {
   sel = wasWifi ? appN : 0;
   for (int i = 0; i < appN; i++) if (!strcmp(apps[i].id, keep)) sel = i;
 }
-static void menuScreen(const char* note) {
-  char l[24], st[24];
-  if (isWifi(sel)) { screen("LAUNCHER", "WIFI", "NETWORK+PASSWORD", online() ? ip() : "NOT CONNECTED", "HOLD BOOT = SET"); return; }
-  snprintf(l, sizeof(l), "%d/%d %s", sel + 1, appN, onBoard(sel) ? "ON BOARD" : "");
-  bool same = onBoard(sel) && !strcmp(apps[sel].build, launcherAppBuild());
-  strlcpy(st, note[0] ? note : online() ? "READY FOR CODE" : "NO WIFI", sizeof(st));
-  screen("LAUNCHER", apps[sel].name, l, st, same ? "HOLD BOOT=START" : "HOLD BOOT=GET");
+static void menuScreen(bool crashed, int left, float go) {
+  bool w = isWifi(sel);
+  portENTER_CRITICAL(&mux);
+  os.what = crashed ? O_CRASHED : O_MENU;
+  strlcpy(os.word, w ? "WIFI" : apps[sel].name, sizeof(os.word));
+  os.sel = sel; os.n = appN + 1; os.left = left; os.go = go; os.isWifi = w;
+  os.here = !w && onBoard(sel) && !strcmp(apps[sel].build, launcherAppBuild());
+  portEXIT_CRITICAL(&mux);
 }
-static void menu(const char* why) {
-  char note[24];
-  strlcpy(note, why, sizeof(note));
+static void menu(bool crashed) {
   loadList();
+  bool armed = false;                              // somebody chose: what is shown opens by itself
+  if (!online() && !crashed) { sel = appN; armed = true; }   // no WiFi: that is what there is to do here
   show(0);
-  uint32_t touched = millis(), checkAt = millis() + 5000, listAt = millis() + (listed ? 300000 : 8000), drawAt = 0;
+  uint32_t touched = millis(), checkAt = millis() + 5000, listAt = millis() + (listed ? 300000 : 8000);
   for (;;) {
     uint32_t now = millis();
     uint8_t k = key(60);
-    if (k) { touched = now; drawAt = 0; note[0] = 0; }
+    if (!k && armed && now - touched > (uint32_t)OPEN_MS) k = K_OK;
+    if (k) armed = k == K_NEXT;
+    if (k) { touched = now; crashed = false; }
     int n = appN + 1;
     if (k == K_NEXT) { sel = (sel + 1) % n; show(1); }
-    else if (k == K_PREV) { sel = (sel + n - 1) % n; show(-1); }
-    else if (k >= K_NUM && k - K_NUM < appN) { int to = k - K_NUM, d = to >= sel ? 1 : -1; sel = to; show(d); }
-    else if (k == K_WIFI || (k == K_OK && isWifi(sel))) { setupWifi(); loadList(); show(0); touched = millis(); continue; }
-    if ((k == K_OK || k >= K_NUM) && !isWifi(sel) && (k == K_OK || k - K_NUM < appN)) {
+    else if (k == K_OK && isWifi(sel)) { setupWifi(); loadList(); show(0); touched = millis(); continue; }
+    if (k == K_OK && !isWifi(sel)) {
       launcherForgive();
       if (onBoard(sel) && !strcmp(apps[sel].build, launcherAppBuild())) start();
       else if (launcherInstall(apps[sel])) start();
-      else strlcpy(note, "NOT INSTALLED", sizeof(note));
-      show(0); xQueueReset(keys); touched = millis(); drawAt = 0;
+      else { say(O_FAIL); setUi(lf::S_FAIL); delay(1800); }
+      show(0); xQueueReset(keys); touched = millis();
       continue;
     }
-    if ((int32_t)(now - checkAt) >= 0) {           // something sent from error.blue: at once
+    if ((int32_t)(now - checkAt) >= 0 && !armed) {   // (not while somebody is choosing: it takes a moment) something sent from error.blue: at once
       if (launcherCheck(1500) == 1) start();
       checkAt = millis() + 20000;
-      drawAt = 0;
       if (!listed && online()) listAt = millis();
       if (ui.what != lf::S_MENU) show(0);
     }
-    if ((int32_t)(now - listAt) >= 0) { bool had = listed; loadList(); listAt = millis() + (listed ? 300000 : 20000); if (!had && listed) show(0); }
-    if (now - touched > 60000 && launcherAppId()[0]) { launcherForgive(); start(); show(0); touched = millis(); }
-    if (!drawAt || now - drawAt > 1000) { drawAt = now ? now : 1; menuScreen(note); }
+    if ((int32_t)(now - listAt) >= 0 && !armed) { bool had = listed; loadList(); listAt = millis() + (listed ? 300000 : 20000); if (!had && listed) show(0); }
+    if (now - touched > MENU_MS && launcherAppId()[0]) { launcherForgive(); start(); show(0); touched = millis(); }
+    now = millis();
+    uint32_t idle = now - touched;
+    menuScreen(crashed, launcherAppId()[0] && idle > MENU_MS - 20000 && idle < MENU_MS ? (int)((MENU_MS - idle) / 1000) + 1 : 0, armed ? fminf(1.f, idle / (float)OPEN_MS + 0.01f) : 0.f);
   }
 }
 
 void setup() {
   Panel::begin();
-  uint8_t pin = 4;
-  { Preferences p; if (p.begin("c3matrix", true)) { pin = p.getUChar("irpin", 4); p.end(); } }
-  IrRemote::begin(pin);
   pinMode(BTN, INPUT_PULLUP);
   keys = xQueueCreate(8, 1);
   ui.what = lf::S_BOOT;
@@ -194,10 +205,23 @@ void setup() {
   if (why == L_START) start();
   if (why == L_CHECK || why == L_UPDATE) {
     setUi(lf::S_CHECK);
-    screen("LAUNCHER", launcherAppId()[0] ? launcherAppName() : "NO APP YET", "LOOKING FOR", "NEW CODE...", "BOOT = MENU");
+    say(O_CHECK);
     int r = launcherCheck(why == L_UPDATE ? 20000 : 8000);
-    if (r == 1 || !key(10)) start();
+    uint8_t k = key(10);
+    if (r != 1 && !k && !online()) {               // the saved WiFi isn't there: one tap = another one; else the app, without
+      uint32_t t0 = millis();
+      setUi(lf::S_SETUP);
+      while (!k && millis() - t0 < 10000) { os.go = 1.f - (millis() - t0) / 10000.f; say(O_NOWIFI); k = key(50); }
+      if (k) { setupWifi(); if (online() || WiFi.status() == WL_CONNECTED) { say(O_CHECK); launcherCheck(8000); } }
+      k = 0;
+    }
+    if (r == 1 || !k) start();
   }
-  menu(why == L_CRASHED ? "THE APP CRASHED" : "");
+  if (why == L_MENU || why == L_CRASHED) {          // the saved WiFi first: only without it the menu opens on WIFI
+    setUi(lf::S_CHECK);
+    say(O_CHECK);
+    if (launcherCheck(8000) == 1) start();
+  }
+  menu(why == L_CRASHED);
 }
 void loop() {}

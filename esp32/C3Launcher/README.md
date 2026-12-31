@@ -15,13 +15,14 @@ of its own; a new app takes the place of the one before. Apps come over WiFi fro
   restarts into the launcher when something was sent; the launcher reads it again over HTTPS and installs only from there. An app without WiFi
   (MATRIX) can't: the board sees it at the next start, or in the menu.
 - The launcher itself can't be replaced over WiFi (it runs from its own slot): a new one goes on over USB.
-- WiFi: PHONE SETUP by itself when none is saved, later WIFI in the menu.
+- WiFi: PHONE SETUP by itself when none is saved; the saved one not there at a start: it asks, one tap is yes; or WIFI in the menu.
+- One button, no holding: a tap is the next one, and 3 s later the one shown opens. No remote control.
 
 ## Make an app
 
 1. A sketch `esp32/C3Name/` with `// C3APP: NAME | what it is`, `icon.txt` (16 rows of 16 letters 0-f, colours: `PAL` in
    launch_fx.h) and either `ErrorLink::begin("NAME")` as the first line of setup(), or, without WiFi, `#include <LinkSlot.h>`.
-   The panel, its saved wiring and the remote: `C3Panel.h`. To the launcher: `ErrorLink::home()` / `LinkSlot::home()`.
+   The panel and its saved wiring: `C3Panel.h`. To the launcher: `ErrorLink::home()` / `LinkSlot::home()`.
 2. `tools/c3-launch.sh --send esp32/C3Name`, commit, push to main.
 
 `tools/c3-launch.sh --launcher` builds the launcher's USB installer.
