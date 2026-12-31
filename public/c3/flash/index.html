@@ -687,31 +687,37 @@
     const l = { port, writer: port.writable.getWriter(), reader: port.readable.getReader(), lines: [], gone: false }; L = l;
     (async () => {
       const dec = new TextDecoder(); let b = '';
-      try { for (;;) { const { value, done } = await l.reader.read(); if (done) break; b += dec.decode(value, { stream: true }); let k; while ((k = b.indexOf('\n')) >= 0) { l.lines.push(b.slice(0, k).trim()); b = b.slice(k + 1); } if (b.length > 4000) b = ''; } } catch (e) {}
+      try { for (;;) { const { value, done } = await l.reader.read(); if (done) break; b += dec.decode(value, { stream: true }); let k; while ((k = b.indexOf('\n')) >= 0) { l.lines.push(b.slice(0, k).trim()); heard.push(b.slice(0, k).trim().slice(0, 90)); if (heard.length > 6) heard.shift(); b = b.slice(k + 1); } if (b.length > 4000) b = ''; } } catch (e) {}
       l.gone = true; try { l.reader.releaseLock(); } catch (e) {}
     })();
     return l;
   }
   const send = t => L.writer.write(enc.encode(t + '\n'));
-  async function answer(re, ms) {                  // the first line that fits, or null
+  const heard = [];                                // what the board said last, for when it does not work
+  async function answer(re, ms) {            // the first line that fits, or null
     const l = L, t0 = Date.now();
     while (Date.now() - t0 < ms && !l.gone) { const i = l.lines.findIndex(x => re.test(x)); if (i >= 0) { const x = l.lines[i]; l.lines.splice(0, i + 1); return x; } await sleep(40); }
     return null;
   }
   const obj = x => { try { return JSON.parse(x.slice(x.indexOf('{'))); } catch (e) { return {}; } };
-  // the board restarts and its port comes back, sometimes as a new one: try them all until one answers
+  // Ask until it answers. Opening the port can restart the board (Windows), and then it needs a second or two: so hold on for a while, don't
+  // open and close all the time. After a restart the port may come back as a new one.
+  async function ask(p, ms) {
+    try { await open(p); } catch (e) { return null; }
+    const l = L, t0 = Date.now();
+    while (Date.now() - t0 < ms && !l.gone) {
+      try { await send('@CM?'); } catch (e) { break; }
+      const x = await answer(/^@CM \{/, 400); if (x) return obj(x);
+    }
+    await shut(); return null;
+  }
   async function find(port, ms, chan) {
     const t0 = Date.now(); let other = '';
     while (Date.now() - t0 < ms) {
-      const all = [port, ...(await navigator.serial.getPorts()).filter(p => p !== port)];
-      for (const p of all) {
-        try { await open(p); } catch (e) { continue; }
-        for (let k = 0; k < 3; k++) {
-          try { await send('@CM?'); } catch (e) { break; }
-          const x = await answer(/^@CM \{/, 500);
-          if (x) { const o = obj(x); if (!chan || o.chan === chan) return o; other = o.chan; break; }
-        }
-        await shut();
+      for (const p of [port, ...(await navigator.serial.getPorts()).filter(p => p !== port)]) {
+        const o = await ask(p, 7000);
+        if (o && (!chan || o.chan === chan)) return o;
+        if (o) { other = o.chan; await shut(); }
       }
       await sleep(300);
     }
@@ -752,16 +758,21 @@
   async function go(port, fresh) {
     if (busy) return; busy = true;
     try {
-      await shut();
-      if (!fresh) {                                // a restart, from the cable
+      await shut(); heard.length = 0; $('#cmKnown').textContent = '';
+      say('Asking the board...');
+      let o = fresh ? null : await ask(port, 3500);  // in its menu, or waiting for a WiFi: it answers at once
+      if (!o && !fresh) {                          // it runs an app: a restart, from the cable
         say('Restarting the board...');
-        await open(port);
-        try { await port.setSignals({ dataTerminalReady: false, requestToSend: true }); await sleep(120); await port.setSignals({ requestToSend: false }); } catch (e) {}
+        try { await open(port); await port.setSignals({ dataTerminalReady: false, requestToSend: true }); await sleep(120); await port.setSignals({ requestToSend: false }); } catch (e) {}
         await sleep(200); await shut();
       }
-      say('Looking for the board...');
-      const o = await find(port, fresh ? 15000 : 9000, fresh ? chanOf(cm) : '');
-      if (!o || o.other) { say(fresh ? 'The program is on it. For the WiFi, press SET THE WIFI below.' : 'The board does not answer. Does it have this version? Install it first (step 2).', 'bad'); return; }
+      if (!o) { say('Looking for the board...'); o = await find(port, fresh ? 30000 : 20000, fresh ? chanOf(cm) : ''); }
+      if (!o || o.other) {
+        say(fresh ? 'The program is on it, but the board does not answer yet. Tap RST (or R) on the board, then press SET THE WIFI below.'
+                  : 'This board does not answer. Is CLOUD MATRIX on it already? If not: press INSTALL CLOUD MATRIX ' + cm + ' first (step 2). If it is: tap RST (or R) on the board and try again.', 'bad');
+        const l = heard.filter(x => x && !/pass/i.test(x)); if (l.length) { const p = document.createElement('pre'); p.className = 'dim'; p.style.whiteSpace = 'pre-wrap'; p.textContent = 'What it said last:\n' + l.join('\n'); $('#cmKnown').append(p); }
+        return;
+      }
       await wifi(o);
     } catch (e) { await shut(); say('That did not work: ' + e.message, 'bad'); }
     finally { busy = false; }
