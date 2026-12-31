@@ -40,7 +40,8 @@ async function short(s) { return s ? (await sha("c3:" + s)).slice(0, 6) : ""; }
 const CHAN_RE = /^(main|board[2-9]|launch[2-9]?)$/;
 // a LAUNCHER board (esp32/C3Launcher; channel "launch"): its apps are built for the launcher's slot and have their own
 // list, /c3/launch/apps.json (tools/c3-launch.sh)
-const base = (chan) => (chan.startsWith("launch") ? "/c3/launch" : "/c3");
+// CLOUD MATRIX 3 (launch3) is an ESP32-S3: its own builds, tools/c3-launch.sh with CHIP=s3
+const base = (chan) => (chan === "launch3" ? "/c3/launch-s3" : chan.startsWith("launch") ? "/c3/launch" : "/c3");
 
 async function asset(env, url, path) {
   const r = await env.ASSETS.fetch(new Request(new URL(path, url)));
@@ -84,7 +85,7 @@ async function select(request, env, url) {
   const now = Date.now();
   if (request.method === "GET") {
     const chans = {};
-    for (const ch of ["main", "board2", "launch", "launch2"]) {
+    for (const ch of ["main", "board2", "launch", "launch2", "launch3"]) {
       const r = await resolveChan(env, url, ch);
       if (r) chans[ch] = { app: r.app, name: r.fw.name, elf: r.fw.elf, size: r.fw.size, at: r.at, from: r.from };
     }

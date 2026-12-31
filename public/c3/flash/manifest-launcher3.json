@@ -1,0 +1,28 @@
+{
+  "name": "CLOUD MATRIX 3 (ESP32-S3 OLED + 16x16 panel on GPIO35): one app at a time, over WiFi",
+  "version": "cc13a530",
+  "new_install_prompt_erase": false,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "bootloader-s3.bin",
+          "offset": 0
+        },
+        {
+          "path": "partitions.bin",
+          "offset": 32768
+        },
+        {
+          "path": "boot_app0.bin",
+          "offset": 57344
+        },
+        {
+          "path": "launcher3.bin",
+          "offset": 65536
+        }
+      ]
+    }
+  ]
+}

@@ -29,6 +29,7 @@
 #include "freertos/task.h"
 #include "soc/gpio_reg.h"
 #include "driver/gpio.h"
+#include "CloudBoard.h"
 #include "link_certs.h"
 #include "link_page.h"
 #ifdef LINK_SIM                                    // the emulator keeps stale flash pages over a plain CPU restart
@@ -39,10 +40,10 @@
 #define LINK_HOST       "error.blue"
 #define LINK_SLOT_MARK  "C3SLOT/1"        // tools/c3-launch.sh: this build can be an app of the LAUNCHER
 #define LINK_UA         "ERRORLINK/1"     // tools/c3-fwpub.sh looks for this text to know a build carries ErrorLink
-#define OLED_SDA        5                 // the built-in 0.42" OLED (72x40)
-#define OLED_SCL        6
-#define BOOT_PIN        9                 // BOOT button, pressed = LOW
-#define LED_PIN         8                 // blue LED, lit when LOW
+#define OLED_SDA        CB_SDA               // the built-in 0.42" OLED (72x40)
+#define OLED_SCL        CB_SCL
+#define BOOT_PIN        CB_BOOT               // BOOT button, pressed = LOW
+#define LED_PIN         CB_LED               // blue LED, lit when LOW
 #define POLL_MS         20000             // how often firmware.json is read
 #define VALID_AFTER_MS  10000             // a new build must run this long (and reach error.blue) to be kept
 #define TRUST_AFTER_MS  600000            // no WiFi at all: keep a new build anyway after 10 minutes
@@ -192,7 +193,7 @@ static void draw(const char* title, const char* l1, const char* l2 = "", const c
   Serial.printf("[oled] %s | %s | %s | %s | %s | %d\n", title, l1, l2, l3, l4, pct); return;
 #endif
   if (sLauncher) return;                           // the launcher draws its own, bigger screen (oled_ui.h)
-  if (!oledOk) { oled.begin(); oled.setBusClock(400000); oledOk = true; }
+  if (!oledOk) { cbOled(oled); oled.begin(); oled.setBusClock(400000); oledOk = true; }
   oled.clearBuffer();
   oled.setFont(u8g2_font_4x6_tf);
   oled.drawBox(0, 0, 72, 7);
@@ -207,12 +208,16 @@ static void draw(const char* title, const char* l1, const char* l2 = "", const c
   }
   oled.sendBuffer();
 }
-static void led(bool on) { digitalWrite(LED_PIN, on ? LOW : HIGH); }
+static void led(bool on) { if (LED_PIN >= 0) digitalWrite(LED_PIN, on ? LOW : HIGH); }
 
 // ------------------------------------------------------------------ WiFi
 static void wifiJoin(const char* ssid, const char* pass) {
   WiFi.begin(ssid, pass);
+#if CONFIG_IDF_TARGET_ESP32S3
+  WiFi.setTxPower(WIFI_POWER_15dBm);
+#else
   WiFi.setTxPower(WIFI_POWER_8_5dBm);              // the tiny C3 OLED boards often can't connect at full power
+#endif
 }
 static void wifiStart() {
 #ifdef LINK_SIM                                    // the emulator has no radio (esp32/C3Launcher/sim/qemu.sh)
@@ -775,7 +780,7 @@ static void beginHosted() {
   hostLoad();
   hostFromName();
   pinMode(BOOT_PIN, INPUT_PULLUP);
-  pinMode(LED_PIN, OUTPUT);
+  if (LED_PIN >= 0) pinMode(LED_PIN, OUTPUT);
   led(false);
   rtcStart();
   R.mode = M_NONE;
@@ -962,7 +967,7 @@ int launcherBegin(void (*paint)(const char*, const char*, int)) {
   { JsonDocument d; netsGet(d); if (!d.size()) netsAdd(sSsid, sPass); }   // the one it had before there was a list
   hostFromName();
   pinMode(BOOT_PIN, INPUT_PULLUP);
-  pinMode(LED_PIN, OUTPUT);
+  if (LED_PIN >= 0) pinMode(LED_PIN, OUTPUT);
   led(false);
   esp_ota_mark_app_valid_cancel_rollback();
   if (getStr("host") != sElf) putStr("host", sElf);
@@ -1035,7 +1040,7 @@ int launcherCheck(uint32_t waitMs) {
 int launcherApps(LaunchApp* out, int max) {
   if (!netUp(100)) return -1;
   char url[96];
-  snprintf(url, sizeof(url), "https://" LINK_HOST "/c3/launch/apps.json?t=%lu", (unsigned long)millis());
+  snprintf(url, sizeof(url), "https://" LINK_HOST CB_LIST "/apps.json?t=%lu", (unsigned long)millis());
   if (!gHttp->begin(*gTls, url)) return -1;
   gHttp->setUserAgent(LINK_UA);
   gHttp->setTimeout(8000);
@@ -1059,7 +1064,7 @@ int launcherApps(LaunchApp* out, int max) {
 bool launcherInstall(const LaunchApp& a) {
   if (!netUp(15000)) return false;
   char url[128];
-  snprintf(url, sizeof(url), "https://" LINK_HOST "/c3/launch/apps/%s/firmware.json?t=%lu", a.id, (unsigned long)millis());
+  snprintf(url, sizeof(url), "https://" LINK_HOST CB_LIST "/apps/%s/firmware.json?t=%lu", a.id, (unsigned long)millis());
   if (!gHttp->begin(*gTls, url)) return false;
   gHttp->setUserAgent(LINK_UA);
   int code = gHttp->GET();
@@ -1104,7 +1109,7 @@ void begin(const char* appName) {
   { String c = getStr("crash"); strlcpy(sCrash, c.c_str(), sizeof(sCrash)); }
   hostFromName();
   pinMode(BOOT_PIN, INPUT_PULLUP);
-  pinMode(LED_PIN, OUTPUT);
+  if (LED_PIN >= 0) pinMode(LED_PIN, OUTPUT);
   led(false);
 
   const esp_partition_t* run = esp_ota_get_running_partition();

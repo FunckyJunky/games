@@ -52,9 +52,9 @@ Keep big tables out of scripts (a table for each dot = 30 kB): pack a colour in 
    change (move a dot, another colour, slower) goes straight to the board. The user agreed to this on 31 December.
 5. The newest wish comes first; a wish that a later one makes pointless is dropped.
 
-## Two panels (CLOUD MATRIX 1 and 2)
+## Three panels (CLOUD MATRIX 1, 2 and 3)
 
-Channel `launch` is number 1, `launch2` number 2; both have their own row in c3_script (and c3_progress, c3_status by `chan`). "matrix 2" or "de tweede" = launch2; without a number: 1.
+Channel `launch` is number 1, `launch2` number 2, `launch3` number 3 (an ESP32-S3: faster, scripts may use 150000 bytes); each has their own row in c3_script (and c3_progress, c3_status by `chan`). "matrix 2" or "de tweede" = launch2; without a number: 1.
 One wide picture (32 x 16), only when he asks for it: send both the same script with `local PART = 0` (left) or `1` (right), draw at `x - 16 * PART`, and take the time from the
 clock both boards have, not from `t` (each script starts at its own moment):
 

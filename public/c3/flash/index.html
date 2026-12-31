@@ -105,7 +105,7 @@
   <nav class="menu" id="menu">
     <h2>APPS</h2>
     <button class="tile" data-app="launcher"><canvas width="52" height="52" data-icon="launcher"></canvas><b>CLOUD MATRIX</b>
-      <small>the panels Claude draws on, over WiFi. Pick number 1 or 2, set the WiFi, done</small><span class="v" data-ver="manifest-launcher.json"></span></button>
+      <small>the panels Claude draws on, over WiFi. Pick number 1, 2 or 3, set the WiFi, done</small><span class="v" data-ver="manifest-launcher.json"></span></button>
     <button class="tile" data-app="matrix"><canvas width="52" height="52" data-icon="matrix"></canvas><b>MATRIX</b>
       <small>NOTIFY, ALARM and MUSIC MATRIX in one app, with a web app for every setting</small><span class="v" data-ver="manifest-matrix.json"></span></button>
     <button class="tile" data-app="notify"><canvas width="52" height="52" data-icon="notify"></canvas><b>NOTIFY MATRIX</b>
@@ -128,11 +128,12 @@
 
   <section class="app" id="app-launcher" hidden>
     <h1>CLOUD MATRIX <span data-ver="manifest-launcher.json"></span></h1>
-  <p>An ESP32-C3 board with a 16x16 LED panel, on WiFi. Claude sends it pictures, games and apps from the chat. Each panel has its
+  <p>A small board with a 16x16 LED panel, on WiFi. Claude sends it pictures, games and apps from the chat. Each panel has its
   own number, so they can show different things. <b>Which one is on the cable?</b></p>
   <div class="cm-pick">
-    <button class="tile" data-cm="1"><canvas width="52" height="52" data-icon="cm1"></canvas><b>MATRIX 1</b><small>the first panel</small><span class="v" data-cmst="launch">...</span></button>
-    <button class="tile" data-cm="2"><canvas width="52" height="52" data-icon="cm2"></canvas><b>MATRIX 2</b><small>the second panel</small><span class="v" data-cmst="launch2">...</span></button>
+    <button class="tile" data-cm="1"><canvas width="52" height="52" data-icon="cm1"></canvas><b>MATRIX 1</b><small>ESP32-C3 board, panel on pin 3</small><span class="v" data-cmst="launch">...</span></button>
+    <button class="tile" data-cm="2"><canvas width="52" height="52" data-icon="cm2"></canvas><b>MATRIX 2</b><small>ESP32-C3 board, panel on pin 3</small><span class="v" data-cmst="launch2">...</span></button>
+    <button class="tile" data-cm="3"><canvas width="52" height="52" data-icon="cm3"></canvas><b>MATRIX 3</b><small>ESP32-S3 board, panel on pin 35</small><span class="v" data-cmst="launch3">...</span></button>
   </div>
   <div id="cmBody" hidden>
     <h2>1. THE WIFI OF <span class="cm-name"></span></h2>
@@ -145,6 +146,8 @@
       It is also how you update: the WiFis the board knows stay.</p>
     <div class="inst" data-cmi="1" data-app="cm1" data-manifest="manifest-launcher.json" data-label="CLOUD MATRIX 1" data-erase="0"></div>
     <div class="inst" data-cmi="2" data-app="cm2" data-manifest="manifest-launcher2.json" data-label="CLOUD MATRIX 2" data-erase="0"></div>
+    <div class="inst" data-cmi="3" data-app="cm3" data-manifest="manifest-launcher3.json" data-label="CLOUD MATRIX 3" data-chip="ESP32-S3" data-erase="0"></div>
+    <p class="cm-3 dim" hidden>The LED panel of MATRIX 3: DIN on <b>35</b>, GND on <b>G</b>, 5V on <b>5V</b>. Does the board not show up in the list? Hold <b>B</b>, tap <b>R</b>, let go of B, and try again. After such an install, tap R once.</p>
     <div id="cmSay" class="cm-say"></div>
     <div id="cmKnown"></div>
     <h2>ONLY THE WIFI</h2>
@@ -612,6 +615,7 @@
   // the tiles' icons: 16x16 LED dots
   const ICONS = window.C3ICONS = {
     cm1: ['', '      ##', '     ###', '    ####', '      ##', '      ##', '      ##', '      ##', '      ##', '      ##', '    ######', '    ######'],
+    cm3: ['', '    ######', '   ########', '   ##    ##', '         ##', '     #####', '     #####', '         ##', '         ##', '   ##    ##', '   ########', '    ######'],
     cm2: ['', '    ######', '   ########', '   ##    ##', '         ##', '        ##', '      ###', '     ##', '    ##', '   ##', '   ########', '   ########'],
     launcher: ['', '  #####  #####', '  #####  #####', '  #####  #####', '  #####  #####', '  #####  #####', '', '', '  #####    #', '  #####    #', '  #####  #####', '  #####    #',
                '  #####    #'],
@@ -632,7 +636,7 @@
     test: ['################', '#.#.#.#.#.#.#.#.', '################', '.#.#.#.#.#.#.#.#', '################', '#.#.#.#.#.#.#.#.',
            '################', '.#.#.#.#.#.#.#.#', '################', '#.#.#.#.#.#.#.#.', '################', '.#.#.#.#.#.#.#.#'],
   };
-  const COLS = window.C3COLS = { cm1: ['#5fd7ff', '#2be850'], cm2: ['#ff5fa8', '#ffb347'], launcher: ['#2be850', '#ffb347'], alarm: ['#ff6a00', '#ffb347'],  notify: ['#25d366', '#9fe6ff'], music: ['#ff5fa8', '#a066ff'], flight: ['#5fd7ff', '#ffb347'], servo: ['#ff9a1a', '#ffd58a'], matrix: ['#ffc46b', '#73f0c4'],
+  const COLS = window.C3COLS = { cm1: ['#5fd7ff', '#2be850'], cm2: ['#ff5fa8', '#ffb347'], cm3: ['#ffc46b', '#73f0c4'], launcher: ['#2be850', '#ffb347'], alarm: ['#ff6a00', '#ffb347'],  notify: ['#25d366', '#9fe6ff'], music: ['#ff5fa8', '#a066ff'], flight: ['#5fd7ff', '#ffb347'], servo: ['#ff9a1a', '#ffd58a'], matrix: ['#ffc46b', '#73f0c4'],
                  link: ['#9fe6ff', '#4f9fb8'], test: ['#ff4040', '#40ff70', '#4080ff', '#ffffff'] };
   $$('canvas[data-icon]').forEach(cv => {
     const k = cv.dataset.icon, rows = ICONS[k], cols = COLS[k], g = cv.getContext('2d'), c = 52 / 16;
@@ -671,6 +675,7 @@
     cm = n; $('#cmBody').hidden = false; say(''); $('#cmKnown').textContent = '';
     $$('[data-cm]').forEach(b => b.classList.toggle('on', +b.dataset.cm === n));
     $$('[data-cmi]').forEach(b => { b.hidden = +b.dataset.cmi !== n; });
+    $('.cm-3').hidden = n !== 3;
     $$('.cm-name').forEach(e => { e.textContent = 'MATRIX ' + n; });
   }
   $$('[data-cm]').forEach(b => b.onclick = () => { if (!busy) pick(+b.dataset.cm); });

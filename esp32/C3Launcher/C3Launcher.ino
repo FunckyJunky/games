@@ -9,6 +9,7 @@
 // Nobody touches it for three minutes: it goes on with the app (the last 20 seconds are counted down). No WiFi: the menu
 // opens on WIFI. The little screen: oled_ui.h.
 #include <ErrorLink.h>
+#include <CloudBoard.h>
 #include <C3Panel.h>
 #include <U8g2lib.h>
 #include <WiFi.h>
@@ -18,7 +19,7 @@
 using namespace ErrorLink;
 
 #define APPS_MAX 14
-#define BTN 9
+#define BTN CB_BOOT
 #define OPEN_MS 3000                               // after a tap, the one shown opens this much later
 #define MENU_MS 180000                             // untouched this long: on with the app
 static LaunchApp apps[APPS_MAX + 1];              // the list, then WIFI
@@ -30,7 +31,7 @@ static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 static lf::State ui = {};
 static uint32_t uiAt = 0;
 static OledState os = {};                         // the little screen, drawn by the same task
-static U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, 6, 5);
+static U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, CB_SCL, CB_SDA);
 static QueueHandle_t keys;
 enum { K_NEXT = 1, K_OK };
 static volatile bool btnMine = true;              // PHONE SETUP reads BOOT itself
@@ -68,7 +69,7 @@ static void uiTask(void*) {
   static lf::State s;
   bool was = false;
   uint32_t downAt = 0, last = millis(), oledAt = 0;
-  oled.begin(); oled.setBusClock(400000); oled.setDisplayRotation(Panel::oledFlip ? U8G2_R2 : U8G2_R0);
+  cbOled(oled); oled.begin(); oled.setBusClock(400000); oled.setDisplayRotation(Panel::oledFlip ? U8G2_R2 : U8G2_R0);
   for (;;) {
     uint32_t now = millis();
     float dt = (now - last) / 1000.f;

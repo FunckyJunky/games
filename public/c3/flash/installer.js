@@ -96,7 +96,7 @@ class Installer {
     try {
       this.set('sync');
       const man = await fetch(this.manifest, { cache: 'no-store' }).then(r => r.json());
-      const build = (man.builds || []).find(b => b.chipFamily === 'ESP32-C3') || (man.builds || [])[0];
+      const build = (man.builds || [])[0], want = build.chipFamily || 'ESP32-C3';
       const files = await Promise.all(build.parts.map(async p => {
         const r = await fetch(p.path, { cache: 'no-store' });
         if (!r.ok) throw new Error(`Couldn't download ${p.path} (${r.status})`);
@@ -110,7 +110,7 @@ class Installer {
         terminal: { clean() {}, writeLine: l => this.log(l), write: l => this.log(l) },
       });
       const chip = await loader.main();
-      if (!/ESP32-C3/i.test(chip)) throw new Error(`This board has an ${chip}, not an ESP32-C3.`);
+      if (!String(chip).toUpperCase().includes(want)) throw new Error(`This board has an ${chip}, not an ${want}: is the right one picked?`);
       this.chip = chip;
       const erase = !!this.el.querySelector('.inst-erase input:checked');
       const sizes = files.map(f => f.data.length), total = sizes.reduce((a, b) => a + b, 0);
@@ -211,7 +211,7 @@ class Installer {
     this.panel(t, ts);
     // labels
     g.fillStyle = '#4f9fb8'; g.font = '16px VT323, monospace';
-    g.fillText('ESP32-C3 BOARD', B.x + 34, B.y + B.h + 22);
+    g.fillText((this.el.dataset.chip || 'ESP32-C3') + ' BOARD', B.x + 34, B.y + B.h + 22);
     g.fillText('16x16 LED PANEL', PANEL.x + 78, H - 2);
   }
   rr(x, y, w, h, r) { const g = this.g; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }

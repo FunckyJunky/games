@@ -18,10 +18,13 @@ of its own; a new app takes the place of the one before. Apps come over WiFi fro
 - WiFi: PHONE SETUP by itself when none is saved; the saved one not there at a start: it asks, one tap is yes; or WIFI in the menu.
 - One button, no holding: a tap is the next one, and 3 s later the one shown opens. No remote control.
 
-## CLOUD MATRIX 1, 2: more than one panel
+## CLOUD MATRIX 1, 2, 3: more than one panel
+
+- Number 3 (channel `launch3`) is the 01Space ESP32-S3-0.42OLED: other pins (ErrorLink's `CloudBoard.h`; the panel on 35), other binaries. Build with `CHIP=s3`:
+  `CHIP=s3 tools/c3-launch.sh --launcher 3`, `CHIP=s3 tools/c3-launch.sh --send esp32/C3Player`. Its apps: `public/c3/launch-s3`. Only the PLAYER so far.
 
 - Each panel has its own USB installer (`tools/c3-launch.sh --launcher 1`, `... 2`; one source, `-DLAUNCH_BOARD`). The first start after an install makes the
-  board that one: channel `launch` or `launch2`, name CLOUD MATRIX 1 or 2. Everything on the site goes by the channel (c3_script, c3_progress, /c3/ch/<channel>).
+  board that one: channel `launch`, `launch2`, ..., name CLOUD MATRIX 1, 2, .... Everything on the site goes by the channel (c3_script, c3_progress, /c3/ch/<channel>).
 - The WiFis: NVS `nets`, up to 8, the last one used first. The saved one not there within 6 s: the launcher looks round and takes the strongest it knows.
   Apps need to know nothing of it: every start goes through the launcher, `ssid`/`pass` stay the one in use.
 - They are set on error.blue/c3/flash over the cable (lines `@CM?`, `@WIFI {..}`, `@FORGET {..}`, `@GO`; ErrorLink.cpp `usbLine`), or by PHONE SETUP. The

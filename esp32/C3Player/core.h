@@ -36,7 +36,11 @@ namespace core {
 uint32_t (*ms)(); bool (*now)(int out[7]); void (*bright)(int); void (*wiring)(int); void (*save)(const char*, float); bool (*load)(const char*, float*);
 float img[16][16][3]; char oledL[3][19]; char err[160] = "";
 static lua_State* L = nullptr; static size_t used = 0; static uint32_t t0 = 0;
-#define CORE_MEM 70000                             // a script's memory, bytes
+#if CONFIG_IDF_TARGET_ESP32S3
+#define CORE_MEM 150000                            // a script's memory, bytes
+#else
+#define CORE_MEM 70000
+#endif
 #define CORE_MS 1500                               // a frame that takes longer is stopped
 static void* alloc(void*, void* p, size_t o, size_t n) {
   if (!p) o = 0;

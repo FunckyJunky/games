@@ -57,7 +57,7 @@
     <div id="msg"></div>
   </div>
   <h2 id="launch">FOR THE CLOUD MATRIX</h2>
-  <p class="dim">The boards with an LED panel, CLOUD MATRIX 1 and 2. A new app takes the place of the one before.</p>
+  <p class="dim">The boards with an LED panel, CLOUD MATRIX 1, 2 and 3. Number 3 is another kind of board (ESP32-S3) and has its own list. A new app takes the place of the one before.</p>
   <div id="lapps"><div class="dim">...</div></div>
   <h2>FOR BOARD 1 AND BOARD 2</h2>
   <div id="apps"><div class="dim">...</div></div>
@@ -66,7 +66,7 @@
   <p>Once, over USB: <a href="flash/">error.blue/c3/flash</a> (CLOUD MATRIX, with its WiFi in the same place, or ERROR-LINK).</p>
 </main>
 <script>
-const BOARDS = [['CLOUD MATRIX 1', 'launch'], ['CLOUD MATRIX 2', 'launch2'], ['BOARD 1', 'main'], ['BOARD 2', 'board2']];
+const BOARDS = [['CLOUD MATRIX 1', 'launch'], ['CLOUD MATRIX 2', 'launch2'], ['CLOUD MATRIX 3', 'launch3'], ['BOARD 1', 'main'], ['BOARD 2', 'board2']];
 const isL = ch => ch.startsWith('launch');         // the CLOUD MATRIX boards (LED panel + launcher) have their own list of apps (/c3/launch/apps.json)
 const appsOf = ch => isL(ch) ? S.lapps : S.apps;
 const $ = id => document.getElementById(id);
@@ -140,7 +140,7 @@ function render() {
       const on = sel.chans[ch] && sel.chans[ch].app === a.id;
       return '<button data-app="' + esc(a.id) + '" data-ch="' + ch + '"' + (on || busy ? ' disabled' : '') + '>' + (on ? 'ON ' : 'SEND TO ') + n + '</button>';
     }).join('') + '</div></div>').join('') || '<div class="dim">no apps yet</div>';
-  $('lapps').innerHTML = list(S.lapps, BOARDS.filter(b => isL(b[1])));
+  $('lapps').innerHTML = list(S.lapps, BOARDS.filter(b => isL(b[1]) && b[1] !== 'launch3'));
   $('apps').innerHTML = list(S.apps, BOARDS.filter(b => !isL(b[1])));
   lockUi();
   return active;

@@ -7,6 +7,11 @@
 #include <Arduino.h>
 #include <FastLED.h>
 #include <Preferences.h>
+#if CONFIG_IDF_TARGET_ESP32S3
+#define PANEL_DIN 35                               // the 01Space ESP32-S3-0.42OLED (see ErrorLink's CloudBoard.h)
+#else
+#define PANEL_DIN 3
+#endif
 
 namespace Panel {
 static CRGB leds[256];
@@ -43,7 +48,7 @@ inline void begin() {
   }
   for (int i = 0; i < 256; i++) gam[i] = (uint8_t)(powf(i / 255.f, 2.2f) * 255.f + 0.5f);
   map();
-  FastLED.addLeds<WS2812B, 3, GRB>(leds, 256);
+  FastLED.addLeds<WS2812B, PANEL_DIN, GRB>(leds, 256);
   FastLED.setMaxPowerInVoltsAndMilliamps(5, maxMa);
   FastLED.setBrightness(0);
 #ifndef LINK_SIM

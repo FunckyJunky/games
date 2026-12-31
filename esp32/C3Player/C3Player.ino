@@ -9,6 +9,7 @@
 //   BOOT: a tap = the launcher; while the face is there: the face away
 #include <ErrorLink.h>
 #include <C3Panel.h>
+#include <CloudBoard.h>
 #include <Lua54.h>
 #include <LittleFS.h>
 #include <U8g2lib.h>
@@ -23,7 +24,7 @@
 #include "face.h"
 SET_LOOP_TASK_STACK_SIZE(16 * 1024);
 
-U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, 6, 5);
+U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, CB_SCL, CB_SDA);
 static SemaphoreHandle_t mtx;
 static String inSrc, inName; static volatile bool fresh = false;   // from the network task to the loop
 static volatile uint32_t rev = 0;
@@ -161,7 +162,7 @@ static void faceStep(uint32_t now) {
 }
 static void button(uint32_t now) {
   static bool was = false; static uint32_t at = 0;
-  bool down = digitalRead(9) == LOW;
+  bool down = digitalRead(CB_BOOT) == LOW;
   if (down && !was) at = now;
   if (!down && was && now - at > 30 && now - at < 900) { if (faceOn(now)) { faceKind = 0; hushed = true; } else ErrorLink::home(); }   // a tap
   was = down;
@@ -184,8 +185,8 @@ static void screen() {
 void setup() {
   ErrorLink::begin("PLAYER");
   Panel::begin();
-  pinMode(9, INPUT_PULLUP);
-  oled.begin(); oled.setBusClock(400000); oled.setDisplayRotation(Panel::oledFlip ? U8G2_R2 : U8G2_R0);
+  pinMode(CB_BOOT, INPUT_PULLUP);
+  cbOled(oled); oled.begin(); oled.setBusClock(400000); oled.setDisplayRotation(Panel::oledFlip ? U8G2_R2 : U8G2_R0);
   configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "pool.ntp.org", "time.cloudflare.com");
   core::ms = [] { return (uint32_t)millis(); }; core::now = nowLocal; core::save = saveNum; core::load = loadNum;
   core::bright = [](int v) { Panel::bright = constrain(v, 5, 255); };
