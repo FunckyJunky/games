@@ -1,7 +1,7 @@
 wiring(0)
---@departures UT
+--@departures UT Utrecht Centraal
 -- the next train: when it leaves (white), in how many minutes (amber), and is it on time: a green bar;
--- late: red, one light for each minute; cancelled: a red cross where the minutes were
+-- late: red, one light for each minute; cancelled: a red cross where the minutes were; blue: only the timetable is known
 local function next_train()
   local h, m, s = time()
   if not h then return end
@@ -36,10 +36,11 @@ function draw(t)
   for x = 0, 15 do
     for y = 13, 14 do
       if off then px(x, y, 200 * k, 0, 0)
+      elseif late < 0 then px(x, y, 0, 40, 130)
       elseif late == 0 then px(x, y, 0, 170, 30)
       elseif x < late then px(x, y, 255, 20, 0)
       else px(x, y, 22, 22, 24) end
     end
   end
-  oled(d[4]:upper(), "TRACK " .. d[5], off and "CANCELLED" or late > 0 and "+" .. late .. " MIN" or "ON TIME")
+  oled(d[4]:upper(), "TRACK " .. d[5], off and "CANCELLED" or late > 0 and "+" .. late .. " MIN" or late < 0 and "TIMETABLE" or "ON TIME")
 end

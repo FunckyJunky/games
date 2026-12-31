@@ -122,30 +122,55 @@ async function select(request, env, url) {
   return json({ ok: true, chan, app, name: entry.name, elf: r && r.fw.elf, size: r && r.fw.size, newLock });
 }
 
-// Live trains in a script of the PLAYER: its line "--@departures UT" (a station's code at NS) becomes
-//   D = {{at, late, cancelled, "direction", "track"}, ...}   at: leaves then, delay included, in minutes of the day; late: minutes
-// NS is asked at most once a minute; when something changed the script gets a new rev, so the board fetches it again.
+const word = (t, n) => String(t ?? "").normalize("NFD").replace(/[^A-Za-z0-9 .'-]/g, "").slice(0, n);      // it ends up in Lua: plain letters only
+const AMS = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const minutes = (ms) => { const [h, m] = AMS.format(ms).split(":"); return h * 60 + +m; };
+const train = (plan, real, live, off, to, track) => ({ at: minutes(real), late: live ? Math.max(0, Math.round((real - plan) / 60000)) : -1, off, to, track });
+async function fromNs(env, code) {
+  const r = await fetch("https://gateway.apiportal.ns.nl/reisinformatie-api/api/v2/departures?maxJourneys=15&station=" + code,
+    { headers: { "Ocp-Apim-Subscription-Key": env.NS_API_KEY.trim(), Accept: "application/json" }, signal: AbortSignal.timeout(5000) });
+  if (!r.ok) throw new Error("NS answered " + r.status);
+  const iso = (t) => Date.parse(String(t).replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));
+  return ((await r.json()).payload?.departures || []).filter((d) => iso(d.plannedDateTime)).map((d) =>
+    train(iso(d.plannedDateTime), iso(d.actualDateTime) || iso(d.plannedDateTime), true, !!d.cancelled, d.direction, d.actualTrack ?? d.plannedTrack));
+}
+const stops = new Map();                                       // station name -> its id at Transitous
+async function fromTransitous(name) {
+  const ask = async (path) => {
+    const r = await fetch("https://api.transitous.org/api/" + path, { headers: { "User-Agent": "error.blue-matrix/0.1 (+https://error.blue)", Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error("Transitous " + path.split("?")[0] + " answered " + r.status + " " + (await r.text()).slice(0, 80));
+    return r.json();
+  };
+  if (!stops.has(name)) {
+    const found = (await ask("v1/geocode?type=STOP&text=" + encodeURIComponent(name))).filter((x) => x.type === "STOP" && x.id);
+    const s = found.find((x) => (x.modes || []).some((q) => /RAIL|LONG_DISTANCE/.test(q))) || found[0];
+    if (!s) throw new Error("Transitous does not know " + name);
+    stops.set(name, s.id);
+  }
+  const j = await ask("v5/stoptimes?n=40&mode=RAIL&stopId=" + encodeURIComponent(stops.get(name)));
+  return (j.stopTimes || []).filter((x) => x.place?.departure && /RAIL|LONG_DISTANCE|SUBURBAN/.test(x.mode || "")).map((x) => {
+    const plan = Date.parse(x.place.scheduledDeparture || x.place.departure), real = Date.parse(x.place.departure);
+    return train(plan, real, !!x.realTime, !!(x.cancelled || x.tripCancelled || x.place.cancelled), x.headsign, x.place.track ?? x.place.scheduledTrack);
+  });
+}
+
+// Live trains in a script of the PLAYER: its line "--@departures UT Utrecht Centraal" (NS code, then the name) becomes
+//   D = {{at, late, cancelled, "direction", "track"}, ...}   at: leaves then, delay included, in minutes of the day; late: minutes, -1: only the timetable is known
+// From NS when the site has a key (NS_API_KEY), else from Transitous (transitous.org/api: open, no key, light non-commercial use, sources at
+// transitous.org/sources). Asked at most once in two minutes, and only while a board runs such a script; when something changed the script gets a new rev, so the board fetches it again.
 async function live(env, chan, row) {
-  const m = /^--@departures ([A-Z]{1,8})$/m.exec(row.src);
+  const m = /^--@departures ([A-Z]{1,8}) ([A-Za-z .'-]{2,40})$/m.exec(row.src);
   if (!m) return;
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_live (chan TEXT PRIMARY KEY, what TEXT NOT NULL, at INTEGER NOT NULL, good INTEGER NOT NULL, data TEXT NOT NULL, note TEXT)`).run();
   const old = await env.DB.prepare(`SELECT what, at, good, data FROM c3_live WHERE chan = ?1`).bind(chan).first();
   const mine = old && old.what === m[1] ? old : null, now = Date.now();
   let data = mine ? mine.data : "D = {}";
-  if (!mine || now - mine.at > 60000) {
+  if (!mine || now - mine.at > 120000) {
     let good = mine ? mine.good : 0, note = "ok";
     try {
-      const r = await fetch("https://gateway.apiportal.ns.nl/reisinformatie-api/api/v2/departures?maxJourneys=15&station=" + m[1],
-        { headers: { "Ocp-Apim-Subscription-Key": (env.NS_API_KEY || "").trim(), Accept: "application/json" }, signal: AbortSignal.timeout(5000) });
-      if (!r.ok) throw new Error("NS answered " + r.status);
-      const min = (t) => { const x = /T(\d\d):(\d\d)/.exec(t || ""); return x ? x[1] * 60 + +x[2] : null; };
-      const word = (t, n) => String(t ?? "").normalize("NFD").replace(/[^A-Za-z0-9 .'-]/g, "").slice(0, n);      // it ends up in Lua: plain letters only
-      const rows = [];
-      for (const d of (await r.json()).payload?.departures || []) {
-        const plan = min(d.plannedDateTime), at = min(d.actualDateTime) ?? plan;
-        if (plan === null) continue;
-        rows.push(`{${at}, ${Math.max(0, ((at - plan + 2160) % 1440) - 720)}, ${d.cancelled ? "true" : "false"}, "${word(d.direction, 24)}", "${word(d.actualTrack ?? d.plannedTrack, 4)}"}`);
-      }
+      const rows = (env.NS_API_KEY ? await fromNs(env, m[1]) : await fromTransitous(m[2])).slice(0, 15).map((d) =>
+        `{${d.at}, ${d.late}, ${d.off ? "true" : "false"}, "${word(d.to, 24)}", "${word(d.track, 4)}"}`);
+      if (!rows.length) note = "no trains in the answer";
       data = `D = {${rows.join(", ")}}`; good = now;
     } catch (e) { note = str(e.message, 80); if (now - good > 600000) data = "D = {}"; }   // old news is no news
     await env.DB.prepare(`INSERT INTO c3_live VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(chan) DO UPDATE SET what = ?2, at = ?3, good = ?4, data = ?5, note = ?6`).bind(chan, m[1], now, good, data, note).run();

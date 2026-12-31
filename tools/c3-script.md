@@ -27,5 +27,5 @@ A step at each real stage (written, built, pushed, live), never a made-up number
 
 ## Live trains in a script
 
-The line `--@departures UT` (NS station code) is replaced by the site with the coming departures: see `live()` in src/c3.js, example scripts/trein.lua.
-Refreshed once a minute; what NS last said is in the table `c3_live` (`note`: ok, or what went wrong).
+The line `--@departures UT Utrecht Centraal` (NS code, name) is replaced by the site with the coming departures: see `live()` in src/c3.js, example scripts/trein.lua.
+Refreshed every two minutes; what the source last said is in the table `c3_live` (`note`: ok, or what went wrong).
