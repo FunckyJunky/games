@@ -26,6 +26,9 @@ public/                 the website
                         sequencer, a global random engine over five track engines, dubstep genre, PERFORM mode,
                         saved setups with a live A/B setup deck, five skins.
                         One self-contained index.html, see "Jam Box 5-Track" below
+  viy/                  ВІЙ (error.blue/viy, unlisted, noindex): a living woodcut picture book after Gogol, Ukrainian voice; print on one
+                        page, a one-finger minigame on the other. Places 1-4 and 14 of part one are playable. Built outside this repo
+                        (bundled index.html), own home-screen app (manifest, scope /viy/)
   mind/                 MIND MAP DAILY (error.blue/mind, APPS tab, logo `mind`): a one-minute daily check-in in ERROR-DOS style
                         (VT323, CRT scanlines, boot screen, SETUP.EXE, F1-F4 keys; the five ERROR-DOS colours, following
                         errordos-settings until you pick one) with a pixel buddy whose face follows your mood: 6 faces (mood, energy, calm, sleep, connection, focus), 4 statements
