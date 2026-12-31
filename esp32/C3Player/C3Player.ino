@@ -4,7 +4,9 @@
 // can do. A script with a mistake: a red ! on the panel and the error on the OLED for 4 s, and the last good script runs
 // again. PROGRESS: while Claude builds something a bar fills on the bottom row, over whatever runs; done: a green flash;
 // failed: red (table c3_progress; the same request, &p=). How the newest one went (OK, or the error) goes along with the next question (&st=): Claude reads it back.
-//   BOOT: a tap = the launcher
+// CLAUDE: its little face (face.h) comes over the picture when a chat starts, is done, or waits for the user (then again every minute,
+// for an hour); from table c3_work, the same request, &n=. The script goes on underneath.
+//   BOOT: a tap = the launcher; while the face is there: the face away
 #include <ErrorLink.h>
 #include <C3Panel.h>
 #include <Lua54.h>
@@ -18,6 +20,7 @@
 #include <time.h>
 #define CORE_IMPL
 #include "core.h"
+#include "face.h"
 SET_LOOP_TASK_STACK_SIZE(16 * 1024);
 
 U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, 6, 5);
@@ -26,6 +29,8 @@ static String inSrc, inName; static volatile bool fresh = false;   // from the n
 static volatile uint32_t rev = 0;
 static char verdict[160] = ""; static volatile bool tell = false;    // how script `rev` went, and: say it now
 static volatile uint32_t progRev = 0; static volatile int progPct = -1, progSt = 0; static volatile uint32_t progAt = 0;   // st: 0 none, 1 busy, 2 done, 3 failed
+static volatile uint32_t noteRev = 0; static volatile int noteKind = 0, noteWait = 0; static volatile bool noteNew = false;   // the newest news of the chats; how many wait
+static int faceKind = 0; static uint32_t faceAt = 0, waitFrom = 0; static bool hushed = false;
 static String cand;                                // the new script, until it has run 2 s: then it is the good one
 static bool trial = false; static uint32_t failAt = 0;
 static char name[33] = "";
@@ -43,7 +48,7 @@ static void fetchTask(void*) {
     tell = false;
     if (WiFi.status() != WL_CONNECTED) continue;
     static char url[640];
-    snprintf(url, sizeof url, "https://error.blue/api/c3/script?chan=%s&have=%lu&p=%lu", ErrorLink::channel(), (unsigned long)rev, (unsigned long)progRev);
+    snprintf(url, sizeof url, "https://error.blue/api/c3/script?chan=%s&have=%lu&p=%lu&n=%lu", ErrorLink::channel(), (unsigned long)rev, (unsigned long)progRev, (unsigned long)noteRev);
     if (verdict[0]) {
       size_t n = strlen(url); n += snprintf(url + n, sizeof url - n, "&st=");
       for (const char* c = verdict; *c && n < sizeof url - 4; c++) n += isalnum((uint8_t)*c) ? snprintf(url + n, sizeof url - n, "%c", *c) : snprintf(url + n, sizeof url - n, "%%%02X", (uint8_t)*c);
@@ -57,6 +62,7 @@ static void fetchTask(void*) {
       if (!deserializeJson(d, body)) {
         body = String();
         if (d["prog"].is<JsonObject>()) { progPct = d["prog"]["pct"] | 0; progSt = d["prog"]["st"] | 0; progRev = d["prog"]["rev"] | 0u; progAt = millis(); }
+        if (d["note"].is<JsonObject>()) { noteKind = d["note"]["kind"] | 0; noteWait = d["note"]["wait"] | 0; noteRev = d["note"]["rev"] | 0u; noteNew = true; }
         if (d["src"].is<const char*>()) {
         xSemaphoreTake(mtx, portMAX_DELAY);
         inSrc = d["src"] | ""; inName = d["name"] | "script"; rev = d["rev"] | 0u; verdict[0] = 0; fresh = true;
@@ -123,14 +129,33 @@ static void progress(float (*m)[16][3], uint32_t now) {
     m[15][x][0] = r * k * blink; m[15][x][1] = g * k * blink; m[15][x][2] = b * k * blink;
   }
 }
+static bool faceOn(uint32_t now) { return faceKind && now - faceAt < FACE_MS[faceKind]; }
+static void faceStep(uint32_t now) {
+  if (noteNew) {
+    noteNew = false;
+    int k = noteKind;
+    if (k == 2 || !noteWait) hushed = false;       // a new question: the tap on the last one no longer counts
+    if (k == 2) waitFrom = now;
+    if (k >= 1 && k <= 3) { faceKind = k; faceAt = now; }
+    else if (noteWait && !waitFrom) { waitFrom = now; faceKind = 2; faceAt = now; }              // (the board just started)
+    if (!noteWait) waitFrom = 0;
+  }
+  if (noteWait && !hushed && waitFrom && now - waitFrom < 3600000 && !faceOn(now) && now - faceAt > 60000) { faceKind = 2; faceAt = now; }
+}
 static void button(uint32_t now) {
   static bool was = false; static uint32_t at = 0;
   bool down = digitalRead(9) == LOW;
   if (down && !was) at = now;
-  if (!down && was && now - at > 30 && now - at < 900) ErrorLink::home();              // a tap: the launcher's menu
+  if (!down && was && now - at > 30 && now - at < 900) { if (faceOn(now)) { faceKind = 0; hushed = true; } else ErrorLink::home(); }   // a tap
   was = down;
 }
 static void screen() {
+  if (faceOn(millis())) {                          // big words
+    static const char* const A[4] = { "", "CLAUDE", "CLAUDE", "CLAUDE" }, *const B[4] = { "", "WORKS", "WAITS", "IS DONE" };
+    oled.clearBuffer(); oled.setFont(u8g2_font_7x13B_tf);
+    oled.drawStr((72 - oled.getStrWidth(A[faceKind])) / 2, 17, A[faceKind]); oled.drawStr((72 - oled.getStrWidth(B[faceKind])) / 2, 34, B[faceKind]);
+    oled.sendBuffer(); return;
+  }
   oled.clearBuffer(); oled.setFont(u8g2_font_4x6_tf);
   oled.drawBox(0, 0, 72, 7); oled.setDrawColor(0); oled.drawStr(1, 6, ok ? name : name[0] ? "SCRIPT ERROR" : "PLAYER"); oled.setDrawColor(1);
   if (ok) for (int i = 0; i < 3; i++) oled.drawStr(0, 15 + i * 8, core::oledL[i]);
@@ -184,6 +209,8 @@ void loop() {
     }
     static float out[16][16][3];
     memcpy(out, core::img, sizeof out);
+    faceStep(now);
+    if (faceOn(now)) faceDraw(out, faceKind, now - faceAt);
     progress(out, now);
     Panel::show(out);
   }

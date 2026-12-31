@@ -29,3 +29,9 @@ A step at each real stage (written, built, pushed, live), never a made-up number
 
 The line `--@departures UT Utrecht Centraal` (NS code, name) is replaced by the site with the coming departures: see `live()` in src/c3.js, example scripts/trein.lua.
 Refreshed every two minutes; what the source last said is in the table `c3_live` (`note`: ok, or what went wrong).
+
+## Claude's face and the sitrep
+
+`project_update` (Glovia's connector) with `state`: working, waiting or done, shows on the panel within some 6 s: Claude's little face over whatever
+runs (esp32/C3Player/face.h); waiting comes back every minute, for an hour or until a tap on BOOT. Kept in table `c3_work` (st 1, 2, 3).
+The saved script `sitrep` has a column for each project of the last day (its line `--@work` becomes `W = {1, 2, 3}`).

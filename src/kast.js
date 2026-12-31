@@ -9,6 +9,7 @@
 //          Key: KAST_ANTHROPIC_KEY, or the key of Max en DOOS when settings "kast.leen" = "max" (only the owner decides that).
 // Every call has x-kast: SHA-256 of "kast-meldingen:" + the key behind the # of the link. Only the hash of that hash is here.
 // Whose updates: settings "kast.owner" in D1 = SHA-256 of the owner's Glovia id. Without it nothing is sent.
+import { c3Tell } from "./c3.js";
 const TOKEN = "5c9aa4b9a07af71ef3440c510c83d2b7d441a0c04b5d98c25224af901ba76629", PHONES = 6, KEEP = 60;
 let PUSH = null; export function setKastPush(p) { PUSH = p; }
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -33,10 +34,11 @@ async function ring(env, msg) {
   return got.filter((g) => g.status === "fulfilled" && g.value >= 200 && g.value < 300).length;
 }
 /** a chat told Glovia about a project; k = the Glovia id it belongs to */
-export async function kastTell(env, k, project, status) {
+export async function kastTell(env, k, project, status, state) {
   const p = line(project, 60), x = line(status, 400); if (!p || !x) return 0;
   await tables(env);
   const own = await env.DB.prepare("SELECT v FROM settings WHERE k = 'kast.owner'").first(); if (!own || own.v !== await sha(k)) return 0;
+  await c3Tell(env, p, x, state).catch((e) => console.log("c3 tell", String(e).slice(0, 100)));   // the LED panel (src/c3.js)
   await env.DB.prepare("INSERT INTO kast_news (at, p, x) VALUES (?, ?, ?)").bind(Date.now(), p, x).run();
   await env.DB.prepare("DELETE FROM kast_news WHERE id <= (SELECT MAX(id) FROM kast_news) - ?").bind(KEEP).run();
   return PUSH ? ring(env, { title: p, body: x.length > 180 ? x.slice(0, 177) + "..." : x, url: "/kast/" }) : 0;

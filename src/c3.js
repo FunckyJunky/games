@@ -134,6 +134,26 @@ async function fromNs(env, code) {
   return ((await r.json()).payload?.departures || []).filter((d) => iso(d.plannedDateTime)).map((d) =>
     train(iso(d.plannedDateTime), iso(d.actualDateTime) || iso(d.plannedDateTime), true, !!d.cancelled, d.direction, d.actualTrack ?? d.plannedTrack));
 }
+const LIVE = `CREATE TABLE IF NOT EXISTS c3_live (chan TEXT PRIMARY KEY, what TEXT NOT NULL, at INTEGER NOT NULL, good INTEGER NOT NULL, data TEXT NOT NULL, note TEXT)`;
+
+// What the chats are doing, for the panel: every project_update that a chat gives to Glovia (src/kast.js, only the owner's) comes here.
+// st: 1 busy, 2 waits for the user, 3 done; without a state from the chat, "Klaar..." or "Done..." counts as done.
+export async function c3Tell(env, project, status, state) {
+  const st = { working: 1, waiting: 2, done: 3 }[state] || (/^\W*(klaar|af\b|done|finished|ready)/i.test(status) ? 3 : 1);
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_work (p TEXT PRIMARY KEY, st INTEGER NOT NULL, at INTEGER NOT NULL, born INTEGER NOT NULL)`).run();
+  await env.DB.prepare(`INSERT INTO c3_work VALUES (?1, ?2, ?3, ?3) ON CONFLICT(p) DO UPDATE SET st = ?2, at = ?3`).bind(str(project, 60).toLowerCase(), st, Date.now()).run();
+}
+async function work(env) {                                     // of the last day, in the order they came; busy for 6 hours without a word: 0, quiet
+  const now = Date.now(), r = await env.DB.prepare(`SELECT p, st, at FROM (SELECT * FROM c3_work WHERE at > ?1 ORDER BY at DESC LIMIT 5) ORDER BY born, p`).bind(now - 86400000).all().catch(() => null);
+  return (r?.results || []).map((w) => ({ ...w, st: w.st === 1 && now - w.at > 6 * 3600000 ? 0 : w.st }));
+}
+async function note(env, seen) {                                // the newest of it, for the little face: {rev, kind, wait}
+  const all = await work(env);
+  if (!all.length) return null;
+  const top = all.reduce((a, b) => (b.at > a.at ? b : a)), rev = Math.floor(top.at / 1000), now = Date.now();
+  if (String(rev) === seen) return null;
+  return { rev, kind: now - top.at < 60000 || (top.st === 2 && now - top.at < 3600000) ? top.st : 0, wait: all.filter((w) => w.st === 2 && now - w.at < 3600000).length };
+}
 const stops = new Map();                                       // station name -> its id at Transitous
 async function fromTransitous(name) {
   const ask = async (path) => {
@@ -159,9 +179,21 @@ async function fromTransitous(name) {
 // From NS when the site has a key (NS_API_KEY), else from Transitous (transitous.org/api: open, no key, light non-commercial use, sources at
 // transitous.org/sources). Asked at most once in two minutes, and only while a board runs such a script; when something changed the script gets a new rev, so the board fetches it again.
 async function live(env, chan, row) {
+  if (/^--@work$/m.test(row.src)) {                           // the projects the chats work on: W = {1, 2, 3, ...} (see c3Tell); no names, this address is open
+    const data = `W = {${(await work(env)).slice(-5).map((w) => w.st).join(", ")}}`;
+    const was = await env.DB.prepare(`SELECT data FROM c3_live WHERE chan = ?1 AND what = '@work'`).bind(chan).first().catch(() => null);
+    if (!was || was.data !== data) {
+      await env.DB.prepare(LIVE).run();
+      await env.DB.prepare(`INSERT INTO c3_live VALUES (?1, '@work', ?2, ?2, ?3, 'ok') ON CONFLICT(chan) DO UPDATE SET what = '@work', at = ?2, good = ?2, data = ?3, note = 'ok'`).bind(chan, Date.now(), data).run();
+      const u = await env.DB.prepare(`UPDATE c3_script SET rev = rev + 1 WHERE chan = ?1 AND rev = ?2`).bind(chan, row.rev).run();
+      if (u.meta.changes) row.rev++;
+    }
+    row.src = row.src.replace(/^--@work$/m, () => data);
+    return;
+  }
   const m = /^--@departures ([A-Z]{1,8}) ([A-Za-z .'-]{2,40})$/m.exec(row.src);
   if (!m) return;
-  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_live (chan TEXT PRIMARY KEY, what TEXT NOT NULL, at INTEGER NOT NULL, good INTEGER NOT NULL, data TEXT NOT NULL, note TEXT)`).run();
+  await env.DB.prepare(LIVE).run();
   const old = await env.DB.prepare(`SELECT what, at, good, data FROM c3_live WHERE chan = ?1`).bind(chan).first();
   const mine = old && old.what === m[1] ? old : null, now = Date.now();
   let data = mine ? mine.data : "D = {}";
@@ -197,9 +229,11 @@ export async function handleC3(request, env, url) {
     if (same && st && st !== row.state) await env.DB.prepare(`UPDATE c3_script SET state = ?2 WHERE chan = ?1 AND rev = ?3`).bind(chan, st, row.rev).run();
     const pr = await env.DB.prepare(`SELECT rev, pct, st, at FROM c3_progress WHERE chan = ?1`).bind(chan).first();
     const prog = pr && url.searchParams.has("p") && String(pr.rev) !== url.searchParams.get("p") && Date.now() - pr.at * 1000 < 900000 ? { rev: pr.rev, pct: pr.pct, st: pr.st } : null;
-    if ((!row || same) && prog) return json({ prog });
+    const news = url.searchParams.has("n") ? await note(env, url.searchParams.get("n")) : null;
+    const more = { ...(prog ? { prog } : {}), ...(news ? { note: news } : {}) };
+    if ((!row || same) && (prog || news)) return json(more);
     if (!row || same) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
-    return json({ rev: row.rev, name: row.name, src: row.src, ...(prog ? { prog } : {}) });
+    return json({ rev: row.rev, name: row.name, src: row.src, ...more });
   }
   if (url.pathname !== "/api/c3/status") return json({ error: "not found" }, 404);
   const now = Date.now();
