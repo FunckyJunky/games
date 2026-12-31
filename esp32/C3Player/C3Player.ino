@@ -31,6 +31,7 @@ static char verdict[160] = ""; static volatile bool tell = false;    // how scri
 static volatile uint32_t progRev = 0; static volatile int progPct = -1, progSt = 0; static volatile uint32_t progAt = 0;   // st: 0 none, 1 busy, 2 done, 3 failed
 static volatile uint32_t noteRev = 0; static volatile int noteKind = 0, noteWait = 0; static volatile bool noteNew = false;   // the newest news of the chats; how many wait
 static int faceKind = 0; static uint32_t faceAt = 0, waitFrom = 0; static bool hushed = false;
+static volatile int hungry = 0;                    // 1: no memory left for the connection, the script must make room; 2: it has; 0: go on
 static String cand;                                // the new script, until it has run 2 s: then it is the good one
 static bool trial = false; static uint32_t failAt = 0;
 static char name[33] = "";
@@ -43,8 +44,9 @@ static void fetchTask(void*) {
   tls.setHandshakeTimeout(10);
   HTTPClient http;
   http.setReuse(true);
+  int bad = 0;
   for (;;) {
-    for (int i = 0; i < (rev ? progSt == 1 ? 20 : 50 : 15) && !tell; i++) vTaskDelay(pdMS_TO_TICKS(100));
+    for (int i = 0; i < (rev ? progSt == 1 ? 20 : 50 : 15) && !tell && !hungry; i++) vTaskDelay(pdMS_TO_TICKS(100));
     tell = false;
     if (WiFi.status() != WL_CONNECTED) continue;
     static char url[640];
@@ -53,7 +55,11 @@ static void fetchTask(void*) {
       size_t n = strlen(url); n += snprintf(url + n, sizeof url - n, "&st=");
       for (const char* c = verdict; *c && n < sizeof url - 4; c++) n += isalnum((uint8_t)*c) ? snprintf(url + n, sizeof url - n, "%c", *c) : snprintf(url + n, sizeof url - n, "%%%02X", (uint8_t)*c);
     }
-    if (!http.begin(tls, url)) continue;
+    if (bad >= 2 && ESP.getMaxAllocHeap() < 45000) {           // twice nothing, and little room: the script stops for a moment, its picture stays
+      hungry = 1;
+      for (int i = 0; i < 30 && hungry == 1; i++) vTaskDelay(pdMS_TO_TICKS(100));
+    }
+    if (!http.begin(tls, url)) { hungry = 0; continue; }
     http.setConnectTimeout(8000); http.setTimeout(8000);
     int code = http.GET();
     if (code == 200) {
@@ -71,6 +77,8 @@ static void fetchTask(void*) {
       }
     } else if (code < 0) tls.stop();
     http.end();
+    bad = code < 0 ? bad + 1 : 0;
+    hungry = 0;                                    // (connected now, or not: the script goes on, and next time again)
   }
 }
 static bool nowLocal(int* o) {
@@ -83,6 +91,7 @@ static bool nowLocal(int* o) {
 static void saveNum(const char* k, float v) { Preferences p; if (p.begin("c3play", false)) { char b[16]; strlcpy(b, k, sizeof b); if (p.getFloat(b, NAN) != v) p.putFloat(b, v); p.end(); } }
 static bool loadNum(const char* k, float* v) { Preferences p; if (!p.begin("c3play", true)) return false; char b[16]; strlcpy(b, k, sizeof b); bool h = p.isKey(b); if (h) *v = p.getFloat(b); p.end(); return h; }
 
+static bool pausedByHunger = false;
 static bool runSaved() {                           // the last good one
   File f = LittleFS.open("/script.lua", "r");
   if (!f || !f.size()) return false;
@@ -199,9 +208,14 @@ void loop() {
     static uint32_t backAt = 0;
     if (!backAt || now - backAt > 60000) { backAt = now; failAt = 0; if (!runSaved()) failAt = now | 1; }
   }
+  if (hungry == 1) { core::stop(); pausedByHunger = true; hungry = 2; }
+  if (pausedByHunger && !hungry) {                 // room was made and used: the script again, or the new one that came
+    pausedByHunger = false;
+    if (!fresh) { if (trial) run(cand); else runSaved(); if (!ok) failed(now); }
+  }
   if (now - last >= 33) {
     last = now;
-    if (ok && !(ok = core::frame((now - startAt) / 1000.f))) failed(now);
+    if (ok && !pausedByHunger && !(ok = core::frame((now - startAt) / 1000.f))) failed(now);
     if (!ok) {
       memset(core::img, 0, sizeof core::img);
       if (name[0]) for (int y : { 3, 4, 5, 6, 7, 8, 11, 12 }) for (int x : { 7, 8 }) core::img[y][x][0] = 1.f;   // a red !

@@ -108,6 +108,7 @@ bool start(const char* src, size_t n, const char* name) {
   stop(); err[0] = 0; memset(img, 0, sizeof img);
   L = lua_newstate(alloc, nullptr);
   if (!L) { strcpy(err, "no memory"); return false; }
+  lua_gc(L, LUA_GCINC, 110, 400, 0);               // tidy up often: the connection needs the memory too
   t0 = ms();
   lua_pushcfunction(L, setup);
   if (lua_pcall(L, 0, 0, 0)) return fail();
