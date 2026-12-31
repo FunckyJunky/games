@@ -1,12 +1,12 @@
 {
   "name": "PLAYER",
-  "elf": "519c4bfa645fb8707b02a6f654680b5589410abb4a063c847f49c37d9463da0f",
-  "path": "/c3/launch/apps/player/app.bin?v=4858feeb",
-  "size": 1498752,
-  "md5": "4858feeb3210336f01f99a135dd835b5",
-  "notes": "",
-  "date": "2026-12-31T02:12Z",
+  "elf": "ac0f3756e965eea21a0470f5429cc04123466abc789a43dac24002b9eb9d3c86",
+  "path": "/c3/launch/apps/player/app.bin?v=b21411e4",
+  "size": 1503584,
+  "md5": "b21411e44b0d5c9d5c6548420455a3ff",
+  "notes": "Scripts straight into a file: bigger ones fit",
+  "date": "2026-12-31T19:51:47Z",
   "icon": "00000000000000000cccccccccccccc00c000000000000c00c0b0000000000c00c00b000000000c00c000b00000000c00c00b000000000c00c0b00aaa00000c00c000000000000c00c0999990ee000c00c000000000000c00c0dd0ccccc000c00c000000000000c00cccccccccccccc000000000000000000000000000000000",
   "app": "player",
-  "sel": "2026-12-31T02:12:12Z"
+  "sel": "2026-12-31T19:58:40Z"
 }
