@@ -3,7 +3,7 @@
 //   cls([r,g,b])  px(x,y,r,g,b)  get(x,y)->r,g,b  rect(x,y,w,h,r,g,b)  line(x0,y0,x1,y1,r,g,b)  circle(x,y,rad,r,g,b)
 //   text(s,x,y,r,g,b)->width   small 3x5 letters   big(s,x,y,r,g,b)   5x7 figures and :
 //   hsv(h,s,v)->r,g,b (0-1)    time()->hour,min,sec,day,month,year,weekday (1 = Sunday) or nil    ms()
-//   bright(5-255) the whole panel, until the next restart    oled(line1,line2,line3)
+//   bright(5-255) the whole panel, until the next restart    wiring(1: zigzag rows, 0: not) kept    oled(line1,line2,line3)
 //   save(name,number)  load_(name)->number or nil      and Lua's math, string, table, utf8, coroutine
 #pragma once
 #include <math.h>
@@ -19,6 +19,7 @@ namespace core {
 extern uint32_t (*ms)();
 extern bool (*now)(int out[7]);
 extern void (*bright)(int);
+extern void (*wiring)(int);
 extern void (*save)(const char*, float);
 extern bool (*load)(const char*, float*);
 extern float img[16][16][3];
@@ -32,7 +33,7 @@ size_t memory();
 
 #ifdef CORE_IMPL
 namespace core {
-uint32_t (*ms)(); bool (*now)(int out[7]); void (*bright)(int); void (*save)(const char*, float); bool (*load)(const char*, float*);
+uint32_t (*ms)(); bool (*now)(int out[7]); void (*bright)(int); void (*wiring)(int); void (*save)(const char*, float); bool (*load)(const char*, float*);
 float img[16][16][3]; char oledL[3][19]; char err[160] = "";
 static lua_State* L = nullptr; static size_t used = 0; static uint32_t t0 = 0;
 #define CORE_MEM 70000                             // a script's memory, bytes
@@ -84,6 +85,7 @@ static int l_hsv(lua_State* l) {
 static int l_time(lua_State* l) { int o[7]; if (!now(o)) { lua_pushnil(l); return 1; } for (int k = 0; k < 7; k++) lua_pushinteger(l, o[k]); return 7; }
 static int l_ms(lua_State* l) { lua_pushinteger(l, (int)(ms() & 0x7FFFFFFF)); return 1; }
 static int l_bright(lua_State* l) { bright((int)luaL_checknumber(l, 1)); return 0; }
+static int l_wiring(lua_State* l) { wiring((int)luaL_checknumber(l, 1)); return 0; }
 static int l_nokey(lua_State* l) { lua_pushnil(l); return 1; }   // (there is no remote; older scripts still ask)
 static int l_oled(lua_State* l) { for (int i = 0; i < 3; i++) snprintf(oledL[i], sizeof oledL[i], "%s", luaL_optstring(l, i + 1, "")); return 0; }
 static int l_save(lua_State* l) { save(luaL_checkstring(l, 1), luaL_checknumber(l, 2)); return 0; }
@@ -98,7 +100,7 @@ static int setup(lua_State* l) {                   // (inside a pcall: running o
   for (const luaL_Reg* r = LIB; r->func; r++) { luaL_requiref(l, r->name, r->func, 1); lua_pop(l, 1); }
   for (const char* n : { "dofile", "loadfile" }) { lua_pushnil(l); lua_setglobal(l, n); }
   static const luaL_Reg F[] = { { "cls", l_cls }, { "px", l_px }, { "get", l_get }, { "rect", l_rect }, { "line", l_line }, { "circle", l_circle }, { "text", l_text },
-    { "big", l_big }, { "hsv", l_hsv }, { "time", l_time }, { "ms", l_ms }, { "key", l_nokey }, { "bright", l_bright }, { "oled", l_oled }, { "save", l_save }, { "load_", l_load }, { "print", l_print } };
+    { "big", l_big }, { "hsv", l_hsv }, { "time", l_time }, { "ms", l_ms }, { "key", l_nokey }, { "bright", l_bright }, { "wiring", l_wiring }, { "oled", l_oled }, { "save", l_save }, { "load_", l_load }, { "print", l_print } };
   for (auto& f : F) lua_register(l, f.name, f.func);
   return 0;
 }

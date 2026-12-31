@@ -12,7 +12,7 @@ namespace Panel {
 static CRGB leds[256];
 static uint16_t xy[16][16];
 static uint8_t gam[256];
-static uint8_t rot = 0, orient = 1, bright = 110, oledOn = 1, oledFlip = 0;
+static uint8_t rot = 0, orient = 1, bright = 110, oledOn = 1, oledFlip = 0, zigzag = 1;   // zigzag: every other row of LEDs runs back; 0: all rows start on the same side
 static uint16_t maxMa = 500;
 static uint32_t t0 = 0;
 
@@ -24,7 +24,7 @@ inline void map() {                                // as MATRIX's rebuildMap (C3
       if (orient & 4) { int s = x; x = y; y = s; }
       if (orient & 1) x = 15 - x;
       if (orient & 2) y = 15 - y;
-      if (y & 1) x = 15 - x;
+      if (zigzag && (y & 1)) x = 15 - x;
       xy[y0][x0] = (uint16_t)(y * 16 + x);
     }
 }
@@ -38,6 +38,7 @@ inline void begin() {
     maxMa = constrain(p.getUShort("maxma", maxMa), 300, 1500);
     oledOn = p.getUChar("oled", oledOn);
     oledFlip = p.getUChar("oflip", oledFlip);
+    zigzag = p.getUChar("zigzag", zigzag);
     p.end();
   }
   for (int i = 0; i < 256; i++) gam[i] = (uint8_t)(powf(i / 255.f, 2.2f) * 255.f + 0.5f);
@@ -49,6 +50,12 @@ inline void begin() {
   FastLED.clear(true);
 #endif
   t0 = millis();
+}
+inline void wiring(uint8_t z) {                    // kept on the board, for every app with C3Panel
+  z = z ? 1 : 0;
+  if (z == zigzag) return;
+  zigzag = z; map();
+  Preferences p; if (p.begin("mmatrix", false)) { p.putUChar("zigzag", z); p.end(); }
 }
 inline void saveBright() { Preferences p; if (p.begin("mmatrix", false)) { p.putUChar("bright", bright); p.end(); } }
 inline void show(const float (*img)[16][3], float k = 1.f) {

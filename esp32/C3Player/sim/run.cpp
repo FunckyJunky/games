@@ -8,7 +8,7 @@ int main(int c, char** v) {
   using namespace core;
   ms = [] { return T + (uint32_t)(clock() * 1000 / CLOCKS_PER_SEC); };
   now = [](int* o) { time_t t = time(0); struct tm* m = localtime(&t); o[0] = m->tm_hour; o[1] = m->tm_min; o[2] = m->tm_sec; o[3] = m->tm_mday; o[4] = m->tm_mon + 1; o[5] = m->tm_year + 1900; o[6] = m->tm_wday + 1; return true; };
-  bright = [](int) {}; save = [](const char*, float) {}; load = [](const char*, float*) { return false; };
+  bright = [](int) {}; wiring = [](int) {}; save = [](const char*, float) {}; load = [](const char*, float*) { return false; };
   std::string s; FILE* f = fopen(v[1], "rb"); int ch; while ((ch = fgetc(f)) != EOF) s += (char)ch; fclose(f);
   if (!start(s.data(), s.size(), "script")) { printf("ERROR %s\n", err); return 1; }
   const int S = 10, N = 12; static unsigned char o[164][N * 164][3];

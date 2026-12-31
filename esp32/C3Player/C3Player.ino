@@ -2,7 +2,8 @@
 // PLAYER, an app of the LAUNCHER. It asks error.blue/api/c3/script every 5 s for the script of its channel (src/c3.js; kept
 // in the database, table c3_script), over HTTPS, keeps the last one on the board, and runs it: see core.h for what a script
 // can do. A script with a mistake: a red ! on the panel and the error on the OLED for 4 s, and the last good script runs
-// again. How the newest one went (OK, or the error) goes along with the next question (&st=): Claude reads it back.
+// again. PROGRESS: while Claude builds something a bar fills on the bottom row, over whatever runs; done: a green flash;
+// failed: red (table c3_progress; the same request, &p=). How the newest one went (OK, or the error) goes along with the next question (&st=): Claude reads it back.
 //   BOOT: a tap = the launcher
 #include <ErrorLink.h>
 #include <C3Panel.h>
@@ -24,6 +25,7 @@ static SemaphoreHandle_t mtx;
 static String inSrc, inName; static volatile bool fresh = false;   // from the network task to the loop
 static volatile uint32_t rev = 0;
 static char verdict[160] = ""; static volatile bool tell = false;    // how script `rev` went, and: say it now
+static volatile uint32_t progRev = 0; static volatile int progPct = -1, progSt = 0; static volatile uint32_t progAt = 0;   // st: 0 none, 1 busy, 2 done, 3 failed
 static String cand;                                // the new script, until it has run 2 s: then it is the good one
 static bool trial = false; static uint32_t failAt = 0;
 static char name[33] = "";
@@ -37,11 +39,11 @@ static void fetchTask(void*) {
   HTTPClient http;
   http.setReuse(true);
   for (;;) {
-    for (int i = 0; i < (rev ? 50 : 15) && !tell; i++) vTaskDelay(pdMS_TO_TICKS(100));
+    for (int i = 0; i < (rev ? progSt == 1 ? 20 : 50 : 15) && !tell; i++) vTaskDelay(pdMS_TO_TICKS(100));
     tell = false;
     if (WiFi.status() != WL_CONNECTED) continue;
     static char url[640];
-    snprintf(url, sizeof url, "https://error.blue/api/c3/script?chan=%s&have=%lu", ErrorLink::channel(), (unsigned long)rev);
+    snprintf(url, sizeof url, "https://error.blue/api/c3/script?chan=%s&have=%lu&p=%lu", ErrorLink::channel(), (unsigned long)rev, (unsigned long)progRev);
     if (verdict[0]) {
       size_t n = strlen(url); n += snprintf(url + n, sizeof url - n, "&st=");
       for (const char* c = verdict; *c && n < sizeof url - 4; c++) n += isalnum((uint8_t)*c) ? snprintf(url + n, sizeof url - n, "%c", *c) : snprintf(url + n, sizeof url - n, "%%%02X", (uint8_t)*c);
@@ -54,9 +56,12 @@ static void fetchTask(void*) {
       JsonDocument d;
       if (!deserializeJson(d, body)) {
         body = String();
+        if (d["prog"].is<JsonObject>()) { progPct = d["prog"]["pct"] | 0; progSt = d["prog"]["st"] | 0; progRev = d["prog"]["rev"] | 0u; progAt = millis(); }
+        if (d["src"].is<const char*>()) {
         xSemaphoreTake(mtx, portMAX_DELAY);
         inSrc = d["src"] | ""; inName = d["name"] | "script"; rev = d["rev"] | 0u; verdict[0] = 0; fresh = true;
         xSemaphoreGive(mtx);
+        }
       }
     } else if (code < 0) tls.stop();
     http.end();
@@ -90,6 +95,34 @@ static void run(const String& src) {
   startAt = millis();
   Serial.printf("[player] %s: %s\n", name, ok ? "runs" : core::err);
 }
+// the bar on the bottom row, drawn on a copy: the script's own picture stays as it is
+static void progress(float (*m)[16][3], uint32_t now) {
+  static float shown = 0.f;
+  static int was = 0;
+  int st = progSt; uint32_t ago = now - progAt;
+  if ((int32_t)ago < 0) ago = 0;
+  if (st == 0 || (st == 1 && ago > 900000) || (st == 2 && ago > 2600) || (st == 3 && ago > 6000)) { was = 0; return; }   // over (or forgotten)
+  if (!was) shown = 0.f;
+  was = st;
+  float want = st == 2 ? 100.f : progPct;
+  shown += (want - shown) * 0.06f;
+  float t = now / 1000.f, lit = shown * 0.16f;
+  if (st == 2 && ago > 1200) {                     // done: the whole panel, green, once, softly
+    float k = sinf((ago - 1200) / 1400.f * 3.1416f) * 0.75f;
+    for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { m[y][x][0] *= 1 - k; m[y][x][1] += (0.9f - m[y][x][1]) * k; m[y][x][2] += (0.15f - m[y][x][2]) * k; }
+    return;
+  }
+  for (int x = 0; x < 16; x++) {
+    float k = lit - x; k = k < 0 ? 0 : k > 1 ? 1 : k;
+    float glow = st == 1 && x == (int)lit ? 0.35f + 0.25f * sinf(t * 5.f) : 0.f;   // the next dot breathes: it is alive
+    if (glow > k) k = glow;
+    float blink = st == 3 ? 0.55f + 0.45f * sinf(t * 7.f) : 1.f;
+    float r = st == 3 ? 1.f : st == 2 ? 0.1f : 1.f, g = st == 3 ? 0.03f : st == 2 ? 1.f : 0.72f, b = 0.05f;
+    if (st == 3) k = 1.f;
+    m[14][x][0] *= 0.25f; m[14][x][1] *= 0.25f; m[14][x][2] *= 0.25f;              // a dark line above it, so it stands out
+    m[15][x][0] = r * k * blink; m[15][x][1] = g * k * blink; m[15][x][2] = b * k * blink;
+  }
+}
 static void button(uint32_t now) {
   static bool was = false; static uint32_t at = 0;
   bool down = digitalRead(9) == LOW;
@@ -114,6 +147,7 @@ void setup() {
   configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "pool.ntp.org", "time.cloudflare.com");
   core::ms = [] { return (uint32_t)millis(); }; core::now = nowLocal; core::save = saveNum; core::load = loadNum;
   core::bright = [](int v) { Panel::bright = constrain(v, 5, 255); };
+  core::wiring = [](int z) { Panel::wiring(z); };
   mtx = xSemaphoreCreateMutex();
   if (LittleFS.begin(true, "/littlefs", 3, "spiffs")) runSaved();   // for a start without internet
   xTaskCreate(fetchTask, "script", 10240, nullptr, 1, nullptr);
@@ -148,7 +182,10 @@ void loop() {
       if (name[0]) for (int y : { 3, 4, 5, 6, 7, 8, 11, 12 }) for (int x : { 7, 8 }) core::img[y][x][0] = 1.f;   // a red !
       else core::img[8][4 + now / 300 % 3 * 4][2] = 1.f;                                                          // waiting
     }
-    Panel::show(core::img);
+    static float out[16][16][3];
+    memcpy(out, core::img, sizeof out);
+    progress(out, now);
+    Panel::show(out);
   }
   if (now - oledAt >= 300) { oledAt = now; screen(); }
   if (!diagAt || now - diagAt > 10000) { diagAt = now | 1; char d[190]; snprintf(d, sizeof d, "%s rev %lu %s, lua %u, free %u block %u", name, (unsigned long)rev, ok ? "OK" : core::err, (unsigned)core::memory(), (unsigned)ESP.getMinFreeHeap(), (unsigned)ESP.getMaxAllocHeap()); ErrorLink::diag(d); }

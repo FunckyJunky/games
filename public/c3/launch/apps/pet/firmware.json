@@ -1,10 +1,10 @@
 {
   "name": "PET",
-  "elf": "bb37e8dc653f3a88b4caa36a312694fdeb8881282973adfcbaf01bd1c2e049e2",
-  "path": "/c3/launch/apps/pet/app.bin?v=de04eaf3",
-  "size": 1591344,
-  "md5": "de04eaf3e322985514577428d3332af8",
+  "elf": "a711de6df44e62e702cb130d40657d5a1fc23a074a73a7527a75aa0a9a599269",
+  "path": "/c3/launch/apps/pet/app.bin?v=eabbc52f",
+  "size": 1591392,
+  "md5": "eabbc52ff90a54b70674ab654116003e",
   "notes": "",
-  "date": "2026-12-31T00:20Z",
+  "date": "2026-12-31T00:40Z",
   "icon": "00000000000000000000b000000b0000000bab0000bab000000bbbbbbbbbb00000bbbbbbbbbbbb000bbb77bbbb77bbb00bbb71bbbb71bbb00bbb11bbbb11bbb00beebbbbbbbbeeb00bbbbb8888bbbbb00bbbbbbeebbbbbb00bbbffffffffbbb000bbbffffffbbb00000bbbbbbbbbb00000004400004400000000000000000000"
 }

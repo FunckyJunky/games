@@ -18,3 +18,9 @@ What the user wants to keep is in the table `c3_saved` (name, src, at), under th
    `INSERT INTO c3_saved VALUES (?1, ?2, unixepoch()) ON CONFLICT(name) DO UPDATE SET src = excluded.src, at = excluded.at`
 Back on the panel:
    `UPDATE c3_script SET rev = max(rev + 1, unixepoch()), state = NULL, name = ?1, src = (SELECT src FROM c3_saved WHERE name = ?1) WHERE chan = 'launch' AND EXISTS (SELECT 1 FROM c3_saved WHERE name = ?1)`
+
+## Progress on the panel
+
+While something takes longer than half a minute, show how far it is, over whatever runs (st: 1 busy, 2 done: a green flash, 3 failed: red, 0 away).
+A step at each real stage (written, built, pushed, live), never a made-up number:
+   `INSERT INTO c3_progress VALUES ('launch', unixepoch(), ?1, ?2, unixepoch()) ON CONFLICT(chan) DO UPDATE SET rev = max(rev + 1, unixepoch()), pct = excluded.pct, st = excluded.st, at = excluded.at`

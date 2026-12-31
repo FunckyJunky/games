@@ -25,6 +25,7 @@ function tables(env) {
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_select (chan TEXT PRIMARY KEY, app TEXT NOT NULL, at INTEGER NOT NULL)`),
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_lock (k TEXT PRIMARY KEY, salt TEXT NOT NULL, hash TEXT NOT NULL, epoch INTEGER NOT NULL, at INTEGER NOT NULL)`),
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_script (chan TEXT PRIMARY KEY, rev INTEGER NOT NULL, name TEXT NOT NULL, src TEXT NOT NULL, state TEXT)`),
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_progress (chan TEXT PRIMARY KEY, rev INTEGER NOT NULL, pct INTEGER NOT NULL, st INTEGER NOT NULL, at INTEGER NOT NULL)`),
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_fail (ip TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)`),
     ]).catch((e) => { ready = null; throw e; });
   }
@@ -133,8 +134,11 @@ export async function handleC3(request, env, url) {
     const st = str(url.searchParams.get("st"), 160);          // how that script went on the board: OK, or its error
     const same = row && String(row.rev) === url.searchParams.get("have");
     if (same && st && st !== row.state) await env.DB.prepare(`UPDATE c3_script SET state = ?2 WHERE chan = ?1 AND rev = ?3`).bind(chan, st, row.rev).run();
+    const pr = await env.DB.prepare(`SELECT rev, pct, st, at FROM c3_progress WHERE chan = ?1`).bind(chan).first();
+    const prog = pr && url.searchParams.has("p") && String(pr.rev) !== url.searchParams.get("p") && Date.now() - pr.at * 1000 < 900000 ? { rev: pr.rev, pct: pr.pct, st: pr.st } : null;
+    if ((!row || same) && prog) return json({ prog });
     if (!row || same) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
-    return json({ rev: row.rev, name: row.name, src: row.src });
+    return json({ rev: row.rev, name: row.name, src: row.src, ...(prog ? { prog } : {}) });
   }
   if (url.pathname !== "/api/c3/status") return json({ error: "not found" }, 404);
   const now = Date.now();
