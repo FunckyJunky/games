@@ -95,7 +95,7 @@ static void uiTask(void*) {
     vTaskDelay(pdMS_TO_TICKS(25));
   }
 }
-static uint8_t key(uint32_t ms) { uint8_t k = 0; xQueueReceive(keys, &k, pdMS_TO_TICKS(ms)); return k; }
+static uint8_t key(uint32_t ms) { uint8_t k = 0; launcherUsb(); xQueueReceive(keys, &k, pdMS_TO_TICKS(ms)); return k; }
 
 // ------------------------------------------------------------------ the app in the slot
 static String ownIcon() { return String(launcherAppIcon()); }

@@ -67,7 +67,14 @@
   .app h2 { font-size: 22px; }
   .pick { text-align: center; color: #4f9fb8; margin: 22px 0; text-shadow: none; }
   .frame { width: 100%; height: 240px; border: 0; display: block; background: #05020f; }
-  .inst { margin: 14px 0 8px; }
+  .inst { margin: 14px 0 8px; } .inst[hidden] { display: none; }
+  .cm-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0; }
+  .cm-pick .v.on { color: #2be850; }
+  .cm-net { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin: 6px 0; }
+  .cm-net input { font: inherit; font-size: 22px; width: 100%; box-sizing: border-box; min-width: 0; background: #000; color: #d6f6ff; border: 1px solid #2a6a80; padding: 4px 8px; }
+  @media (max-width: 520px) { .cm-net { grid-template-columns: 1fr auto; } .cm-net input:first-child { grid-column: 1 / -1; } }
+  .cm-say { font-size: 24px; color: #ffcf5a; margin: 8px 0; } .cm-say.ok { color: #2be850; } .cm-say.bad { color: #ff6a5a; }
+  .cm-known { border: 1px solid #2a6a80; padding: 6px 10px; margin: 6px 0; } .cm-known div { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .inst-cv { width: 100%; display: block; border: 3px double #2a6a80; background: #020608; }
   .inst-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 0; margin: 8px 0; counter-reset: st; }
   .inst-steps li { margin: 0; font-size: 19px; color: #2a6a80; border: 1px solid #12303c; padding: 0 8px; text-shadow: none; counter-increment: st; }
@@ -97,8 +104,8 @@
 
   <nav class="menu" id="menu">
     <h2>APPS</h2>
-    <button class="tile" data-app="launcher"><canvas width="52" height="52" data-icon="launcher"></canvas><b>LAUNCHER</b>
-      <small>stays on the board; every app comes over WiFi, one at a time: PET, MATRIX, CAMPFIRE...</small><span class="v" data-ver="manifest-launcher.json"></span></button>
+    <button class="tile" data-app="launcher"><canvas width="52" height="52" data-icon="launcher"></canvas><b>CLOUD MATRIX</b>
+      <small>the panels Claude draws on, over WiFi. Pick number 1 or 2, set the WiFi, done</small><span class="v" data-ver="manifest-launcher.json"></span></button>
     <button class="tile" data-app="matrix"><canvas width="52" height="52" data-icon="matrix"></canvas><b>MATRIX</b>
       <small>NOTIFY, ALARM and MUSIC MATRIX in one app, with a web app for every setting</small><span class="v" data-ver="manifest-matrix.json"></span></button>
     <button class="tile" data-app="notify"><canvas width="52" height="52" data-icon="notify"></canvas><b>NOTIFY MATRIX</b>
@@ -120,24 +127,37 @@
   <p class="pick" id="pick">&#9650; PICK AN APP &#9650;</p>
 
   <section class="app" id="app-launcher" hidden>
-    <h1>LAUNCHER <span data-ver="manifest-launcher.json"></span></h1>
-  <p>Put this on the board <b>once</b>. It stays there, and from then on it gets its apps from error.blue over WiFi, one at a
-  time: Claude sends one from the chat, or you pick one on <a href="/c3/#launch">error.blue/c3</a> or on the board itself.</p>
-  <ol>
-    <li>Press <b>INSTALL LAUNCHER</b> and pick the board's port (<i>USB JTAG/serial debug unit</i>, or COMx). Your settings and
-      the paired iPhone are kept.</li>
-    <li>Screen says <b>PHONE SETUP</b>? On your phone, join the WiFi <b>ERROR-LINK-XXXX</b>. The page opens by itself, or open
-      <b>192.168.4.1</b>. Tap your WiFi, type the password, SAVE. (A WiFi it still knows from before is used at once.)</li>
-    <li>It fetches the app that is ready for it (now: <b>PET</b>) and starts it.</li>
-  </ol>
-  <div class="inst" data-app="launcher" data-manifest="manifest-launcher.json" data-label="LAUNCHER" data-erase="0" data-next="Now set the WiFi from your phone if the screen says PHONE SETUP (step 2 above). Its first app comes by itself."></div>
+    <h1>CLOUD MATRIX <span data-ver="manifest-launcher.json"></span></h1>
+  <p>An ESP32-C3 board with a 16x16 LED panel, on WiFi. Claude sends it pictures, games and apps from the chat. Each panel has its
+  own number, so they can show different things. <b>Which one is on the cable?</b></p>
+  <div class="cm-pick">
+    <button class="tile" data-cm="1"><canvas width="52" height="52" data-icon="cm1"></canvas><b>MATRIX 1</b><small>the first panel</small><span class="v" data-cmst="launch">...</span></button>
+    <button class="tile" data-cm="2"><canvas width="52" height="52" data-icon="cm2"></canvas><b>MATRIX 2</b><small>the second panel</small><span class="v" data-cmst="launch2">...</span></button>
+  </div>
+  <div id="cmBody" hidden>
+    <h2>1. THE WIFI OF <span class="cm-name"></span></h2>
+    <p class="dim">Home, the office, somewhere else: fill in as many as you like (8 at most). The board remembers them all and takes the one that is
+      there. They go over the cable to the board only, and are not kept on this page. Leave it empty to keep what the board already knows.</p>
+    <div id="cmNets"></div>
+    <p><button class="btn sm" id="cmAdd">+ ANOTHER WIFI</button></p>
+    <h2>2. PUT IT ON THE BOARD</h2>
+    <p>Press the button and pick the board's port (<i>USB JTAG/serial debug unit</i>, or COMx). After the program the WiFi follows by itself.
+      It is also how you update: the WiFis the board knows stay.</p>
+    <div class="inst" data-cmi="1" data-app="cm1" data-manifest="manifest-launcher.json" data-label="CLOUD MATRIX 1" data-erase="0"></div>
+    <div class="inst" data-cmi="2" data-app="cm2" data-manifest="manifest-launcher2.json" data-label="CLOUD MATRIX 2" data-erase="0"></div>
+    <div id="cmSay" class="cm-say"></div>
+    <div id="cmKnown"></div>
+    <h2>ONLY THE WIFI</h2>
+    <p>For a board that has this version already: fill in the WiFi above, then press this. It also shows which WiFis the board knows.</p>
+    <p><button class="btn sm" id="cmOnly">SET THE WIFI</button></p>
+  </div>
   <h2>ON THE BOARD</h2>
   <ul>
-    <li><b>To the launcher:</b> tap <b>BOOT</b> (PLAYER), or hold it 1 second until the blue light comes on, then let go (the other apps;
-      in MATRIX: 6 seconds). Or tap it while the board starts.</li>
-    <li><b>In the launcher:</b> every tap on BOOT shows the next app. Leave it, and after 3 seconds that one opens. No holding.</li>
-    <li><b>Another WiFi:</b> tap until the screen says <b>WIFI</b>, and wait. No WiFi at the start? The board asks: one tap is yes.</li>
-    <li>An app that keeps crashing brings you back to the launcher.</li>
+    <li><b>To the menu:</b> tap <b>BOOT</b> (PLAYER), or hold it 1 second until the blue light comes on, then let go (the other apps;
+      in MATRIX: 6 seconds). Every tap shows the next app; leave it, and after 3 seconds that one opens.</li>
+    <li><b>Another WiFi without a computer:</b> tap until the screen says <b>WIFI</b>, and wait. Then on your phone join <b>ERROR-LINK-XXXX</b>
+      and pick your WiFi there. That one is remembered too.</li>
+    <li>An app that keeps crashing brings you back to the menu. Other apps than the PLAYER: <a href="/c3/#launch">error.blue/c3</a>.</li>
   </ul>
   </section>
 
@@ -548,6 +568,7 @@
     try { document.getElementById('svframe').contentWindow.svClose(); } catch (e) {}
     try { document.getElementById('mxframe').contentWindow.mxClose(); } catch (e) {}
     try { window.nmRelease && window.nmRelease(); } catch (e) {}
+    try { window.cmClose && window.cmClose(); } catch (e) {}
   };
   window.c3Release = release;
   const fitFrames = () => $$('.app:not([hidden]) iframe.frame').forEach(f => {
@@ -590,6 +611,8 @@
 
   // the tiles' icons: 16x16 LED dots
   const ICONS = window.C3ICONS = {
+    cm1: ['', '      ##', '     ###', '    ####', '      ##', '      ##', '      ##', '      ##', '      ##', '      ##', '    ######', '    ######'],
+    cm2: ['', '    ######', '   ########', '   ##    ##', '         ##', '        ##', '      ###', '     ##', '    ##', '   ##', '   ########', '   ########'],
     launcher: ['', '  #####  #####', '  #####  #####', '  #####  #####', '  #####  #####', '  #####  #####', '', '', '  #####    #', '  #####    #', '  #####  #####', '  #####    #',
                '  #####    #'],
     notify: ['', '  ##########', ' ############', '##############', '##..##..##..##', '##..##..##..##', '##############',
@@ -609,7 +632,7 @@
     test: ['################', '#.#.#.#.#.#.#.#.', '################', '.#.#.#.#.#.#.#.#', '################', '#.#.#.#.#.#.#.#.',
            '################', '.#.#.#.#.#.#.#.#', '################', '#.#.#.#.#.#.#.#.', '################', '.#.#.#.#.#.#.#.#'],
   };
-  const COLS = window.C3COLS = { launcher: ['#2be850', '#ffb347'], alarm: ['#ff6a00', '#ffb347'],  notify: ['#25d366', '#9fe6ff'], music: ['#ff5fa8', '#a066ff'], flight: ['#5fd7ff', '#ffb347'], servo: ['#ff9a1a', '#ffd58a'], matrix: ['#ffc46b', '#73f0c4'],
+  const COLS = window.C3COLS = { cm1: ['#5fd7ff', '#2be850'], cm2: ['#ff5fa8', '#ffb347'], launcher: ['#2be850', '#ffb347'], alarm: ['#ff6a00', '#ffb347'],  notify: ['#25d366', '#9fe6ff'], music: ['#ff5fa8', '#a066ff'], flight: ['#5fd7ff', '#ffb347'], servo: ['#ff9a1a', '#ffd58a'], matrix: ['#ffc46b', '#73f0c4'],
                  link: ['#9fe6ff', '#4f9fb8'], test: ['#ff4040', '#40ff70', '#4080ff', '#ffffff'] };
   $$('canvas[data-icon]').forEach(cv => {
     const k = cv.dataset.icon, rows = ICONS[k], cols = COLS[k], g = cv.getContext('2d'), c = 52 / 16;
@@ -624,6 +647,133 @@
         g.beginPath(); g.arc(x * c + c / 2, y * c + c / 2, c * 0.36, 0, 6.2832); g.fill();
       }
   });
+})();
+</script>
+<script>
+// CLOUD MATRIX 1 / 2: which panel, its WiFis, and what the board says. The launcher on the board listens to the cable for some seconds after a
+// restart from here (ErrorLink.cpp: usbLine): @CM? -> @CM {chan, nets: [names]}, @WIFI {ssid, pass}, @FORGET {ssid}, @GO -> @ONLINE {ssid, ip} / @OFFLINE.
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], sleep = ms => new Promise(r => setTimeout(r, ms));
+  const enc = new TextEncoder(), chanOf = n => n > 1 ? 'launch' + n : 'launch';
+  let cm = 0, busy = false, L = null;             // L: the open cable {port, writer, lines, chan}
+  const say = (t, c) => { $('#cmSay').textContent = t || ''; $('#cmSay').className = 'cm-say ' + (c || ''); };
+  function row() {
+    const n = $$('#cmNets .cm-net').length; if (n >= 8) return;
+    const d = document.createElement('div'); d.className = 'cm-net';
+    d.innerHTML = '<input placeholder="name of the WiFi" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"><input type="password" placeholder="password" maxlength="64" autocomplete="new-password"><button class="btn sm" title="show the password">SHOW</button>';
+    const [a, p] = d.querySelectorAll('input'), b = d.querySelector('button');
+    b.onclick = () => { p.type = p.type === 'password' ? 'text' : 'password'; b.textContent = p.type === 'password' ? 'SHOW' : 'HIDE'; };
+    $('#cmNets').append(d);
+  }
+  row(); $('#cmAdd').onclick = row;
+  const typed = () => $$('#cmNets .cm-net').map(d => [...d.querySelectorAll('input')].map(i => i.value)).filter(x => x[0].trim()).map(([s, p]) => ({ ssid: s.trim(), pass: p }));
+  function pick(n) {
+    cm = n; $('#cmBody').hidden = false; say(''); $('#cmKnown').textContent = '';
+    $$('[data-cm]').forEach(b => b.classList.toggle('on', +b.dataset.cm === n));
+    $$('[data-cmi]').forEach(b => { b.hidden = +b.dataset.cmi !== n; });
+    $$('.cm-name').forEach(e => { e.textContent = 'MATRIX ' + n; });
+  }
+  $$('[data-cm]').forEach(b => b.onclick = () => { if (!busy) pick(+b.dataset.cm); });
+
+  async function shut() { const l = L; L = null; if (!l) return; try { await l.reader.cancel(); } catch (e) {} try { l.writer.releaseLock(); } catch (e) {} try { await l.port.close(); } catch (e) {} }
+  window.cmClose = shut;
+  async function open(port) {
+    await port.open({ baudRate: 115200, bufferSize: 8192 });
+    const l = { port, writer: port.writable.getWriter(), reader: port.readable.getReader(), lines: [], gone: false }; L = l;
+    (async () => {
+      const dec = new TextDecoder(); let b = '';
+      try { for (;;) { const { value, done } = await l.reader.read(); if (done) break; b += dec.decode(value, { stream: true }); let k; while ((k = b.indexOf('\n')) >= 0) { l.lines.push(b.slice(0, k).trim()); b = b.slice(k + 1); } if (b.length > 4000) b = ''; } } catch (e) {}
+      l.gone = true; try { l.reader.releaseLock(); } catch (e) {}
+    })();
+    return l;
+  }
+  const send = t => L.writer.write(enc.encode(t + '\n'));
+  async function answer(re, ms) {                  // the first line that fits, or null
+    const l = L, t0 = Date.now();
+    while (Date.now() - t0 < ms && !l.gone) { const i = l.lines.findIndex(x => re.test(x)); if (i >= 0) { const x = l.lines[i]; l.lines.splice(0, i + 1); return x; } await sleep(40); }
+    return null;
+  }
+  const obj = x => { try { return JSON.parse(x.slice(x.indexOf('{'))); } catch (e) { return {}; } };
+  // the board restarts and its port comes back, sometimes as a new one: try them all until one answers
+  async function find(port, ms, chan) {
+    const t0 = Date.now(); let other = '';
+    while (Date.now() - t0 < ms) {
+      const all = [port, ...(await navigator.serial.getPorts()).filter(p => p !== port)];
+      for (const p of all) {
+        try { await open(p); } catch (e) { continue; }
+        for (let k = 0; k < 3; k++) {
+          try { await send('@CM?'); } catch (e) { break; }
+          const x = await answer(/^@CM \{/, 500);
+          if (x) { const o = obj(x); if (!chan || o.chan === chan) return o; other = o.chan; break; }
+        }
+        await shut();
+      }
+      await sleep(300);
+    }
+    return other ? { other } : null;
+  }
+  function known(o) {
+    const box = $('#cmKnown'); box.textContent = '';
+    const d = document.createElement('div'); d.className = 'cm-known'; box.append(d);
+    const h = document.createElement('b'); h.textContent = (o.nets || []).length ? 'WIFIS THIS BOARD KNOWS' : 'THIS BOARD KNOWS NO WIFI YET'; d.append(h);
+    (o.nets || []).forEach(n => {
+      const r = document.createElement('div'), t = document.createElement('span'), b = document.createElement('button');
+      t.textContent = n; b.className = 'btn sm'; b.textContent = 'FORGET'; r.append(t, b); d.append(r);
+      b.onclick = async () => { if (!L) { say('The cable is let go: press SET THE WIFI first.'); return; } await send('@FORGET ' + JSON.stringify({ ssid: n })); const x = await answer(/^@CM \{/, 2000); if (x) known(obj(x)); };
+    });
+  }
+  async function wifi(o) {
+    const own = o.chan === 'launch' ? 1 : +String(o.chan).slice(6) || 0;
+    if (own && own !== cm) pick(own);              // the board on the cable is the other one
+    known(o);
+    const nets = typed();
+    for (const n of nets.slice().reverse()) {      // the first one typed goes last: that is the one it tries first
+      await send('@WIFI ' + JSON.stringify(n));
+      const x = await answer(/^@(CM \{|BAD)/, 3000);
+      if (!x || x[1] === 'B') { say('The board did not take the WiFi "' + n.ssid + '".', 'bad'); return; }
+      o = obj(x);
+    }
+    known(o);
+    if (!(o.nets || []).length) { say('No WiFi yet. Fill one in above and press SET THE WIFI.', 'bad'); return; }
+    say('The board looks for its WiFi...');
+    await send('@GO');
+    const x = await answer(/^@(ONLINE|OFFLINE)/, 60000);
+    if (x && x.startsWith('@ONLINE')) {
+      const w = obj(x); await shut(); $('#cmNets').textContent = ''; row();
+      say('ON WIFI "' + w.ssid + '". MATRIX ' + cm + ' fetches its app now: that takes a minute.', 'ok');
+    } else if (x) say('Saved, but none of these WiFis let it in here. At another place it will still try them. Is the password right? Type it again and press SET THE WIFI.', 'bad');
+    else { await shut(); say('The board stopped answering. Press SET THE WIFI to try again.', 'bad'); }
+  }
+  async function go(port, fresh) {
+    if (busy) return; busy = true;
+    try {
+      await shut();
+      if (!fresh) {                                // a restart, from the cable
+        say('Restarting the board...');
+        await open(port);
+        try { await port.setSignals({ dataTerminalReady: false, requestToSend: true }); await sleep(120); await port.setSignals({ requestToSend: false }); } catch (e) {}
+        await sleep(200); await shut();
+      }
+      say('Looking for the board...');
+      const o = await find(port, fresh ? 15000 : 9000, fresh ? chanOf(cm) : '');
+      if (!o || o.other) { say(fresh ? 'The program is on it. For the WiFi, press SET THE WIFI below.' : 'The board does not answer. Does it have this version? Install it first (step 2).', 'bad'); return; }
+      await wifi(o);
+    } catch (e) { await shut(); say('That did not work: ' + e.message, 'bad'); }
+    finally { busy = false; }
+  }
+  document.addEventListener('installed', e => { if (/^cm\d$/.test(e.detail.app)) go(e.detail.port, true); });
+  $('#cmOnly').onclick = async () => {
+    if (!('serial' in navigator)) { say("This browser can't talk to USB boards: use Chrome or Edge on a computer.", 'bad'); return; }
+    if (L && !busy) { busy = true; try { await send('@CM?'); const x = await answer(/^@CM \{/, 1000); if (x) { await wifi(obj(x)); return; } } catch (e) {} finally { busy = false; } }
+    let port; try { window.c3Release && window.c3Release(); port = await navigator.serial.requestPort(); } catch (e) { return; }
+    go(port, false);
+  };
+  async function online() {
+    if ($('#app-launcher').hidden) return;
+    const j = await fetch('/api/c3/status', { cache: 'no-store' }).then(r => r.json()).catch(() => null); if (!j) return;
+    $$('[data-cmst]').forEach(el => { const b = (j.boards || []).find(x => x.chan === el.dataset.cmst), on = b && b.ago < 75; el.textContent = on ? 'ONLINE' : b ? 'OFF' : 'NOT SEEN YET'; el.classList.toggle('on', !!on); });
+  }
+  setInterval(online, 5000); setTimeout(online, 300);
 })();
 </script>
 <script>

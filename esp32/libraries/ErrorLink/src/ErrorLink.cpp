@@ -150,6 +150,30 @@ static void hex(const uint8_t* b, int n, char* out) {
   out[n * 2] = 0;
 }
 static void setStatus(const char* s) { strncpy(sStatus, s, sizeof(sStatus) - 1); sStatus[sizeof(sStatus) - 1] = 0; }
+// The WiFis this board knows (a LAUNCHER board: home, the office, ...), the last one used first: NVS "nets", a JSON list [[ssid, pass], ...].
+// "ssid" and "pass" stay the one in use, so an app needs to know nothing of this: the launcher, which every start goes through, picks.
+#define NETS_MAX 8
+static void netsGet(JsonDocument& d) {
+  P.begin("elink", true); String s = P.getString("nets", ""); P.end();
+  if (deserializeJson(d, s) || !d.is<JsonArray>()) { d.clear(); d.to<JsonArray>(); }
+}
+static void netsPut(JsonDocument& d) { String s; serializeJson(d, s); P.begin("elink", false); P.putString("nets", s); P.end(); }
+static void netsForget(const char* ssid) {
+  JsonDocument d, n; netsGet(d); JsonArray a = n.to<JsonArray>();
+  for (JsonArray e : d.as<JsonArray>()) if (strcmp(e[0] | "", ssid)) a.add(e);
+  netsPut(n);
+}
+static void netsAdd(const char* ssid, const char* pass) {
+  if (!ssid[0]) return;
+  JsonDocument d, n; netsGet(d);
+  JsonArray a = n.to<JsonArray>(), f = a.add<JsonArray>();
+  f.add(ssid); f.add(pass);
+  for (JsonArray e : d.as<JsonArray>()) if (strcmp(e[0] | "", ssid) && a.size() < NETS_MAX) a.add(e);
+  String was, is; serializeJson(d, was); serializeJson(n, is);
+  if (was != is) netsPut(n);
+}
+static void (*usbLook)() = nullptr;                // the launcher's: usbPoll
+static bool usbTalks = false;                      // the page on the computer is there (error.blue/c3/flash)
 static void hostFromName() {                       // WiFi host name: letters, digits and '-' only
   int j = 0;
   for (int i = 0; sName[i] && j < (int)sizeof(sHost) - 1; i++) {
@@ -458,6 +482,7 @@ static bool phoneSetup() {
   while (!done) {
     dns.processNextRequest();
     web.handleClient();
+    if (usbLook) usbLook();
     scanCheck();
     uint32_t now = millis();
     if (!joining && !joinedOk && !scanning && now - scanAt > 30000) scanStart();
@@ -467,6 +492,7 @@ static bool phoneSetup() {
         strlcpy(sSsid, jSsid, sizeof(sSsid));
         strlcpy(sPass, jPass, sizeof(sPass));
         saveCfg();
+        if (sLauncher) netsAdd(sSsid, sPass);
         snprintf(gMsg, sizeof(gMsg), "CONNECTED TO %s (%s). THE BOARD STARTS ITS APP NOW.", sSsid, WiFi.localIP().toString().c_str());
         Serial.printf("[link] WiFi OK: %s\n", WiFi.localIP().toString().c_str());
       } else if (now - joinAt > 20000) {
@@ -771,12 +797,53 @@ void home() {
 bool hosted() { return sHosted; }
 
 // ---- the launcher's own side
+// the saved WiFi isn't there: look which of the known ones are, and take the strongest that lets us in
+static bool netsPick(uint32_t ms) {
+  JsonDocument d; netsGet(d);
+  JsonArray a = d.as<JsonArray>();
+  WiFi.disconnect(false); delay(100);
+  int n = WiFi.scanNetworks();
+  bool tried[NETS_MAX + 1] = {};
+  for (int t = 0; t < 3; t++) {
+    int best = -1, rssi = -999, k = 0;
+    for (JsonArray e : a) {
+      if (k > NETS_MAX) break;
+      for (int i = 0; i < n; i++) if (!tried[k] && WiFi.SSID(i) == (const char*)(e[0] | "") && WiFi.RSSI(i) > rssi) { best = k; rssi = WiFi.RSSI(i); }
+      k++;
+    }
+    if (best < 0) break;
+    tried[best] = true;
+    char ssid[33], pass[65];
+    strlcpy(ssid, a[best][0] | "", sizeof(ssid)); strlcpy(pass, a[best][1] | "", sizeof(pass));
+    Serial.printf("[launcher] WiFi: trying %s (%d dBm)\n", ssid, rssi);
+    wifiJoin(ssid, pass);
+    if (wifiWait(ms)) {
+      strlcpy(sSsid, ssid, sizeof(sSsid)); strlcpy(sPass, pass, sizeof(sPass));
+      saveCfg(); netsAdd(sSsid, sPass);
+      WiFi.scanDelete();
+      return true;
+    }
+    WiFi.disconnect(false); delay(100);
+  }
+  WiFi.scanDelete();
+  if (sSsid[0]) wifiJoin(sSsid, sPass);            // none: keep trying the last one
+  return false;
+}
 static bool netUp(uint32_t ms) {
 #ifdef LINK_SIM
   delay(300); return false;
 #endif
   if (!sSsid[0]) return false;
-  if (WiFi.status() != WL_CONNECTED) { wifiStart(); if (!wifiWait(ms)) return false; }
+  if (WiFi.status() != WL_CONNECTED) {
+    static uint32_t pickAt = 0;
+    bool pick = sLauncher && ms >= 1500 && (!pickAt || millis() - pickAt > 60000);   // (looking takes some seconds: not at every check of the menu)
+    wifiStart();
+    if (!wifiWait(pick && ms > 6000 ? 6000 : ms)) {
+      if (!pick) return false;
+      pickAt = millis() | 1;
+      if (!netsPick(9000)) return false;
+    }
+  }
   strlcpy(sIp, WiFi.localIP().toString().c_str(), sizeof(sIp));
   sOnline = true;
   linkMake();
@@ -823,13 +890,76 @@ static bool hostInstall(const char* app, const char* name, const char* path, uin
   return ok;
 }
 
+// ---- the page on the computer (error.blue/c3/flash) sets the WiFis over the USB cable, a line at a time. Passwords only go in, never out.
+//   @CM?  ->  @CM {"chan", "name", "build", "nets": [names]}      @WIFI {"ssid", "pass"}  ->  @CM ...      @FORGET {"ssid"}  ->  @CM ...
+//   @GO   ->  @JOINING, then @ONLINE {"ssid", "ip"} and on with the app, or @OFFLINE and it waits for another try
+static void usbSay() {
+  JsonDocument d, n; netsGet(n);
+  d["chan"] = sChan; d["name"] = sName; d["build"] = sBuild;
+  JsonArray a = d["nets"].to<JsonArray>();
+  for (JsonArray e : n.as<JsonArray>()) a.add(e[0]);
+  String s; serializeJson(d, s); Serial.println("@CM " + s);
+}
+static void usbLine(char* l) {
+  char* arg = strchr(l, ' '); if (arg) *arg++ = 0;
+  JsonDocument d; if (arg && deserializeJson(d, arg)) d.clear();
+  const char* ssid = d["ssid"] | ""; const char* pass = d["pass"] | "";
+  if (!strcmp(l, "@CM?")) { usbTalks = true; usbSay(); }
+  else if (!strcmp(l, "@WIFI")) {
+    if (!ssid[0] || strlen(ssid) > 32 || strlen(pass) > 64) { Serial.println("@BAD"); return; }
+    netsAdd(ssid, pass);
+    strlcpy(sSsid, ssid, sizeof(sSsid)); strlcpy(sPass, pass, sizeof(sPass));
+    saveCfg(); usbSay();
+  } else if (!strcmp(l, "@FORGET")) {
+    netsForget(ssid);
+    if (!strcmp(sSsid, ssid)) {                    // the one in use: the next on the list takes its place
+      JsonDocument n; netsGet(n);
+      strlcpy(sSsid, n[0][0] | "", sizeof(sSsid)); strlcpy(sPass, n[0][1] | "", sizeof(sPass));
+      saveCfg();
+    }
+    usbSay();
+  } else if (!strcmp(l, "@GO")) {
+    Serial.println("@JOINING");
+    WiFi.disconnect(false); delay(100);
+    if (gWeb) WiFi.softAPdisconnect(true);
+    WiFi.mode(WIFI_STA); wifiStart();
+    bool ok = wifiWait(12000) || netsPick(9000);
+    if (ok) {
+      JsonDocument o; o["ssid"] = sSsid; o["ip"] = WiFi.localIP().toString();
+      String s; serializeJson(o, s); Serial.println("@ONLINE " + s);
+    } else Serial.println("@OFFLINE");
+    Serial.flush(); delay(300);
+    if (ok) { R.mode = M_CHECK; ESP.restart(); }
+    if (gWeb) { R.mode = M_SETUP; ESP.restart(); }
+  }
+}
+static void usbPoll() {
+  static char b[240]; static int n = 0;
+  while (Serial.available()) {
+    int c = Serial.read();
+    if (c == '\n' || c == '\r') { b[n < 239 ? n : 239] = 0; if (n && n < 239 && b[0] == '@') usbLine(b); n = 0; }
+    else if (n < 239) b[n++] = c;
+  }
+}
+void launcherUsb() { usbPoll(); }
+
 int launcherBegin(void (*paint)(const char*, const char*, int)) {
   Serial.begin(115200);
   sLauncher = true;
+  usbLook = usbPoll;
   hPaint = paint;
   ids("LAUNCHER");
   loadCfg();
   strlcpy(sCrash, getStr("crash").c_str(), sizeof(sCrash));
+  bool fresh = getStr("host") != sElf;             // the first start after an install over USB
+#ifdef LAUNCH_BOARD                                // this installer is of one panel, CLOUD MATRIX 1, 2, ...: from now on the board is that one
+  if (fresh) {
+    if (LAUNCH_BOARD > 1) snprintf(sChan, sizeof(sChan), "launch%d", LAUNCH_BOARD); else strcpy(sChan, "launch");
+    snprintf(sName, sizeof(sName), "CLOUD MATRIX %d", LAUNCH_BOARD);
+    saveCfg();
+  }
+#endif
+  { JsonDocument d; netsGet(d); if (!d.size()) netsAdd(sSsid, sPass); }   // the one it had before there was a list
   hostFromName();
   pinMode(BOOT_PIN, INPUT_PULLUP);
   pinMode(LED_PIN, OUTPUT);
@@ -860,6 +990,18 @@ int launcherBegin(void (*paint)(const char*, const char*, int)) {
   P.end();
   Serial.printf("\n[launcher] build %s  board %s  channel %s  %s  mode %d  crashes %d  app: %s %.8s\n",
                 sBuild, sId, sChan, sRst, mode, R.crashes, hApp[0] ? hName : "none", hElf);
+#if !defined(LINK_SIM) || defined(LINK_SIM_USB)
+  if (fresh || rr == ESP_RST_USB) {                // restarted from the computer: its page may have WiFis for us
+    uint32_t t0 = millis(), n = 0;
+    while (millis() - t0 < (usbTalks ? 600000u : fresh ? 12000u : 5000u)) {
+      if (Serial.available()) t0 = millis();
+      usbPoll();
+      if (digitalRead(BOOT_PIN) == LOW) break;     // BOOT: on without
+      if (!usbTalks && ++n % 100 == 0) Serial.println("@HELLO");
+      delay(5);
+    }
+  }
+#endif
   if (mode == M_SETUP || (!sSsid[0] && mode == M_NONE && !crashed && !(rr == ESP_RST_SW && hApp[0]))) phoneSetup();
   if (mode == M_UPDATE) {                          // the app saw something new: launcherCheck() gets it
     if (strncmp(R.failElf, R.elf, 16)) { strlcpy(R.failElf, R.elf, sizeof(R.failElf)); R.failN = 0; }

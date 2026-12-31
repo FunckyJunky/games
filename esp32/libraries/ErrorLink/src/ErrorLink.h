@@ -45,6 +45,7 @@ namespace ErrorLink {
   bool launcherInstall(const LaunchApp& a);        // one of them into the slot
   void launcherStart();                            // run the app in the slot (returns only when there is none)
   void launcherSetup();                            // PHONE SETUP: the WiFi and its password
+  void launcherUsb();                              // the page on the computer may set the WiFis: look at the cable
   void launcherForgive();                          // forget the crashes
   const char* launcherAppId();                     // "" = the slot is empty
   const char* launcherAppName();

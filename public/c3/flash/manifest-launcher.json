@@ -1,6 +1,6 @@
 {
-  "name": "LAUNCHER (ESP32-C3 OLED + 16x16 panel on GPIO3): one app at a time, over WiFi",
-  "version": "530574fe",
+  "name": "CLOUD MATRIX 1 (ESP32-C3 OLED + 16x16 panel on GPIO3): one app at a time, over WiFi",
+  "version": "7811b475",
   "new_install_prompt_erase": false,
   "builds": [
     {

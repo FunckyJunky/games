@@ -84,7 +84,7 @@ async function select(request, env, url) {
   const now = Date.now();
   if (request.method === "GET") {
     const chans = {};
-    for (const ch of ["main", "board2", "launch"]) {
+    for (const ch of ["main", "board2", "launch", "launch2"]) {
       const r = await resolveChan(env, url, ch);
       if (r) chans[ch] = { app: r.app, name: r.fw.name, elf: r.fw.elf, size: r.fw.size, at: r.at, from: r.from };
     }

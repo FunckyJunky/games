@@ -56,18 +56,18 @@
     <span id="lockSaved" class="dim"></span>
     <div id="msg"></div>
   </div>
-  <h2 id="launch">FOR THE LAUNCHER</h2>
-  <p class="dim">The board with the LED panel and the launcher on it. A new app takes the place of the one before.</p>
+  <h2 id="launch">FOR THE CLOUD MATRIX</h2>
+  <p class="dim">The boards with an LED panel, CLOUD MATRIX 1 and 2. A new app takes the place of the one before.</p>
   <div id="lapps"><div class="dim">...</div></div>
   <h2>FOR BOARD 1 AND BOARD 2</h2>
   <div id="apps"><div class="dim">...</div></div>
 
   <h2>A NEW BOARD</h2>
-  <p>Once, over USB: <a href="flash/">error.blue/c3/flash</a> (INSTALL LAUNCHER or ERROR-LINK), then the WiFi from your phone.</p>
+  <p>Once, over USB: <a href="flash/">error.blue/c3/flash</a> (CLOUD MATRIX, with its WiFi in the same place, or ERROR-LINK).</p>
 </main>
 <script>
-const BOARDS = [['LAUNCHER', 'launch'], ['BOARD 1', 'main'], ['BOARD 2', 'board2']];
-const isL = ch => ch === 'launch';                 // the LAUNCHER board has its own list of apps (/c3/launch/apps.json)
+const BOARDS = [['CLOUD MATRIX 1', 'launch'], ['CLOUD MATRIX 2', 'launch2'], ['BOARD 1', 'main'], ['BOARD 2', 'board2']];
+const isL = ch => ch.startsWith('launch');         // the CLOUD MATRIX boards (LED panel + launcher) have their own list of apps (/c3/launch/apps.json)
 const appsOf = ch => isL(ch) ? S.lapps : S.apps;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

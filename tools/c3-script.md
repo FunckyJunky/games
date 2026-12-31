@@ -51,3 +51,19 @@ Keep big tables out of scripts (a table for each dot = 30 kB): pack a colour in 
 4. A new picture runs on the PC first (sim/run.cpp, a few seconds), then goes to the board: a red ! and a second try take longer. A tiny
    change (move a dot, another colour, slower) goes straight to the board. The user agreed to this on 31 December.
 5. The newest wish comes first; a wish that a later one makes pointless is dropped.
+
+## Two panels (CLOUD MATRIX 1 and 2)
+
+Channel `launch` is number 1, `launch2` number 2; both have their own row in c3_script (and c3_progress, c3_status by `chan`). "matrix 2" or "de tweede" = launch2; without a number: 1.
+One wide picture (32 x 16), only when he asks for it: send both the same script with `local PART = 0` (left) or `1` (right), draw at `x - 16 * PART`, and take the time from the
+clock both boards have, not from `t` (each script starts at its own moment):
+
+```lua
+local ls, base, at = -1, 0, 0
+local function wall()                               -- seconds of the day; right after the first tick of the clock
+  local h, m, s = time() if not h then return ms() / 1000 end
+  if s ~= ls then ls, base, at = s, h * 3600 + m * 60 + s, ms() end
+  return base + min(0.999, (ms() - at) / 1000)
+end
+```
+Not tried on two boards yet (31 December).

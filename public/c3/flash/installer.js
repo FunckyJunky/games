@@ -136,7 +136,7 @@ class Installer {
       await sleep(900);
       this.set('done', `${this.label}${this.version && /^[0-9.]+$/.test(this.version) ? ' ' + this.version : ''} is on the board.`,
         (this.el.dataset.next || '') + ' It doesn\'t start by itself? Press <b>RST</b> on the board once.');
-      this.el.dispatchEvent(new CustomEvent('installed', { bubbles: true, detail: { app: this.app } }));
+      this.el.dispatchEvent(new CustomEvent('installed', { bubbles: true, detail: { app: this.app, port } }));
     } catch (e) {
       try { if (transport) await transport.disconnect(); } catch (e2) {}
       const m = String((e && e.message) || e);
