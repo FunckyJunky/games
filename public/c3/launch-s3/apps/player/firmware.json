@@ -1,10 +1,10 @@
 {
   "name": "PLAYER",
-  "elf": "f970989811dd3fca2052f2053cfe8fe5e494f8140e034277c8e82e50fa01156d",
-  "path": "/c3/launch-s3/apps/player/app.bin?v=83977537",
-  "size": 1336800,
-  "md5": "8397753746448c73e0f17476cd9909fa",
-  "notes": "Panel 3: rows the right way round",
-  "date": "2026-12-31T19:20:11Z",
+  "elf": "cd39f8c6134a94bb2006a78d70b0d220d7394a9eadd8301564b0ddf24af030d8",
+  "path": "/c3/launch-s3/apps/player/app.bin?v=c2bf929a",
+  "size": 1336288,
+  "md5": "c2bf929ad76fb027427287f35dfe3bc8",
+  "notes": "Scripts straight into a file: bigger ones fit",
+  "date": "2026-12-31T19:56:55Z",
   "icon": "00000000000000000cccccccccccccc00c000000000000c00c0b0000000000c00c00b000000000c00c000b00000000c00c00b000000000c00c0b00aaa00000c00c000000000000c00c0999990ee000c00c000000000000c00c0dd0ccccc000c00c000000000000c00cccccccccccccc000000000000000000000000000000000"
 }

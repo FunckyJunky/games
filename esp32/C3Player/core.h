@@ -2,7 +2,7 @@
 // 30 times a second. x, y from 0, top left; colours 0-255. Lua errors jump out of these functions: no C++ objects in them.
 //   cls([r,g,b])  px(x,y,r,g,b)  get(x,y)->r,g,b  rect(x,y,w,h,r,g,b)  line(x0,y0,x1,y1,r,g,b)  circle(x,y,rad,r,g,b)
 //   text(s,x,y,r,g,b)->width   small 3x5 letters   big(s,x,y,r,g,b)   5x7 figures and :
-//   hsv(h,s,v)->r,g,b (0-1)    time()->hour,min,sec,day,month,year,weekday (1 = Sunday) or nil    ms()
+//   hsv(h,s,v)->r,g,b (0-1)    time()->hour,min,sec,day,month,year,weekday (1 = Sunday),millisecond or nil    ms()
 //   bright(5-255) the whole panel, until the next restart    wiring(1: zigzag rows, 0: not) kept    oled(line1,line2,line3)
 //   save(name,number)  load_(name)->number or nil      and Lua's math, string, table, utf8, coroutine
 #pragma once
@@ -17,7 +17,7 @@
 namespace core {
 // what the board (or the PC) gives
 extern uint32_t (*ms)();
-extern bool (*now)(int out[7]);
+extern bool (*now)(int out[8]);
 extern void (*bright)(int);
 extern void (*wiring)(int);
 extern void (*save)(const char*, float);
@@ -26,6 +26,7 @@ extern float img[16][16][3];
 extern char oledL[3][19];
 extern char err[160];
 bool start(const char* src, size_t n, const char* name);   // false: err says why
+bool start(lua_Reader rd, void* ud, const char* name);     // ... read piece by piece (from a file): no copy of the script in memory
 bool frame(float t);
 void stop();
 size_t memory();
@@ -33,7 +34,7 @@ size_t memory();
 
 #ifdef CORE_IMPL
 namespace core {
-uint32_t (*ms)(); bool (*now)(int out[7]); void (*bright)(int); void (*wiring)(int); void (*save)(const char*, float); bool (*load)(const char*, float*);
+uint32_t (*ms)(); bool (*now)(int out[8]); void (*bright)(int); void (*wiring)(int); void (*save)(const char*, float); bool (*load)(const char*, float*);
 float img[16][16][3]; char oledL[3][19]; char err[160] = "";
 static lua_State* L = nullptr; static size_t used = 0; static uint32_t t0 = 0;
 #if CONFIG_IDF_TARGET_ESP32S3
@@ -86,7 +87,7 @@ static int l_hsv(lua_State* l) {
   float h = luaL_checknumber(l, 1), s = luaL_optnumber(l, 2, 1), v = luaL_optnumber(l, 3, 1);
   for (int k = 0; k < 3; k++) { float q = h * 6.f + (k == 0 ? 5 : k == 1 ? 3 : 1); q -= 6.f * floorf(q / 6.f); float m = fminf(q, 4.f - q); m = m < 0 ? 0 : m > 1 ? 1 : m; lua_pushnumber(l, 255.f * v * (1.f - s * m)); }
   return 3; }
-static int l_time(lua_State* l) { int o[7]; if (!now(o)) { lua_pushnil(l); return 1; } for (int k = 0; k < 7; k++) lua_pushinteger(l, o[k]); return 7; }
+static int l_time(lua_State* l) { int o[8] = { 0 }; if (!now(o)) { lua_pushnil(l); return 1; } for (int k = 0; k < 8; k++) lua_pushinteger(l, o[k]); return 8; }
 static int l_ms(lua_State* l) { lua_pushinteger(l, (int)(ms() & 0x7FFFFFFF)); return 1; }
 static int l_bright(lua_State* l) { bright((int)luaL_checknumber(l, 1)); return 0; }
 static int l_wiring(lua_State* l) { wiring((int)luaL_checknumber(l, 1)); return 0; }
@@ -108,7 +109,10 @@ static int setup(lua_State* l) {                   // (inside a pcall: running o
   for (auto& f : F) lua_register(l, f.name, f.func);
   return 0;
 }
-bool start(const char* src, size_t n, const char* name) {
+struct Buf { const char* s; size_t n; };
+static const char* bufRead(lua_State*, void* u, size_t* n) { Buf* b = (Buf*)u; *n = b->n; b->n = 0; return *n ? b->s : nullptr; }
+bool start(const char* src, size_t n, const char* name) { Buf b = { src, n }; return start(bufRead, &b, name); }
+bool start(lua_Reader rd, void* ud, const char* name) {
   stop(); err[0] = 0; memset(img, 0, sizeof img);
   L = lua_newstate(alloc, nullptr);
   if (!L) { strcpy(err, "no memory"); return false; }
@@ -118,7 +122,7 @@ bool start(const char* src, size_t n, const char* name) {
   if (lua_pcall(L, 0, 0, 0)) return fail();
   lua_sethook(L, hook, LUA_MASKCOUNT, 5000);
   char chunk[32]; snprintf(chunk, sizeof chunk, "=%s", name);
-  if (luaL_loadbufferx(L, src, n, chunk, "t") || lua_pcall(L, 0, 0, 0)) return fail();
+  if (lua_load(L, rd, ud, chunk, "t") || lua_pcall(L, 0, 0, 0)) return fail();
   if (lua_getglobal(L, "draw") != LUA_TFUNCTION) { lua_pop(L, 1); snprintf(err, sizeof err, "%s: no function draw(t)", name); return false; }
   lua_pop(L, 1);
   return true;

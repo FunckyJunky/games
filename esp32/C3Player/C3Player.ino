@@ -26,19 +26,39 @@ SET_LOOP_TASK_STACK_SIZE(16 * 1024);
 
 U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, CB_SCL, CB_SDA);
 static SemaphoreHandle_t mtx;
-static String inSrc, inName; static volatile bool fresh = false;   // from the network task to the loop
+static String inName; static volatile bool fresh = false;   // from the network task to the loop; the script itself is in the file NEW
 static volatile uint32_t rev = 0;
 static char verdict[160] = ""; static volatile bool tell = false;    // how script `rev` went, and: say it now
 static volatile uint32_t progRev = 0; static volatile int progPct = -1, progSt = 0; static volatile uint32_t progAt = 0;   // st: 0 none, 1 busy, 2 done, 3 failed, 4 thinking
 static volatile uint32_t noteRev = 0; static volatile int noteKind = 0, noteWait = 0; static volatile bool noteNew = false;   // the newest news of the chats; how many wait
 static int faceKind = 0; static uint32_t faceAt = 0, waitFrom = 0; static bool hushed = false;
 static volatile int hungry = 0;                    // 1: no memory left for the connection, the script must make room; 2: it has; 0: go on
-static String cand;                                // the new script, until it has run 2 s: then it is the good one
+// A script never stands in memory: it goes from the connection into DL, then NEW (on trial), and after 2 s of running GOOD.
+static const char* const DL = "/dl.lua", *const NEW = "/new.lua", *const GOOD = "/script.lua";   // first line: its name
+class Sink : public Stream {                       // the answer: one line of json, then the script as it is
+public:
+  String head; File f; size_t n = 0; bool body = false, bad = false;
+  size_t write(uint8_t c) override { return write(&c, 1); }
+  size_t write(const uint8_t* b, size_t len) override {
+    size_t i = 0;
+    while (!body && i < len) { char c = b[i++]; if (c == '\n') { body = true; open(); } else if (head.length() < 900) head += c; }
+    if (i < len && f) { if (f.write(b + i, len - i) != len - i) bad = true; n += len - i; }
+    return len;
+  }
+  void open();
+  int available() override { return 0; } int read() override { return -1; } int peek() override { return -1; } void flush() override {}
+};
 static bool trial = false; static uint32_t failAt = 0;
 static char name[33] = "";
 static bool ok = false;
 static uint32_t startAt = 0;
 
+void Sink::open() {
+  JsonDocument d;
+  if (deserializeJson(d, head) || !d["len"].is<int>()) return;
+  f = LittleFS.open(DL, "w");
+  if (f) { f.print(d["name"] | "script"); f.print('\n'); } else bad = true;
+}
 static void fetchTask(void*) {
   WiFiClientSecure tls;
   tls.setCACert(LINK_ROOT_CAS);
@@ -51,7 +71,7 @@ static void fetchTask(void*) {
     tell = false;
     if (WiFi.status() != WL_CONNECTED) continue;
     static char url[640];
-    snprintf(url, sizeof url, "https://error.blue/api/c3/script?chan=%s&have=%lu&p=%lu&n=%lu", ErrorLink::channel(), (unsigned long)rev, (unsigned long)progRev, (unsigned long)noteRev);
+    snprintf(url, sizeof url, "https://error.blue/api/c3/script?raw=1&chan=%s&have=%lu&p=%lu&n=%lu", ErrorLink::channel(), (unsigned long)rev, (unsigned long)progRev, (unsigned long)noteRev);
     if (verdict[0]) {
       size_t n = strlen(url); n += snprintf(url + n, sizeof url - n, "&st=");
       for (const char* c = verdict; *c && n < sizeof url - 4; c++) n += isalnum((uint8_t)*c) ? snprintf(url + n, sizeof url - n, "%c", *c) : snprintf(url + n, sizeof url - n, "%%%02X", (uint8_t)*c);
@@ -60,20 +80,24 @@ static void fetchTask(void*) {
       hungry = 1;
       for (int i = 0; i < 30 && hungry == 1; i++) vTaskDelay(pdMS_TO_TICKS(100));
     }
+    if (verdict[0]) { struct timeval tv; gettimeofday(&tv, nullptr); size_t n = strlen(url); snprintf(url + n, sizeof url - n, "&clk=%lld", (long long)tv.tv_sec * 1000 + tv.tv_usec / 1000); }   // how right its clock is
     if (!http.begin(tls, url)) { hungry = 0; continue; }
     http.setConnectTimeout(8000); http.setTimeout(8000);
     int code = http.GET();
     if (code == 200) {
-      String body = http.getString();
+      Sink k;
+      http.writeToStream(&k);
       JsonDocument d;
-      if (!deserializeJson(d, body)) {
-        body = String();
+      if (!deserializeJson(d, k.head)) {
         if (d["prog"].is<JsonObject>()) { progPct = d["prog"]["pct"] | 0; progSt = d["prog"]["st"] | 0; progRev = d["prog"]["rev"] | 0u; progAt = millis(); }
         if (d["note"].is<JsonObject>()) { noteKind = d["note"]["kind"] | 0; noteWait = d["note"]["wait"] | 0; noteRev = d["note"]["rev"] | 0u; noteNew = true; }
-        if (d["src"].is<const char*>()) {
-        xSemaphoreTake(mtx, portMAX_DELAY);
-        inSrc = d["src"] | ""; inName = d["name"] | "script"; rev = d["rev"] | 0u; verdict[0] = 0; fresh = true;
-        xSemaphoreGive(mtx);
+        bool whole = k.f && !k.bad && k.n && k.n == (size_t)(d["len"] | 0);   // cut off on the way: asked again
+        if (k.f) k.f.close();
+        if (whole) {
+          xSemaphoreTake(mtx, portMAX_DELAY);
+          LittleFS.remove(NEW);
+          if (LittleFS.rename(DL, NEW)) { inName = d["name"] | "script"; rev = d["rev"] | 0u; verdict[0] = 0; fresh = true; }
+          xSemaphoreGive(mtx);
         }
       }
     } else if (code < 0) tls.stop();
@@ -83,33 +107,33 @@ static void fetchTask(void*) {
   }
 }
 static bool nowLocal(int* o) {
-  time_t t = time(nullptr);
+  struct timeval tv; gettimeofday(&tv, nullptr);
+  time_t t = tv.tv_sec;
   if (t < 1700000000) return false;
   struct tm m; localtime_r(&t, &m);
-  o[0] = m.tm_hour; o[1] = m.tm_min; o[2] = m.tm_sec; o[3] = m.tm_mday; o[4] = m.tm_mon + 1; o[5] = m.tm_year + 1900; o[6] = m.tm_wday + 1;
+  o[0] = m.tm_hour; o[1] = m.tm_min; o[2] = m.tm_sec; o[3] = m.tm_mday; o[4] = m.tm_mon + 1; o[5] = m.tm_year + 1900; o[6] = m.tm_wday + 1; o[7] = tv.tv_usec / 1000;
   return true;
 }
 static void saveNum(const char* k, float v) { Preferences p; if (p.begin("c3play", false)) { char b[16]; strlcpy(b, k, sizeof b); if (p.getFloat(b, NAN) != v) p.putFloat(b, v); p.end(); } }
 static bool loadNum(const char* k, float* v) { Preferences p; if (!p.begin("c3play", true)) return false; char b[16]; strlcpy(b, k, sizeof b); bool h = p.isKey(b); if (h) *v = p.getFloat(b); p.end(); return h; }
 
 static bool pausedByHunger = false;
-static bool runSaved() {                           // the last good one
-  File f = LittleFS.open("/script.lua", "r");
-  if (!f || !f.size()) return false;
-  strlcpy(name, f.readStringUntil('\n').c_str(), sizeof name);
-  String s = f.readString(); f.close();
-  ok = core::start(s.c_str(), s.length(), name);
-  startAt = millis();
-  return ok;
-}
-static void failed(uint32_t now) {
-  failAt = now | 1;
-  if (trial) { trial = false; cand = String(); strlcpy(verdict, core::err, sizeof verdict); tell = true; }
-}
-static void run(const String& src) {
-  ok = core::start(src.c_str(), src.length(), name);
+struct Rd { File f; char b[256]; };
+static const char* fileRead(lua_State*, void* u, size_t* n) { Rd* r = (Rd*)u; *n = r->f.read((uint8_t*)r->b, sizeof r->b); return *n ? r->b : nullptr; }
+static bool runFile(const char* path) {
+  Rd r; r.f = LittleFS.open(path, "r");
+  if (!r.f || !r.f.size()) { ok = false; return false; }
+  strlcpy(name, r.f.readStringUntil('\n').c_str(), sizeof name);
+  ok = core::start(fileRead, &r, name);
+  r.f.close();
   startAt = millis();
   Serial.printf("[player] %s: %s\n", name, ok ? "runs" : core::err);
+  return ok;
+}
+static bool runSaved() { return runFile(GOOD); }   // the last good one
+static void failed(uint32_t now) {
+  failAt = now | 1;
+  if (trial) { trial = false; strlcpy(verdict, core::err, sizeof verdict); tell = true; }
 }
 // the bar on the bottom row, drawn on a copy: the script's own picture stays as it is
 static void progress(float (*m)[16][3], uint32_t now) {
@@ -200,17 +224,13 @@ void loop() {
   uint32_t now = millis();
   button(now);
   if (fresh) {
-    String s;
-    xSemaphoreTake(mtx, portMAX_DELAY); s = inSrc; inSrc = String(); strlcpy(name, inName.c_str(), sizeof name); fresh = false; xSemaphoreGive(mtx);
-    failAt = 0; trial = true; cand = s;
-    run(s); diagAt = 0;
+    xSemaphoreTake(mtx, portMAX_DELAY); strlcpy(name, inName.c_str(), sizeof name); fresh = false; failAt = 0; trial = true; runFile(NEW); xSemaphoreGive(mtx);
+    diagAt = 0;
     if (!ok) failed(now);
   }
   if (trial && ok && (int32_t)(now - startAt) > 2000) {       // it runs: kept, and said
     trial = false;
-    File f = LittleFS.open("/script.lua", "w");
-    if (f) { f.print(name); f.print('\n'); f.print(cand); f.close(); }
-    cand = String();
+    xSemaphoreTake(mtx, portMAX_DELAY); if (!fresh) { LittleFS.remove(GOOD); LittleFS.rename(NEW, GOOD); } xSemaphoreGive(mtx);
     strcpy(verdict, "OK"); tell = true;
   }
   if (failAt && (int32_t)(now - failAt) > 4000) {             // back to the good one; one that keeps failing: the ! stays, a try a minute
@@ -220,7 +240,7 @@ void loop() {
   if (hungry == 1) { core::stop(); pausedByHunger = true; hungry = 2; }
   if (pausedByHunger && !hungry) {                 // room was made and used: the script again, or the new one that came
     pausedByHunger = false;
-    if (!fresh) { if (trial) run(cand); else runSaved(); if (!ok) failed(now); }
+    if (!fresh) { if (trial) runFile(NEW); else runSaved(); if (!ok) failed(now); }
   }
   if (now - last >= 33) {
     last = now;
