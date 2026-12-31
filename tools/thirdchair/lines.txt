@@ -1,0 +1,39 @@
+# ElevenLabs v4: P Arthur HUhzc6T3O7ac6SwrrqL2 (Pell the clerk), W Emma Taylor S9EGwlCtMF7VXtENq79v (Wren), B and T: the two giants, once, made lower and higher by mkvoice.py
+# id | speaker | text
+t1|P|Three hundred years of war. And not one word understood.
+t2|P|Two giants. One table.
+t3|P|And you only came to bring a chair.
+t4|P|Sit down, interpreter.
+t5|P|Say it right, and we have peace.
+t6|P|Say it wrong...
+t7|P|Well. Do not say it wrong.
+a1|P|You are late. Sit down.
+a2|P|The chair is for the interpreter. You are on the chair. So you are the interpreter.
+a3|P|This is Boluma, of the Oomu. She is hungry. A hungry giant is bad for peace.
+a4|P|She uses the same word when she gives and when she takes? How odd. Write it down.
+a5|P|One day, and nobody was eaten. That is a record.
+b1|P|This is Tsk, of the Krit. He is fast. Try to keep up.
+b2|P|Turn a Krit word around, and it means the opposite. They like to save time.
+b3|P|Now the hard part. She speaks, and you say it to him, in his language.
+b4|P|Three hundred years. And the first thing they agree about is water.
+c1|P|Some things have no word. Then you must build one.
+c2|P|Water stone. I have been here so long, and I never thought of that.
+c3|P|They both have children. Nobody ever told them.
+d1|W|If you hear this, you are the new one. I am Wren. I was the interpreter before you.
+d2|W|I found something strange down here. Every stone is broken in two. Put the halves together.
+d3|W|Do you see it? Every word was only half a picture. Long ago, they had one language.
+d4|W|The war began with one wrong word. But the last door is locked, and somebody up there has the key.
+e1|P|They are angry today. The words will come fast. Do not let the bad ones pass.
+e2|P|He says: you take our children. He says that is how the war began.
+e3|P|The ships leave at sunrise. I am sorry. You have a word for that, in your language. They do not.
+f1|P|You should not be down here.
+f2|P|Yes. It was me. I was the first interpreter. I was young, and I was proud.
+f3|P|She said one word. It means give, and it means take. I had to choose. I chose in one second.
+f4|P|Three hundred years I waited for somebody to find it. I did not dare to say it myself.
+g1|P|Tell them. Please. Tell them the right word.
+g2|P|Now they know. And I have nothing to say to them. There is no word for it. Not in Oomu. Not in Krit.
+g3|P|Then make me one.
+g4|B|Sorry.
+g5|T|Sorry.
+g6|P|That week, you made eleven more chairs. Small ones.
+g7|W|I came back when I heard the news. They gave me the fourth chair.

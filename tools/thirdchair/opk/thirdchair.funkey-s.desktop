@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=The Third Chair
+Comment=Two giants, two languages, and you in the middle
+Exec=thirdchair
+Icon=thirdchair
+Terminal=false
+Type=Application
+Categories=games;
+StartupNotify=true
+
