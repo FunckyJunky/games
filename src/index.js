@@ -90,6 +90,7 @@ import { handleSleeve } from "./sleeve.js";
 import { handleTrains } from "./trains.js";
 import { handleSeek } from "./seek.js";
 import { handleKast, setKastPush } from "./kast.js";
+import { handleFoon } from "./foon.js";
 
 const GAME_RE = /^[a-z0-9-]{1,40}$/;
 const PLAYER_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -1238,6 +1239,8 @@ export default {
       if (path === "/api/trains" || path === "/api/trains/stations") return await handleTrains(request, env, url);
       // SEEK (error.blue/search): their own search engine, several search services at once (src/seek.js)
       if (path.startsWith("/api/kast/")) return await handleKast(request, env, url);
+      // The test version of the self-built phone (error.blue/other/foon), only with the owner's link (src/foon.js)
+      if (path === "/api/foon" || path === "/api/foon/ask") return await handleFoon(request, env, url);
       if (path === "/api/seek" || path.startsWith("/api/seek/")) return await handleSeek(request, env, url, ctx);
       if (path.startsWith("/api/")) return json({ error: "not found" }, 404);
 

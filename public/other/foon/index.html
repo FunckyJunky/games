@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Telefoon">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Claude-telefoon, testversie</title>
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--licht:#f3dccb;--zacht:#b0897a;--koper:#d98f6c;--klei:#b85c3e;--diep:#3a1d14;--l:max(24px,env(safe-area-inset-left));--r:max(24px,env(safe-area-inset-right))}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#000;overflow:hidden;overscroll-behavior:none}
+body{font:400 18px/1.4 "Familjen Grotesk",system-ui,sans-serif;color:var(--licht);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--licht);outline-offset:3px}
+#scherm{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:max(28px,calc(env(safe-area-inset-top) + 12px)) var(--r) max(18px,env(safe-area-inset-bottom)) var(--l)}
+#klok{font-size:clamp(84px,27vw,128px);font-weight:400;line-height:.86;letter-spacing:-.055em;margin:0 0 0 -.04em;font-variant-numeric:tabular-nums;transition:font-size .35s}
+#dag{margin:12px 0 0;color:var(--zacht)}
+.praat #klok{font-size:44px;letter-spacing:-.03em}
+/* de zijknop zit op dezelfde hoogte als op het 3D-model: 28 tot 42 mm van de bovenkant, van de 155 */
+#knop{position:fixed;right:0;top:18%;width:64px;height:max(9%,76px);z-index:5;touch-action:none}
+#knop i{position:absolute;right:0;top:0;bottom:0;width:9px;border-radius:5px 0 0 5px;background:linear-gradient(90deg,#8f5338,var(--koper) 45%,#f0c0a0);transition:width .12s}
+#knop:active i,.luister #knop i{width:5px}
+#midden{align-self:center;min-height:0;max-height:100%;overflow-y:auto;scrollbar-width:none;padding:18px 0;max-width:34ch}
+#jij{margin:0 0 12px;color:var(--zacht)}
+#claude{margin:0;font-size:clamp(25px,7.2vw,34px);font-weight:500;line-height:1.2;letter-spacing:-.015em;text-wrap:pretty}
+#claude.lang{font-size:22px;line-height:1.32}
+#gedaan{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px}
+#gedaan li{padding-left:16px;border-left:3px solid var(--klei);color:var(--licht)}#gedaan li small{display:block;font-size:16px;color:var(--zacht)}
+#foto{display:block;max-width:min(100%,300px);max-height:30svh;border-radius:4px;margin:0 0 16px}
+#golf{display:block;width:100%;height:84px}
+#onder{display:grid;gap:10px}
+#lopend{display:grid;gap:6px}
+#lopend div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;min-height:48px}
+#lopend b{font-weight:600;font-variant-numeric:tabular-nums}
+#lopend button{min-height:44px;padding:0 16px;border-radius:22px;background:var(--diep)}
+#typ{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+#typ input{min-height:48px;width:100%;border:0;border-bottom:2px solid var(--diep);background:none;padding:0;font-size:18px;border-radius:0;-webkit-user-select:text;user-select:text}
+#typ input::placeholder{color:var(--zacht);opacity:1}#typ input:focus{outline:0;border-color:var(--koper)}
+#typ button{min-height:48px;padding:0 4px 0 14px;color:var(--koper);font-weight:600}
+#start{position:fixed;inset:0;z-index:8;background:#000;display:grid;align-content:center;padding:max(28px,env(safe-area-inset-top)) var(--r) max(28px,env(safe-area-inset-bottom)) var(--l);overflow:auto}
+#start>div{max-width:34ch}#start h1{margin:0 0 14px;font-size:36px;font-weight:500;line-height:1.08;letter-spacing:-.025em}
+#start p{margin:0 0 14px}#start .let{color:var(--zacht)}
+#start button{margin-top:14px;min-height:56px;padding:0 28px;background:var(--klei);color:#fff;border-radius:6px;font-weight:600;font-size:19px}
+#dim{position:fixed;inset:0;z-index:20;background:#000;opacity:0;pointer-events:none}
+[hidden]{display:none!important}
+@media(orientation:landscape) and (max-height:560px){
+#scherm{grid-template-columns:minmax(200px,34%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:36px;padding-top:20px}
+#klok{font-size:84px}#midden{grid-column:2;grid-row:1;align-self:center;max-width:44ch}#onder{grid-column:1/-1}#golf{height:46px}#claude{font-size:26px}#foto{max-height:34svh}}
+@media(prefers-reduced-motion:reduce){#klok,#knop i{transition:none}}
+</style>
+</head>
+<body>
+<main id="scherm">
+  <header><p id="klok"></p><p id="dag"></p></header>
+  <section id="midden"><img id="foto" alt="De foto die Claude net maakte" hidden><p id="jij"></p><p id="claude" aria-live="polite"></p><ul id="gedaan"></ul></section>
+  <footer id="onder"><div id="lopend"></div><canvas id="golf" aria-hidden="true"></canvas>
+    <form id="typ"><input id="tekst" autocomplete="off" enterkeyhint="send" placeholder="Of typ hier" aria-label="Typ iets aan Claude"><button>Stuur</button></form></footer>
+</main>
+<button id="knop" type="button" aria-label="Zijknop: praat met Claude"><i></i></button>
+<div id="start"><div id="startin"></div></div>
+<div id="dim"></div>
+<script src="foon.js"></script>
+</body>
+</html>
