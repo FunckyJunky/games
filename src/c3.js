@@ -62,12 +62,16 @@ async function resolveChan(env, url, chan) {
   return repo ? { fw: repo, app: repo.app || null, at: repoAt, from: "repo" } : null;
 }
 
+const SETTLE = 150000;
 export async function c3Channel(request, env, url, chan) {
   if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "use GET" }, 405);
   if (!/^[a-z0-9_-]{1,16}$/.test(chan)) return json({ error: "bad channel" }, 400);
   await tables(env);
   const r = await resolveChan(env, url, chan);
   if (!r) return json({ error: "nothing on this channel" }, 404);
+  // A build made less than SETTLE ago: the deploy may still be on its way round the world, one place handing out the new firmware.json and
+  // another the old app.bin (31 December: "SIZE", a red cross and restarts). The board just asks again; of two builds in a row it only gets the last.
+  if (chan.startsWith("launch") && Date.now() - Date.parse(r.fw.date || 0) < SETTLE) return json({ error: "new build on its way" }, 503);
   return json(r.fw);
 }
 

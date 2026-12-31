@@ -46,7 +46,7 @@ G, sk, name, app, binf, launcher, notes = sys.argv[1:]
 b = open(binf, 'rb').read()
 assert struct.unpack_from('<I', b, 32)[0] == 0xABCD5432, 'no app description in the image'
 elf, md5 = b[32 + 144:32 + 176].hex(), hashlib.md5(b).hexdigest()
-date = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
+date = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 if launcher == '1':
     F = G + '/public/c3/flash/'
     shutil.copy(binf, F + 'launcher.bin')

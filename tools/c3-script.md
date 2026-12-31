@@ -41,3 +41,11 @@ The saved script `sitrep` has a column for each project of the last day (its lin
 st 4 in `c3_progress` (pct 0): one purple dot breathes at the bottom left. Set it at the start of anything that takes more than a few seconds,
 and st 0 when done. Small wishes for the panel: at most a minute, the simplest version first.
 Keep big tables out of scripts (a table for each dot = 30 kB): pack a colour in one number, see scripts/lantaarn.lua.
+
+## Working order (the user asked for this on 31 December, after waiting on small wishes)
+
+1. One wish, one send, one short "it is on" straight after. Never save up small wishes behind a big job.
+2. A small wish (draw, remove, slower) is a script and nothing else: no firmware, no extras nobody asked for.
+3. Firmware (tools/c3-launch.sh) is a job of its own, in the background, and said beforehand: "the board restarts once". One build at a time:
+   wait until the board reports the new build (c3_status) before the next. The site holds a new build back for 150 s, until the deploy is everywhere.
+4. The newest wish comes first; a wish that a later one makes pointless is dropped.
