@@ -74,3 +74,18 @@
 - show facts: a raindrop has the shape of a hamburger bun; it leaks in Harmen's bed; his father was always grey in the photo, Harmen is a good name for a hippo, a shopping list on the steamed up window
 - way in: surfing on an ironing board over the flooded cycle path, the plug hops behind
 - greeting: Wednesday, the rain types a letter
+## 2026-12-31, number 6, code 271
+- paper: showers with holes of sun, 7 degrees, wind force 5 to 6; twenty feasts for Den Helder in 2027, how to put a sheep that lies on its back upright; 72 veterans and six horses (Utrecht), the Boötids of Monday 4 January; the walled-up library of Dunhuang (1002-1022), a small blue octopus of the Galapagos; Buster Keaton's real train off a real bridge
+- letter: Truus, telephone operator in The Hague, to her brother Toon: at twelve everybody wants everybody, he hears her first
+- song: Dag jaar, dank je wel (dreamy electro-folk in D, flute, ticking percussion; the old year is a gentleman with a suitcase, he may stay for coffee, the gull counts down). No songs for the phone (credits)
+- radio play 6: his own old voice in the little radio, the knob on 2-7-1: "dag jongen, I stood there too"; far away a woman laughs as if she just fell in too late; the fog comes back, take the shell along: 9 June, no year; "then I stand on the dike, with your socks on"; the beach half gone, he looks in his sock drawer
+- question: the clock gets one button, what does it do: slower, once more, pause
+- diary: the ironing board hangs to dry, Harmen asks if his shirt can surf too (30)
+- time machine: Friday 31 December 1926, pushing the big hand back: a cold month (2.8 in De Bilt), the British Broadcasting Company becomes the Corporation with the same boss and the same letters, The General in Tokyo, the Académie votes 8 to 5 that animals have a soul, Big Ben on the radio
+- documentary: the family that sold the time: John, Maria and Ruth Belville and the watch Arnold, Greenwich 1836-1940
+- riddle: walks all day and never leaves the house, strikes and nobody cries = the clock; slide picture: the blue octopus
+- find 6 of set 1: a shell with a date, 9 June, no year
+- walk: Kiritimati, Kiribati at 00:00, where the new year begins first
+- show facts: at eleven in the morning it is already next year on Kiritimati; Harmen does not like knowing beforehand, combs his hair twenty times, gets out of bed like the sheep; the library book that is still not back; the kakapo that stays seated; the five who never had a dog; he waved at the calendar ("there was a fly on it")
+- way in: running on top of a rolling tower clock with a cuckoo in panic; "exactly on time" on a clock that stands still
+- greeting: Thursday, the year has its coat on but still drinks coffee

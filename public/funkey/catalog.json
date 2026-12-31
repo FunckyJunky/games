@@ -156,28 +156,28 @@
     {
       "id": "erroroffline",
       "name": "Glovia",
-      "version": "2026.12.30",
-      "built": "2026-12-30",
+      "version": "2026.12.31",
+      "built": "2026-12-31",
       "about": "Elke ochtend iets nieuws: krant, brief, lied, radioshow, tijdmachine en Glovia in haar hutje. Werkt zonder internet.",
       "category": "app",
       "desktop": "erroroffline.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/erroroffline.opk",
-      "size": 26697728,
-      "sha256": "324e94293816dd47daed4a24f9fc8480ad9f8c641829fe58389425df34369da7",
+      "size": 26992640,
+      "sha256": "c5af872629e1ffba1f2c5314c44f76e50db7cbbfcdc06ad24f108ab0534565cb",
       "icon": "icons/erroroffline.png",
       "shot": "shots/erroroffline.png",
-      "notes": "Een kaart met een kruisje, een gouden plaat in het donker, aflevering vijf van de Grietje, en Glovia surft naar de studio. Buiten: regen, die een brief schrijft.",
+      "notes": "Een schelp met een datum, de familie die de tijd verkocht, aflevering zes van de Grietje, en Glovia rolt op een klok naar de studio. Buiten: buien met gaatjes zon.",
       "parts": [
         {
-          "path": "opkparts/erroroffline/erroroffline-324e94293816.000",
+          "path": "opkparts/erroroffline/erroroffline-c5af872629e1.000",
           "size": 25165824,
-          "sha256": "cac79172263ed98eb0bb612e12c0c440d4d284aef50670355132846ac5d49424"
+          "sha256": "f7a630deeba87eebe7bf460a4cf9edb9fa59fa514fc3f71520d93d7a087401cc"
         },
         {
-          "path": "opkparts/erroroffline/erroroffline-324e94293816.001",
-          "size": 1531904,
-          "sha256": "f9065ca55de917e413245925e8e016026fb85618f3f8f89b9af0cd20d1882512"
+          "path": "opkparts/erroroffline/erroroffline-c5af872629e1.001",
+          "size": 1826816,
+          "sha256": "785f0f8c3b488824f3576e7a4dd66745d55c98aef60cbddaa0dd91308a5d2d96"
         }
       ]
     },
@@ -498,7 +498,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2026-12-30T03:44Z",
+  "updated": "2026-12-31T01:41Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",

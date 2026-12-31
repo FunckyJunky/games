@@ -941,6 +941,14 @@
 "prutsen",
 "niets"
 ]
+},
+"2026-12-31": {
+"q": "De klok krijgt een knop erbij. Wat doet hij?",
+"a": [
+"langzamer",
+"nog eens",
+"pauze"
+]
 }
 }
 }

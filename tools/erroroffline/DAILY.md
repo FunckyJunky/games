@@ -137,3 +137,11 @@ The diary in the hut shows the real journal of the big Glovia (`page()` in publi
 - Names that are taken in the engine: KOP (kat.h), TB (app.c), N (app.c), LMP( ) as a macro. In the picture of the radio play words belong at y 160 or lower.
 - In the cloud the live catalog can not be opened at all when nobody is there to say yes (shell 403, web tool asks for permission). The check run of the commit on GitHub and the files in main are then the only proof; say so in the last message.
 - `git fetch` in the clone of the session hangs: begin with the fresh clone (see 29 December) and do all the work there. The whole night was done in about an hour.
+
+## What the night of 31 December 2026 learned
+- check.py does not see it when a line of the song is too wide for the screen: a row of `lyrics` is at most about 236 pixels (`F.getlength` in pipe/lib.py), so about 32 letters. `lyrics` may be cut in other rows than the prompt, also after the take is made: change it in day.json and in the cached take (`~/.cache/erroroffline/takes/DATE-lied.json`), then make.py. The last line of the letter (index 7) starts at x 120: at most about 9 letters. `LY[k]` in day/song.h counts those cards.
+- The transcription wrote "sneeuw" where "meeuw" was sung: no hiss in the sound at that moment, so the lyrics stayed. Look at the sound before changing a word.
+- `NW2 NW3 NW4` in day/news.h: take them from the real times (walk through `show.seq` with `para()` as show.py does), not by feeling.
+- Names that are taken as well: `vuur` (hut2.h), `N`. A picture in a frame (a screen in the picture) can be drawn through its own `PX` that cuts at the edges (`doek` in day/tm.h).
+- `build/tst leven` takes longer than two minutes, qemu too: run them in the background with a log. pipe/prev.py needs unsquashfs: wait until setup-env.sh says ALLDONE.
+- A page that was not in a search result makes the web tool ask for permission and that costs five minutes of waiting: search first (weather a hundred years ago per day was not found this way; the month at weerstatistieken.nl/de-bilt/1926 was).
