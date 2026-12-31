@@ -71,9 +71,9 @@
       "name": "PLAYER",
       "desc": "Runs small scripts (Lua) sent from the chat: a new one is on the panel in seconds, no firmware.",
       "page": "",
-      "build": "209bf77a",
-      "size": 1498464,
-      "date": "2026-12-31T02:08Z",
+      "build": "519c4bfa",
+      "size": 1498752,
+      "date": "2026-12-31T02:12Z",
       "sketch": "esp32/C3Player",
       "icon": "00000000000000000cccccccccccccc00c000000000000c00c0b0000000000c00c00b000000000c00c000b00000000c00c00b000000000c00c0b00aaa00000c00c000000000000c00c0999990ee000c00c000000000000c00c0dd0ccccc000c00c000000000000c00cccccccccccccc000000000000000000000000000000000"
     }

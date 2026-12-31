@@ -35,3 +35,9 @@ Refreshed every two minutes; what the source last said is in the table `c3_live`
 `project_update` (Glovia's connector) with `state`: working, waiting or done, shows on the panel within some 6 s: Claude's little face over whatever
 runs (esp32/C3Player/face.h); waiting comes back every minute, for an hour or until a tap on BOOT. Kept in table `c3_work` (st 1, 2, 3).
 The saved script `sitrep` has a column for each project of the last day (its line `--@work` becomes `W = {1, 2, 3}`).
+
+## Thinking
+
+st 4 in `c3_progress` (pct 0): one purple dot breathes at the bottom left. Set it at the start of anything that takes more than a few seconds,
+and st 0 when done. Small wishes for the panel: at most a minute, the simplest version first.
+Keep big tables out of scripts (a table for each dot = 30 kB): pack a colour in one number, see scripts/lantaarn.lua.

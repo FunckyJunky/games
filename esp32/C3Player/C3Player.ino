@@ -28,7 +28,7 @@ static SemaphoreHandle_t mtx;
 static String inSrc, inName; static volatile bool fresh = false;   // from the network task to the loop
 static volatile uint32_t rev = 0;
 static char verdict[160] = ""; static volatile bool tell = false;    // how script `rev` went, and: say it now
-static volatile uint32_t progRev = 0; static volatile int progPct = -1, progSt = 0; static volatile uint32_t progAt = 0;   // st: 0 none, 1 busy, 2 done, 3 failed
+static volatile uint32_t progRev = 0; static volatile int progPct = -1, progSt = 0; static volatile uint32_t progAt = 0;   // st: 0 none, 1 busy, 2 done, 3 failed, 4 thinking
 static volatile uint32_t noteRev = 0; static volatile int noteKind = 0, noteWait = 0; static volatile bool noteNew = false;   // the newest news of the chats; how many wait
 static int faceKind = 0; static uint32_t faceAt = 0, waitFrom = 0; static bool hushed = false;
 static volatile int hungry = 0;                    // 1: no memory left for the connection, the script must make room; 2: it has; 0: go on
@@ -46,7 +46,7 @@ static void fetchTask(void*) {
   http.setReuse(true);
   int bad = 0;
   for (;;) {
-    for (int i = 0; i < (rev ? progSt == 1 ? 20 : 50 : 15) && !tell && !hungry; i++) vTaskDelay(pdMS_TO_TICKS(100));
+    for (int i = 0; i < (rev ? progSt == 1 || progSt == 4 ? 20 : 50 : 15) && !tell && !hungry; i++) vTaskDelay(pdMS_TO_TICKS(100));
     tell = false;
     if (WiFi.status() != WL_CONNECTED) continue;
     static char url[640];
@@ -117,6 +117,13 @@ static void progress(float (*m)[16][3], uint32_t now) {
   int st = progSt; uint32_t ago = now - progAt;
   if ((int32_t)ago < 0) ago = 0;
   if (st == 0 || (st == 1 && ago > 900000) || (st == 2 && ago > 2600) || (st == 3 && ago > 6000)) { was = 0; return; }   // over (or forgotten)
+  if (st == 4) {                                   // thinking: one purple dot breathing in the corner, bottom left as this panel is seen
+    float k = 0.12f + 0.88f * powf(0.5f + 0.5f * sinf(now / 1000.f * 2.6f), 2.f);
+    if (ago > 600000) { was = 0; return; }
+    int x = Panel::zigzag ? 0 : 15;
+    m[15][x][0] = 0.85f * k; m[15][x][1] = 0.1f * k; m[15][x][2] = 1.f * k;
+    was = 0; return;
+  }
   if (!was) shown = 0.f;
   was = st;
   float want = st == 2 ? 100.f : progPct;
@@ -127,9 +134,10 @@ static void progress(float (*m)[16][3], uint32_t now) {
     for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { m[y][x][0] *= 1 - k; m[y][x][1] += (0.9f - m[y][x][1]) * k; m[y][x][2] += (0.15f - m[y][x][2]) * k; }
     return;
   }
-  for (int x = 0; x < 16; x++) {
-    float k = lit - x; k = k < 0 ? 0 : k > 1 ? 1 : k;
-    float glow = st == 1 && x == (int)lit ? 0.35f + 0.25f * sinf(t * 5.f) : 0.f;   // the next dot breathes: it is alive
+  for (int i = 0; i < 16; i++) {
+    int x = Panel::zigzag ? i : 15 - i;            // (the panel with straight rows is seen mirrored)
+    float k = lit - i; k = k < 0 ? 0 : k > 1 ? 1 : k;
+    float glow = st == 1 && i == (int)lit ? 0.35f + 0.25f * sinf(t * 5.f) : 0.f;   // the next dot breathes: it is alive
     if (glow > k) k = glow;
     float blink = st == 3 ? 0.55f + 0.45f * sinf(t * 7.f) : 1.f;
     float r = st == 3 ? 1.f : st == 2 ? 0.1f : 1.f, g = st == 3 ? 0.03f : st == 2 ? 1.f : 0.72f, b = 0.05f;
