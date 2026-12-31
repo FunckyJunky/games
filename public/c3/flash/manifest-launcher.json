@@ -1,6 +1,6 @@
 {
   "name": "CLOUD MATRIX 1 (ESP32-C3 OLED + 16x16 panel on GPIO3): one app at a time, over WiFi",
-  "version": "7811b475",
+  "version": "d2fb502b",
   "new_install_prompt_erase": false,
   "builds": [
     {

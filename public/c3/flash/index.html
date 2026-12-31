@@ -705,6 +705,8 @@
   async function ask(p, ms) {
     try { await open(p); } catch (e) { return null; }
     const l = L, t0 = Date.now();
+    // not a word before it is awake: what comes in while it starts can block its ear. It says something when it starts; quiet for 2 seconds: it was awake already
+    while (Date.now() - t0 < 2000 && !l.gone && !l.lines.some(x => /^@HELLO|^\[l/.test(x))) await sleep(50);
     while (Date.now() - t0 < ms && !l.gone) {
       try { await send('@CM?'); } catch (e) { break; }
       const x = await answer(/^@CM \{/, 400); if (x) return obj(x);
@@ -760,7 +762,7 @@
     try {
       await shut(); heard.length = 0; $('#cmKnown').textContent = '';
       say('Asking the board...');
-      let o = fresh ? null : await ask(port, 3500);  // in its menu, or waiting for a WiFi: it answers at once
+      let o = fresh ? null : await ask(port, 4500);  // in its menu, or waiting for a WiFi: it answers at once
       if (!o && !fresh) {                          // it runs an app: a restart, from the cable
         say('Restarting the board...');
         try { await open(port); await port.setSignals({ dataTerminalReady: false, requestToSend: true }); await sleep(120); await port.setSignals({ requestToSend: false }); } catch (e) {}

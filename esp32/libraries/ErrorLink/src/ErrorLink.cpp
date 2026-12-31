@@ -29,6 +29,7 @@
 #include "freertos/task.h"
 #include "soc/gpio_reg.h"
 #include "driver/gpio.h"
+#include "hal/usb_serial_jtag_ll.h"
 #include "CloudBoard.h"
 #include "link_certs.h"
 #include "link_page.h"
@@ -940,6 +941,12 @@ static void usbLine(char* l) {
 }
 static void usbPoll() {
   static char b[240]; static int n = 0;
+#if ARDUINO_USB_CDC_ON_BOOT                         // What the computer sent before Serial.begin() stays in the chip's buffer: begin() throws its signal away, and as long as
+  static uint32_t stuck = 0;                       // it lies there nothing more comes in (31 December, the first board on the flash page). Empty it by hand.
+  if (Serial.available() || !usb_serial_jtag_ll_rxfifo_data_available()) stuck = 0;
+  else if (!stuck) stuck = millis() | 1;
+  else if (millis() - stuck > 20) { uint8_t t[64]; usb_serial_jtag_ll_read_rxfifo(t, sizeof(t)); stuck = 0; }
+#endif
   while (Serial.available()) {
     int c = Serial.read();
     if (c == '\n' || c == '\r') { b[n < 239 ? n : 239] = 0; if (n && n < 239 && b[0] == '@') usbLine(b); n = 0; }
