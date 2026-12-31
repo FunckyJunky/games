@@ -225,6 +225,7 @@ void loop() {
   button(now);
   if (fresh) {
     xSemaphoreTake(mtx, portMAX_DELAY); strlcpy(name, inName.c_str(), sizeof name); fresh = false; failAt = 0; trial = true; runFile(NEW); xSemaphoreGive(mtx);
+    now = millis();                                // (after startAt: else the first frame's time wraps round to weeks)
     diagAt = 0;
     if (!ok) failed(now);
   }
@@ -244,7 +245,7 @@ void loop() {
   }
   if (now - last >= 33) {
     last = now;
-    if (ok && !pausedByHunger && !(ok = core::frame((now - startAt) / 1000.f))) failed(now);
+    if (ok && !pausedByHunger && !(ok = core::frame((int32_t)(now - startAt) < 0 ? 0.f : (now - startAt) / 1000.f))) failed(now);
     if (!ok) {
       memset(core::img, 0, sizeof core::img);
       if (name[0]) for (int y : { 3, 4, 5, 6, 7, 8, 11, 12 }) for (int x : { 7, 8 }) core::img[y][x][0] = 1.f;   // a red !
