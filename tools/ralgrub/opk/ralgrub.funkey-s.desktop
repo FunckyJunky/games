@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Ralgrub
+Comment=A burglar, backwards: climb in and put it all back
+Exec=ralgrub
+Icon=ralgrub
+Terminal=false
+Type=Application
+Categories=games;
+StartupNotify=true
+

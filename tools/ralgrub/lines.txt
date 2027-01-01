@@ -1,0 +1,49 @@
+# ElevenLabs v4.  G Greta (Ann Hawes), B Inspector Bloom, H Hanna, her sister
+# id | speaker | text
+t1|G|I was the best burglar in this town.
+t2|G|Nobody heard me. Nobody saw me.
+t3|G|Tonight, I go back in. One last time.
+t4|G|To give it all back.
+t5|G|Sh. Do not wake them.
+a1|G|My name is Greta. I am seventy-six. I was a burglar.
+a2|G|The best things, I never sold. They are all in this bag.
+a3|G|Eight things. Eight houses. One night.
+a4|G|This is Evidence. She is a cat. Never leave Evidence behind.
+b1|G|Nobody woke up. I have still got it.
+b2|G|Number five. The teacher. I am seventy-six, and I still feel late for school.
+c1|G|I took one key from his piano. Only one.
+c2|G|He has played around the hole for forty-six years.
+d1|G|A dog. I am good with locks. I am not good with dogs.
+d2|G|But you are, Evidence. Do not look so proud.
+e1|G|I took his remote control. He has watched the same channel since 1999.
+f1|G|It is nearly midnight. And I have to go to a party.
+g1|G|Inspector Bloom. He hunted me for twenty years.
+g2|G|The cookies. The open windows. Evidence, something is wrong with this street.
+h1|G|They knew. The whole street knew.
+h2|G|One thing is left. And it is the heaviest one.
+h3|G|My sister lives there. Sixty years, and not one word.
+p1|G|There. His bread was never the same without it.
+p2|G|Tomorrow the school bell rings again. Sorry, children.
+p3|G|One small note. Now the song is whole.
+p4|G|Best Dog, 1994. He was a good dog. I was a bad guest.
+p5|G|Here. You may change the channel now.
+p6|G|Page three hundred and twelve. It was the sister. It is always the sister.
+i1|G|He put these on me in 1985. I said thank you, and I walked away with them.
+i2|B|And you kept them nicely, madam.
+i3|G|You are asleep!
+i4|B|Of course I am. The whole street is asleep. I asked them.
+i5|B|You told me yourself, at the chess board. So I went from door to door.
+i6|G|And nobody was angry?
+i7|B|They baked cookies, madam.
+i8|B|Only one door stayed closed for me. Number one. That one is yours.
+j1|G|Closed. The only closed window in the street.
+j2|G|I know a hundred ways into a house. I never tried this one.
+k1|H|It is four in the morning. Who is there?
+k2|G|It is me. I have your key.
+k3|H|The door was open, Greta. It was always open.
+k4|H|Come in. And wipe your feet.
+m1|G|In the morning, the whole street came for soup.
+m2|H|Keep the key.
+m3|G|I never stole anything again. Well. One cookie.
+q1|G|Only a dream, dear.
+q2|G|Sleep, sleep.

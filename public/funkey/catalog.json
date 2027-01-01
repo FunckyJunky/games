@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "ralgrub",
+      "name": "Ralgrub",
+      "version": "1.0",
+      "built": "2027-01-01",
+      "about": "You were the best burglar in town. Tonight you climb in again, to put it all back. Walk on your toes, stay in the dark, and trust the cat.",
+      "category": "game",
+      "desktop": "ralgrub.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/ralgrub.opk",
+      "size": 4259840,
+      "sha256": "edebb986cdd7313c8d8ee5c74fa235a5f2caa2f5b9f40db0d785182f92ccb045",
+      "icon": "icons/ralgrub.png",
+      "shot": "shots/ralgrub.png",
+      "notes": "New. Eight houses on New Year's night: cross the old wood while the rockets bang, keep out of the light, and bring every thing home. With a trailer, voices, a guide on the screen, autosave, notes and plants to find, and an endless night after the story."
+    },
+    {
       "id": "thirdchair",
       "name": "The Third Chair",
       "version": "1.0",
@@ -514,7 +530,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2027-01-01T01:56Z",
+  "updated": "2027-01-01T03:36Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",
