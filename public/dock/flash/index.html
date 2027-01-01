@@ -132,6 +132,9 @@
     <p class="dim" style="margin:0 0 14px">Flash first (sections 1 to 4) with a normal cable: through this one the computer gives power and can't see the XIAO. A USB-C to USB-C cable
       doesn't work here: its USB-C end for the computer only gives power with a fifth wire.</p>
     <h3 style="font-weight:normal;font-size:22px;margin:0 0 4px;color:var(--hi)">B · Power on the XIAO's pins</h3>
+    <p style="margin:0 0 6px"><b>Only for the XIAO.</b> On the ESP32-S3 with the 0.42" OLED the 5V pin sits behind a diode, so 5 V soldered there never
+      reaches the USB-C and the FunKey gets no power: use A for that board.</p>
+    <p class="dim" style="margin:0 0 6px">No USB-C to micro-USB cable? A USB-C to USB-A adapter (OTG) in the XIAO with the FunKey's own USB cable in it does the same.</p>
     <p class="dim" style="margin:0">On the XIAO, the USB data lines only go to its USB-C, so the FunKey plugs in there. Its 5V pin is the
       same wire as the USB-C's 5 V, so 5 V from a charger soldered onto that pin powers the XIAO and the FunKey. Two wires to solder:</p>
     <svg class="schem" viewBox="20 0 630 400" role="img" aria-label="Wiring for the XIAO ESP32S3: the FunKey plugs into the XIAO's USB-C with a USB-C to micro-USB cable; a cut USB cable from a phone charger brings 5 V: red through a Schottky diode to the 5V pin, black to GND">
