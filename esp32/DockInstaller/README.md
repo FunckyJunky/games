@@ -49,7 +49,7 @@ The 01Space board's 5V pin is behind a diode (VBUS -> D2 1N4148W -> +5V, its sch
 cable works there. On the XIAO 5V and VBUS are one wire.
 
 **Hidden in a cable** (section 5 C, XIAO only): charger and FunKey cable joined red to red and black to black, with branches to 5V and GND; the
-FunKey's green and white on the D+ (GPIO20) and D- (GPIO19) pads under the board, the antenna flat beside it. Drawn from the pinout, not built yet.
+FunKey's green and white on the D+ (GPIO20) and D- (GPIO19) pads under the board, the antenna flat beside it. Drawn from the pinout, not built yet. 5 D is the same for the 01Space board, with a cut-off USB-C plug in its port.
 
 **Wiring** (error.blue/dock/flash, section 5): the FunKey on the XIAO's USB-C through a USB-C to micro-USB cable,
 5 V from a charger into the 5V pin through a Schottky diode, and GND. **Flash** it at error.blue/dock/flash with
