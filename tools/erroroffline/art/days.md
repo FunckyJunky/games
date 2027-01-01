@@ -89,3 +89,18 @@
 - show facts: at eleven in the morning it is already next year on Kiritimati; Harmen does not like knowing beforehand, combs his hair twenty times, gets out of bed like the sheep; the library book that is still not back; the kakapo that stays seated; the five who never had a dog; he waved at the calendar ("there was a fly on it")
 - way in: running on top of a rolling tower clock with a cuckoo in panic; "exactly on time" on a clock that stands still
 - greeting: Thursday, the year has its coat on but still drinks coffee
+## 2027-01-01, number 7, code 951
+- paper: day one, grey, 5 degrees, perhaps wet snow late in the afternoon; the seven storm names of the KNMI, the last one (Wende) from a vanished village on Texel, and what people google together with Texel; the first New Year with a firework ban in the whole country (told seriously), bags for the fat of the oliebollen; Siphonops maria, the new animal without legs, named after a woman who planted a forest, and the piece of Antarctica that fits Texas; La Paloma, the float with doves of 1927
+- letter: Cor, postman in Assen, to Wim: a card for "the blue door", there are three, so three coffees
+- song: Nog geen voetstap (slow late-night vocal jazz, muted trumpet, G minor to B flat; an untouched white path, the sea under blankets, a gull with a cold gets the first bread). No songs for the phone (credits)
+- radio play 7: the beach melts like sugar in tea; in the shell he hears his own bell, nine - five - one is a course; the fog tears; one wet sock on the bell rope; he was away for five minutes; years later, 9 June, somebody comes running with one striped sock: "je bent laat", and she laughs; the map has a back (in the picture: the hut, three little people, and a door under the floor)
+- question: which sound may be there more often this year: music, the sea, silence
+- diary: the tower clock stands in the garden and strikes when it likes, the cuckoo sleeps on Clover (31)
+- time machine: Saturday 1 January 1927 through a snow globe that snows backwards: twelve minutes of sun in De Bilt, "Songs in Flowers" in Pasadena, Stanford - Alabama 7-7 from coast to coast on the radio, Brigitte Helm faints in her robot suit, Metropolis opens nine days later
+- documentary: the lamp of Livermore, burning since 1901: the gift, foam balls, 22 minutes in the dark, the lamp makers of Geneva and 1000 hours, the black webcam of 2013, four watts, sung to at 125
+- riddle: a neck and no head, arms and no hands = the sweater; slide picture: the old fire engine with the lamp
+- find 7 of set 1, the last: a small portrait of a girl with wet hair, the whole name on the back: Glovia. SET 1 IS COMPLETE: tomorrow a new set of seven starts, write art/treasure.h again
+- walk: Venice at 05:30 in fog, sleeping pigeons, gondolas
+- show facts: 1360 kilos of confetti in New York; Harmen has no good intentions, wet snow is rain with a big mouth, a lorry that drives on his oliebol, a penguin with a cowboy hat, a song with a lot of rest in it, his boots in the fresh day
+- way in: on the cork of a bottle of children's bubbles as big as a shed; foam to her knees, the cork in his coffee
+- greeting: Friday, the year is still in its plastic

@@ -145,3 +145,14 @@ The diary in the hut shows the real journal of the big Glovia (`page()` in publi
 - Names that are taken as well: `vuur` (hut2.h), `N`. A picture in a frame (a screen in the picture) can be drawn through its own `PX` that cuts at the edges (`doek` in day/tm.h).
 - `build/tst leven` takes longer than two minutes, qemu too: run them in the background with a log. pipe/prev.py needs unsquashfs: wait until setup-env.sh says ALLDONE.
 - A page that was not in a search result makes the web tool ask for permission and that costs five minutes of waiting: search first (weather a hundred years ago per day was not found this way; the month at weerstatistieken.nl/de-bilt/1926 was).
+
+## What the night of 1 January 2027 learned
+- The fresh clone (see 29 December) must be made with `--filter=blob:none`; it took 40 seconds and everything, push included, was done there.
+- A song can leave out a line (here the last one of the refrain) and can begin with seven seconds of almost nothing: always look at the loudness of each half second next to the transcription. Repair without a new take: `stems.py` gives music and voice; the bars where nobody sings (find the downbeats in the music) are a clean intro. Put the new mp3 in the cache as the take, the two new wavs as `<first ten of md5>-m.wav` and `-v.wav`, move the word times in the cached json, and take the missing line out of `lyrics` in both places.
+- The film and show music can be 45 seconds (`duration_seconds` 45, and say so in the prompt): make.py makes it go round, and it saves about 340 credits.
+- A colour is a `u32`: `((c>>16)&255)-p[0]` is unsigned and never negative. Cast to int before mixing with the screen, or there are pink dots.
+- The picture in the paper shows only the rows PICY*2 to PICY*2+124 of the drawing; white things need something dark behind them or the ink loses them.
+- The tool `web-fetch` may hang five minutes on an address that no search result gave; say in the question: skip a page that fails or asks for permission.
+- day.json: the texts can be made by a small script that checks the widths with `F.getlength` at once (letter 164, diary 174, lyrics 236).
+- Letters with an accent in a title in C are one byte of the font, not UTF-8: `\200` e acute, `\205` e grave (the list `EX` in pipe/lib.py). Only the run with -fsanitize sees it.
+- `build/tst leven` failed on "the sofa and the window sill are hers too" although nothing was wrong: Clover's dice depend on the date. The test now gives her up to three visits.
