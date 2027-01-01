@@ -15,6 +15,7 @@ static const int p_sync[]       = { 100, 100, 100, 100, 100, 100, 650, 750, 0 };
 static const int p_error[]      = { 60, 60, 60, 60, 60, 60, 60, 60, 60, 1400, 0 };
 
 static volatile led_mode_t mode = LED_OFF;
+volatile int led_cable, led_swapped, led_test;
 void led_mode(led_mode_t m) { mode = m; }
 
 #ifdef DOCK_XIAO

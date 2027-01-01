@@ -1,11 +1,11 @@
 {
   "name": "ERROR.SYNC DOCK",
-  "version": "2.2",
+  "version": "2.3",
   "built": "2027-01-01",
   "chip": "ESP32-S3",
   "board": "Seeed XIAO ESP32S3",
   "syncs": "news, apps and error.dos firmware from error.blue onto a FunKey S, over WiFi (setup page: WiFi ERROR-DOCK)",
-  "md5": "7ec57d97ac60f0f6d0db415175d521de",
+  "md5": "16883c40e700f85f7f04fd4b5536f8a8",
   "parts": [
     {
       "path": "dock-installer.bin",
@@ -14,7 +14,7 @@
   ],
   "small": {
     "board": "01Space ESP32-S3 0.42\" OLED (4 MB)",
-    "md5": "10e06c7b279124bdbbc03aefa13fbba6",
+    "md5": "a9fcfaf7d024aaabb8e622ca015d37a1",
     "parts": [
       {
         "path": "dock-s3oled.bin",

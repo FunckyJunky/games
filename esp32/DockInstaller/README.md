@@ -1,4 +1,4 @@
-# ERROR.SYNC DOCK (FunKey dock firmware 2.2)
+# ERROR.SYNC DOCK (FunKey dock firmware 2.3)
 
 Two boards have a build on error.blue/dock/flash: the Seeed XIAO ESP32S3 (8 MB) and the 01Space ESP32-S3 0.42" OLED (ESP32-S3FH4R2, 4 MB;
 `main/oled.h` shows on its screen what to do, and its RGB LED on GPIO39 is the light). The page picks the right one by the size of the chip's
@@ -40,6 +40,10 @@ password, and what to sync (apps / news / firmware, all on to start with). Saved
 slow, fast, pause = on the WiFi, waiting; 2 short blinks = FunKey found, choose MOUNT USB; 3 fast 1 slow = syncing;
 on = done (A Done / EJECT USB on the FunKey); 5 very fast + pause = went wrong, tries again in a minute. While the
 FunKey stays in MOUNT USB it looks again every 30 minutes. The log goes to UART0 (D6/D7), 115200.
+
+**The cable** (`main/cable.h`): the dock measures the two data wires. A signal and no answer within 3 seconds? Then it swaps D+ and D- inside the
+chip and tries again, so a cable with green and white the wrong way round just works. Tap B (BOOT) for the cable test on the S3OLED board's screen:
+NO SIGNAL, CHECKING, ONE WIRE IS LOOSE or CABLE OK. The log says the same on UART0.
 
 **Wiring** (error.blue/dock/flash, section 5): the FunKey on the XIAO's USB-C through a USB-C to micro-USB cable,
 5 V from a charger into the 5V pin through a Schottky diode, and GND. **Flash** it at error.blue/dock/flash with

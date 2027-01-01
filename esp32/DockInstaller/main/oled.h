@@ -4,6 +4,7 @@
 #include <string.h>
 #include "driver/i2c_master.h"
 #include "font.h"
+#include "cable.h"
 static i2c_master_dev_handle_t scr;
 static uint8_t ob[1 + 360];                      /* 0x40, then 5 rows of 72 columns of 8 dots */
 static int oled_cmd(const uint8_t *c, int n) { uint8_t b[40] = { 0 }; memcpy(b + 1, c, (size_t)n); return i2c_master_transmit(scr, b, (size_t)n + 1, 50) == ESP_OK; }
@@ -32,19 +33,21 @@ static void oled_text(int y, const char *s)      /* 10 letters a line, 7 dots ea
 static void oled_show(led_mode_t m, uint32_t tick)
 {
     static const char *T[][2] = { { "ERROR.SYNC", "DOCK" }, { "JOIN WIFI", "ERROR-DOCK" }, { "JOINING", "YOUR WIFI" }, { "READY", "PUT IT IN" }, { "ON FUNKEY:", "MOUNT USB" }, { "SYNCING", "LEAVE IT" }, { "DONE", "TAKE OUT" }, { "NOT ALL", "TRY AGAIN" } };
-    static led_mode_t was = (led_mode_t)-1;
-    int moves = m == LED_SYNC || m == LED_CONNECTING;
-    if (!scr || (m == was && !moves)) return;
+    static const char *K[][2] = { { "CABLE TEST", "NO SIGNAL" }, { "CHECKING", "THE CABLE" }, { "ONE WIRE", "IS LOOSE" }, { "CABLE OK", "" } };
+    static int was = -1;
+    int k = led_cable, sw = led_swapped, cable = led_test || (m == LED_WIFI && (k == CABLE_TRY || k == CABLE_BAD));
+    int now = cable ? 100 + k * 2 + sw : (int)m, moves = cable ? k == CABLE_TRY || k == CABLE_NONE : m == LED_SYNC || m == LED_CONNECTING;
+    if (!scr || (now == was && !moves)) return;
     memset(ob, 0, sizeof ob); ob[0] = 0x40;
-    oled_text(0, T[m][0]); oled_text(16, T[m][1]);
+    oled_text(0, cable ? K[k][0] : T[m][0]); oled_text(16, !cable ? T[m][1] : k == CABLE_OK ? (sw ? "I SWAPPED" : "AND GOOD") : K[k][1]);
     if (moves) for (int i = 0; i < 18; i++) ob[1 + 4 * 72 + (tick * 6 + (uint32_t)i) % 72] = 0x3c;
-    was = m;
+    was = now;
     for (int p = 0; p < 5; p++) {
         const uint8_t c[] = { (uint8_t)(0xb0 | p), 0x00 | (28 & 15), 0x10 | (28 >> 4) };
         uint8_t keep = ob[p * 72];
-        if (!oled_cmd(c, sizeof c)) { was = (led_mode_t)-1; return; }
+        if (!oled_cmd(c, sizeof c)) { was = -1; return; }
         ob[p * 72] = 0x40;                       /* the byte before this row is borrowed for "data follows" */
-        if (i2c_master_transmit(scr, ob + p * 72, 73, 50) != ESP_OK) was = (led_mode_t)-1;
+        if (i2c_master_transmit(scr, ob + p * 72, 73, 50) != ESP_OK) was = -1;
         ob[p * 72] = keep;
     }
 }

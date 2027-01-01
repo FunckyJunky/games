@@ -1,4 +1,4 @@
-/* main.c - ERROR.SYNC DOCK 2.2 for a Seeed XIAO ESP32S3 (or an ESP32-S3-DevKitC-1, -DDOCK_BOARD=DEVKITC).
+/* main.c - ERROR.SYNC DOCK 2.3 for a Seeed XIAO ESP32S3 (or an ESP32-S3-DevKitC-1, -DDOCK_BOARD=DEVKITC).
  *
  * The dock joins your WiFi, and when a FunKey S is plugged into its USB-C (with MOUNT USB chosen on the FunKey) it
  * syncs it with error.blue like error.sync on a PC does: the news (today's error.blue paper and the weather), the
@@ -34,6 +34,9 @@
 #include "led.h"
 #include "wifi.h"
 #include "sync.h"
+#include "cable.h"
+#include "soc/usb_dwc_struct.h"
+#include "soc/usb_wrap_struct.h"
 
 static const char *TAG = "dock";
 #define MNT        "/fk"
@@ -43,6 +46,7 @@ static const char *TAG = "dock";
 
 typedef enum { FK_NONE, FK_FOUND, FK_READY, FK_SYNC, FK_DONE, FK_ERROR } fk_t;
 static volatile fk_t fk = FK_NONE;
+static volatile int answered;           /* a USB device is there (the cable works) */
 static volatile int gone;               /* the FunKey was unplugged: stop the sync */
 static char now_txt[120], lines[3][128];
 
@@ -155,8 +159,8 @@ static void usb_host_task(void *arg)
 static void watch_cb(const usb_host_client_event_msg_t *e, void *arg)
 {
     msg_t m = { 0 };
-    if (e->event == USB_HOST_CLIENT_EVENT_NEW_DEV) { m.ev = EV_NEW; m.address = e->new_dev.address; }
-    else if (e->event == USB_HOST_CLIENT_EVENT_DEV_GONE) { m.ev = EV_GONE; gone = 1; }
+    if (e->event == USB_HOST_CLIENT_EVENT_NEW_DEV) { m.ev = EV_NEW; m.address = e->new_dev.address; answered = 1; }
+    else if (e->event == USB_HOST_CLIENT_EVENT_DEV_GONE) { m.ev = EV_GONE; gone = 1; answered = 0; }
     else return;
     xQueueSend(q, &m, portMAX_DELAY);
 }
@@ -181,14 +185,44 @@ static void msc_event(const msc_host_event_t *e, void *arg)
     xQueueSend(q, &m, portMAX_DELAY);
 }
 
+/* ------------------------------------------------------------------ the data wires: see cable.h */
+
+static void cable_task(void *arg)
+{
+    cable_s c = { 0 };
+    int up = 0, down = 0, tick = 0;
+    USB_WRAP.otg_conf.exchg_pins = 0;
+    USB_WRAP.otg_conf.exchg_pins_override = 1;
+    for (;;) {
+        int line = (int)USB_DWC.hprt_reg.prtlnsts;
+        up += line & 1;
+        down += line >> 1 & 1;
+        if (cable_step(&c, line, answered)) {
+            ESP_LOGI(TAG, "cable: a signal and no answer, so D+ and D- are %s now", c.swapped ? "swapped" : "as usual");
+            usb_host_lib_set_root_port_power(false);
+            vTaskDelay(pdMS_TO_TICKS(150));
+            USB_WRAP.otg_conf.exchg_pins = (uint32_t)c.swapped;
+            vTaskDelay(pdMS_TO_TICKS(150));
+            usb_host_lib_set_root_port_power(true);
+        }
+        led_cable = c.v;
+        led_swapped = c.swapped;
+        if (++tick % 100 == 0) { ESP_LOGI(TAG, "cable: D+ up %d%%, D- up %d%%, state %d, swapped %d", up, down, c.v, c.swapped); up = down = 0; }
+        vTaskDelay(pdMS_TO_TICKS(50));
+    }
+}
+
 /* ------------------------------------------------------------------ the B button: hold 3 s for the setup page */
 
 static void button_task(void *arg)
 {
     gpio_config_t g = { .pin_bit_mask = 1ULL << BTN_PIN, .mode = GPIO_MODE_INPUT, .pull_up_en = 1 };
     gpio_config(&g);
-    int held = 0;
+    int held = 0, test = 0;
     for (;;) {
+        if (gpio_get_level(BTN_PIN) && held > 1 && held < 20) test = test ? 0 : 2400;       /* a tap: the cable test for 2 minutes, a tap again: off */
+        if (test) test--;
+        led_test = test > 0;
         held = gpio_get_level(BTN_PIN) == 0 ? held + 1 : 0;
         if (held == 60) { ESP_LOGI(TAG, "B held: setup page for 10 minutes"); wifi_portal_open(10); }
         show();
@@ -216,7 +250,8 @@ void app_main(void)
         .create_backround_task = true, .task_priority = 5, .stack_size = 4096, .core_id = 0, .callback = msc_event,
     };
     ESP_ERROR_CHECK(msc_host_install(&mcfg));
-    ESP_LOGI(TAG, "ERROR.SYNC DOCK 2.2 ready");
+    xTaskCreate(cable_task, "cable", 3072, NULL, 3, NULL);
+    ESP_LOGI(TAG, "ERROR.SYNC DOCK 2.3 ready");
 
     uint8_t addr = 0;                         /* the FunKey's USB address, 0 = none */
     msc_host_device_handle_t dev = NULL;      /* its drive, while MOUNT USB is on */

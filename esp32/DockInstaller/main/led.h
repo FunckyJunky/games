@@ -12,5 +12,7 @@ typedef enum {
     LED_ERROR,       /* 5 very fast blinks, pause: something went wrong (tries again by itself) */
 } led_mode_t;
 
+/* the cable (cable.h), for the screen of the S3OLED board: its state, and test = somebody tapped BOOT */
+extern volatile int led_cable, led_swapped, led_test;
 void led_init(void);                 /* starts the light's own task */
 void led_mode(led_mode_t m);
