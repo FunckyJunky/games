@@ -196,6 +196,18 @@ async function live(env, chan, row) {
     row.src = row.src.replace(/^--@work$/m, () => data);
     return;
   }
+  if (/^--@beat$/m.test(row.src)) {                           // where the song on the FM-1's JAMBOX is (fm1-box writes it): B = {on=, t0=, bar=, ...} N = {A = {...}, ...}
+    const b = await env.DB.prepare(`SELECT data FROM c3_beat WHERE k = 'fm1'`).first().catch(() => null), data = b ? b.data : "B = {on=0} N = {}";
+    const was = await env.DB.prepare(`SELECT what, data FROM c3_live WHERE chan = ?1`).bind(chan).first().catch(() => null);
+    if (!was || was.what !== "@beat" || was.data !== data) {
+      await env.DB.prepare(LIVE).run();
+      await env.DB.prepare(`INSERT INTO c3_live VALUES (?1, '@beat', ?2, ?2, ?3, 'ok') ON CONFLICT(chan) DO UPDATE SET what = '@beat', at = ?2, good = ?2, data = ?3, note = 'ok'`).bind(chan, Date.now(), data).run();
+      const u = await env.DB.prepare(`UPDATE c3_script SET rev = rev + 1 WHERE chan = ?1 AND rev = ?2`).bind(chan, row.rev).run();
+      if (u.meta.changes) row.rev++;
+    }
+    row.src = row.src.replace(/^--@beat$/m, () => data);
+    return;
+  }
   const m = /^--@departures ([A-Z]{1,8}) ([A-Za-z .'-]{2,40})$/m.exec(row.src);
   if (!m) return;
   await env.DB.prepare(LIVE).run();

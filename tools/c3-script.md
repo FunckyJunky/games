@@ -30,6 +30,12 @@ A step at each real stage (written, built, pushed, live), never a made-up number
 The line `--@departures UT Utrecht Centraal` (NS code, name) is replaced by the site with the coming departures: see `live()` in src/c3.js, example scripts/trein.lua.
 Refreshed every two minutes; what the source last said is in the table `c3_live` (`note`: ok, or what went wrong).
 
+## In time with the FM-1
+
+The line `--@beat` becomes `B = {on=1, t0=, bar=, sw=, loop=, song="AAAABBBB..."} N = {A={k=, s=, h=, m=}, ...}`: the song of the JAMBOX began at t0 (seconds in the
+hour, the same clock as `time()`), a bar lasts `bar` seconds, one letter of `song` per bar. N: one sign per sixteenth, per part: kick, snare, top note of the
+chords, melody (a note is its MIDI number as a sign, `-` goes on, `.` rest). Not playing: `B = {on=0}`. The Worker fm1-box writes it to the table `c3_beat`.
+
 ## Claude's face and the sitrep
 
 `project_update` (Glovia's connector) with `state`: working, waiting or done, shows on the panel within some 6 s: Claude's little face over whatever
