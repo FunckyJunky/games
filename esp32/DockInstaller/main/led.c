@@ -1,6 +1,9 @@
 /* led.c - the status light's patterns (see led.h). Each blink pattern is a list of times in ms, on first. */
 #include "led.h"
 #include <math.h>
+#ifdef DOCK_S3OLED
+#include "oled.h"
+#endif
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "driver/gpio.h"
@@ -35,8 +38,14 @@ static void hw_level(int lvl, led_mode_t m)          /* lvl 0..255 */
 }
 #else
 #include "driver/rmt_tx.h"
-static const int pins[2] = { 48, 38 };
-static rmt_channel_handle_t chan[2];
+#ifdef DOCK_S3OLED
+#define NPIN 1
+static const int pins[NPIN] = { 39 };          /* 01Space ESP32-S3 0.42" OLED */
+#else
+#define NPIN 2
+static const int pins[NPIN] = { 48, 38 };
+#endif
+static rmt_channel_handle_t chan[NPIN];
 static rmt_encoder_handle_t enc;
 static void hw_init(void)
 {
@@ -46,7 +55,7 @@ static void hw_init(void)
         .flags.msb_first = 1,
     };
     if (rmt_new_bytes_encoder(&bc, &enc) != ESP_OK) return;
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < NPIN; i++) {
         rmt_tx_channel_config_t cfg = { .gpio_num = pins[i], .clk_src = RMT_CLK_SRC_DEFAULT, .resolution_hz = 10000000,
                                         .mem_block_symbols = 64, .trans_queue_depth = 2 };
         if (rmt_new_tx_channel(&cfg, &chan[i]) == ESP_OK) rmt_enable(chan[i]); else chan[i] = NULL;
@@ -57,8 +66,8 @@ static void hw_level(int lvl, led_mode_t m)
     static const uint8_t rgb[][3] = { {0,0,0}, {60,0,80}, {0,40,80}, {0,0,80}, {0,60,60}, {80,60,0}, {0,80,0}, {90,0,0} };
     uint8_t grb[3] = { (uint8_t)(rgb[m][1] * lvl / 255), (uint8_t)(rgb[m][0] * lvl / 255), (uint8_t)(rgb[m][2] * lvl / 255) };
     rmt_transmit_config_t tc = { .loop_count = 0 };
-    for (int i = 0; i < 2; i++) if (chan[i]) rmt_transmit(chan[i], enc, grb, sizeof grb, &tc);
-    for (int i = 0; i < 2; i++) if (chan[i]) rmt_tx_wait_all_done(chan[i], 50);
+    for (int i = 0; i < NPIN; i++) if (chan[i]) rmt_transmit(chan[i], enc, grb, sizeof grb, &tc);
+    for (int i = 0; i < NPIN; i++) if (chan[i]) rmt_tx_wait_all_done(chan[i], 50);
 }
 #endif
 
@@ -95,6 +104,9 @@ static void led_task(void *arg)
             lvl = (idx % 2 == 0) ? 255 : 0;
             left -= 20;
         }
+#ifdef DOCK_S3OLED
+        if (t % 200 == 0) oled_show(m, t / 200);
+#endif
         if (lvl != last || m == LED_SETUP) { hw_level(lvl, m); last = lvl; }
         vTaskDelay(pdMS_TO_TICKS(20));
     }
@@ -104,5 +116,8 @@ void led_init(void)
 {
     hw_init();
     hw_level(0, LED_OFF);
-    xTaskCreate(led_task, "led", 2560, NULL, 3, NULL);
+#ifdef DOCK_S3OLED
+    oled_init();
+#endif
+    xTaskCreate(led_task, "led", 4096, NULL, 3, NULL);
 }

@@ -1,5 +1,10 @@
 # ERROR.SYNC DOCK (FunKey dock firmware 2.2)
 
+Two boards have a build on error.blue/dock/flash: the Seeed XIAO ESP32S3 (8 MB) and the 01Space ESP32-S3 0.42" OLED (ESP32-S3FH4R2, 4 MB;
+`main/oled.h` shows on its screen what to do, and its RGB LED on GPIO39 is the light). The page picks the right one by the size of the chip's
+flash (`manifest.json`: `parts`, and `small` for 4 MB). Build the second with `idf.py -B b4 -DSDKCONFIG=b4.cfg
+-DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.s3oled" -DDOCK_BOARD=S3OLED -DIDF_TARGET=esp32s3 build`, merged with `--flash_size 4MB` into dock-s3oled.bin.
+
 A Seeed XIAO ESP32S3 that syncs a FunKey S with error.blue over WiFi, without a PC. Plug the FunKey into the dock,
 choose MOUNT USB on it, and the dock puts on what error.sync on a PC would:
 

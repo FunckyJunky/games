@@ -1,5 +1,5 @@
 {
-  "name": "ERROR.SYNC DOCK for the Seeed XIAO ESP32S3",
+  "name": "ERROR.SYNC DOCK",
   "version": "2.2",
   "built": "2027-01-01",
   "chip": "ESP32-S3",
@@ -11,5 +11,15 @@
       "path": "dock-installer.bin",
       "offset": 0
     }
-  ]
+  ],
+  "small": {
+    "board": "01Space ESP32-S3 0.42\" OLED (4 MB)",
+    "md5": "10e06c7b279124bdbbc03aefa13fbba6",
+    "parts": [
+      {
+        "path": "dock-s3oled.bin",
+        "offset": 0
+      }
+    ]
+  }
 }

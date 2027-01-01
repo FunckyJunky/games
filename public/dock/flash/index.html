@@ -67,6 +67,8 @@
     <p class="dim" style="margin:6px 0 0">Unplug the FunKey and the charger. Plug the XIAO's USB-C into this computer with a
       normal data cable, press ALLOW USB and pick <i>USB JTAG/serial debug unit</i> (COMx). Not in the list? Unplug it, hold the
       <b>B</b> button, plug it in, let go of B.</p>
+    <p class="dim" style="margin:6px 0 0">The 01Space <b>ESP32-S3 with the 0.42" OLED</b> can be the dock too: do the same with its <b>BOOT</b> button. The page sees
+      which board it is. Its little screen then says what to do.</p>
   </section>
 
   <section class="card">
@@ -107,7 +109,8 @@
 
   <section class="card" id="wiring">
     <h2>5 · WIRING</h2>
-    <h3 id="cable" style="font-weight:normal;font-size:22px;margin:0 0 4px;color:var(--hi)">A · Split cable, nothing to solder on the XIAO</h3>
+    <h3 id="cable" style="font-weight:normal;font-size:22px;margin:0 0 4px;color:var(--hi)">A · Split cable, nothing to solder on the board</h3>
+    <p class="dim" style="margin:0">For the XIAO and for the ESP32-S3 with the 0.42" OLED: where it says XIAO, use the board you have.</p>
     <p class="dim" style="margin:0">One cable with three ends, four wires. The computer or charger gives both of them 5 V; the data runs between the XIAO and the FunKey.</p>
     <svg class="schem" viewBox="0 0 680 390" role="img" aria-label="Split cable with four wires. Red and black run from the XIAO's USB-C plug to the USB-A plug for the computer or charger, and branch off to the FunKey's micro-USB plug. Green and white run only from the XIAO to the FunKey.">
       <path d="M170 80H510" fill="none" stroke="#8e9ccc" stroke-width="7"/><path d="M170 80H510" fill="none" stroke="#ff4d4d" stroke-width="4.5"/><path d="M170 115H510" fill="none" stroke="#8e9ccc" stroke-width="7"/><path d="M170 115H510" fill="none" stroke="#141414" stroke-width="4.5"/><path d="M375 115V300" fill="none" stroke="#8e9ccc" stroke-width="7"/><path d="M375 115V300" fill="none" stroke="#141414" stroke-width="4.5"/><path d="M415 80V103Q429 115 415 127V300" fill="none" stroke="#8e9ccc" stroke-width="7"/><path d="M415 80V103Q429 115 415 127V300" fill="none" stroke="#ff4d4d" stroke-width="4.5"/><path d="M170 150H315V300" fill="none" stroke="#8e9ccc" stroke-width="7"/><path d="M170 150H315V300" fill="none" stroke="#2fbf5a" stroke-width="4.5"/><path d="M170 185H275V300" fill="none" stroke="#8e9ccc" stroke-width="7"/><path d="M170 185H275V300" fill="none" stroke="#ffffff" stroke-width="4.5"/><circle cx="415" cy="80" r="8" fill="#ff4d4d" stroke="#ffffff" stroke-width="2"/><circle cx="375" cy="115" r="8" fill="#141414" stroke="#ffffff" stroke-width="2"/><rect x="40" y="50" width="130" height="165" rx="8" fill="#0b1460" stroke="#55ffff" stroke-width="2"/><text x="105" y="122" text-anchor="middle" font-size="15" fill="#ffffff">XIAO</text><text x="105" y="143" text-anchor="middle" font-size="15" fill="#8e9ccc">USB-C plug</text><rect x="510" y="50" width="140" height="100" rx="8" fill="#0b1460" stroke="#55ffff" stroke-width="2"/><text x="580" y="88" text-anchor="middle" font-size="15" fill="#ffffff">Computer</text><text x="580" y="106" text-anchor="middle" font-size="15" fill="#ffffff">or charger</text><text x="580" y="128" text-anchor="middle" font-size="15" fill="#8e9ccc">USB-A plug</text><rect x="245" y="300" width="200" height="60" rx="8" fill="#0b1460" stroke="#55ffff" stroke-width="2"/><text x="345" y="326" text-anchor="middle" font-size="15" fill="#ffffff">FunKey S</text><text x="345" y="346" text-anchor="middle" font-size="15" fill="#8e9ccc">micro-USB plug</text><text x="190" y="70" text-anchor="start" font-size="15" fill="#ff9a9a">red</text><text x="190" y="105" text-anchor="start" font-size="15" fill="#cfd6e6">black</text><text x="190" y="140" text-anchor="start" font-size="15" fill="#8fe0a8">green</text><text x="190" y="175" text-anchor="start" font-size="15" fill="#ffffff">white</text><text x="440" y="215" text-anchor="start" font-size="15" fill="#ff9a9a">5 V for both</text><text x="255" y="250" text-anchor="end" font-size="15" fill="#8fe0a8">data</text>
@@ -217,7 +220,7 @@
       <li>The light stays <b>on</b>: done. Press <b>A Done</b> on the FunKey (error.dos: EJECT USB). A firmware update installs now, at EJECT USB.</li>
     </ol>
     <table>
-      <tr><td>the yellow light</td><td>means</td></tr>
+      <tr><td>the light</td><td>means</td></tr>
       <tr><td>fades in and out</td><td>setup page open: join WiFi ERROR-DOCK</td></tr>
       <tr><td>fast flicker</td><td>joining your WiFi</td></tr>
       <tr><td>slow, slow, fast, pause</td><td>on your WiFi, waiting for the FunKey</td></tr>
@@ -271,7 +274,7 @@ const FILTERS = [{ usbVendorId: 0x303a }];
 const VIDS = FILTERS.map(f => f.usbVendorId);
 // where each part goes on an ESP32-S3 (ESP-IDF's and Arduino's names)
 const ADDR = [[/merged|installer/i, 0x0], [/bootloader/i, 0x0], [/partition/i, 0x8000], [/boot_app0/i, 0xe000], [/\.bin$/i, 0x10000]];
-let parts = [], fwNote = '', fromSite = true, busy = false, askedOther = '';
+let parts = [], small = [], fwNote = '', fromSite = true, busy = false;
 
 function log(s) { const l = $('log'); l.textContent += s + (s.endsWith('\n') ? '' : '\n'); if (l.textContent.length > 60000) l.textContent = l.textContent.slice(-40000); l.scrollTop = l.scrollHeight; }
 function state(s, cls = '') { $('state').textContent = s; $('state').className = cls; }
@@ -324,16 +327,19 @@ function withLink(list, nvs) {
 async function loadSite() {
   try {
     const m = await (await fetch('manifest.json', { cache: 'no-store' })).json();
+    const all = async (list, sum) => {
     const got = [];
-    for (const p of m.parts) {
+    for (const p of list) {
       const r = await fetch(p.path + '?v=' + encodeURIComponent(m.version), { cache: 'no-store' });
       if (!r.ok) throw new Error(p.path + ': ' + r.status);
       got.push({ name: p.path, address: p.offset, data: await r.arrayBuffer() });
     }
     if (!got.length || new Uint8Array(got[0].data)[0] !== 0xE9) throw new Error('the firmware looks broken');
-    if (m.md5 && got.length === 1 && md5(new Uint8Array(got[0].data)) !== m.md5) throw new Error('the firmware did not arrive whole (md5)');
-    parts = got; fromSite = true;
-    fwNote = 'ERROR.SYNC DOCK v' + m.version + ' for the XIAO ESP32S3 (from error.blue' + (m.built ? ', built ' + m.built : '') + ')';
+    if (sum && got.length === 1 && md5(new Uint8Array(got[0].data)) !== sum) throw new Error('the firmware did not arrive whole (md5)');
+    return got;
+    };
+    [parts, small] = await Promise.all([all(m.parts, m.md5), all(m.small.parts, m.small.md5)]); fromSite = true;
+    fwNote = 'ERROR.SYNC DOCK v' + m.version + ' for the XIAO ESP32S3 and the ESP32-S3 with 0.42" OLED: the page sees which one it is (from error.blue' + (m.built ? ', built ' + m.built : '') + ')';
     $('flash').textContent = 'FLASH ERROR.SYNC DOCK v' + m.version;
     document.body.dataset.version = m.version;
   } catch (e) {
@@ -404,16 +410,16 @@ async function pickPort() {
 // ---------- FLASH ----------
 $('flash').onclick = () => {
   const w = wanted();
-  if (!w.ssid && !w.pass) return put(parts, '');
+  if (!w.ssid && !w.pass) return put(l => l, '');
   const bad = checkWifi(w.ssid, w.pass);
   if (bad) { state(bad, 'err'); $(w.ssid ? 'pass' : 'ssid').focus(); return; }
-  return put(withLink(parts, dockNvs(w)), w.ssid);
+  return put(l => withLink(l, dockNvs(w)), w.ssid);
 };
 $('linkonly').onclick = () => {
   const w = wanted();
-  if (!checkWifi(w.ssid, w.pass)) return put([{ name: 'WiFi and choices', address: NVS_ADDR, data: dockNvs(w).buffer }], w.ssid);
+  if (!checkWifi(w.ssid, w.pass)) return put(() => [{ name: 'WiFi and choices', address: NVS_ADDR, data: dockNvs(w).buffer }], w.ssid);
 };
-async function put(parts, linked) {
+async function put(make, linked) {          // make: what to write, out of the firmware for the board that is found
   if (busy || !parts.length) return;
   busy = true; show(); $('log').textContent = ''; bar(0);
   let transport = null, loader = null, ok = false;
@@ -434,25 +440,23 @@ async function put(parts, linked) {
     log('Chip: ' + chip + (mac ? ' · ' + mac : ''));
     if (chip !== 'ESP32-S3') throw new Error('That is an ' + (chip || 'unknown chip') + ', not an ESP32-S3. ' +
       (chip === 'ESP32-C3' ? 'The C3 can\'t be a USB host, so it can\'t do this job. ' : '') + 'Nothing was written.');
-    const known = localStorage.getItem('dockMac');
-    if (known && mac && known !== mac && askedOther !== mac) {
-      askedOther = mac;
-      throw new Error('This is a different ESP32-S3 (' + mac + ') than the one flashed last time (' + known + '). Nothing was written. ' +
-        'Press FLASH again to flash this one anyway.');
-    }
-    const sum = parts.reduce((s, p) => s + p.data.byteLength, 0), t0 = Date.now();
+    let flash = '';
+    try { flash = await loader.detectFlashSize(); } catch (_) {}
+    if (/^(256KB|512KB|1MB|2MB)$/.test(flash)) throw new Error('This board has ' + flash + ' of flash and the dock needs 4 MB. Nothing was written.');
+    const four = fromSite && flash === '4MB', list = make(four ? small : parts);
+    log('Flash: ' + (flash || 'unknown') + (fromSite ? ' · the firmware for the ' + (four ? 'ESP32-S3 with 0.42" OLED' : 'XIAO ESP32S3') : ''));
+    const sum = list.reduce((s, p) => s + p.data.byteLength, 0), t0 = Date.now();
     await loader.writeFlash({
-      fileArray: parts.map(p => ({ data: new Uint8Array(p.data), address: p.address })),
+      fileArray: list.map(p => ({ data: new Uint8Array(p.data), address: p.address })),
       flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep', eraseAll: false, compress: true,
       reportProgress: (i, w, t) => {
-        const before = parts.slice(0, i).reduce((s, p) => s + p.data.byteLength, 0);
-        const f = (before + parts[i].data.byteLength * (t ? w / t : 0)) / sum;
-        bar(f); state('Writing ' + Math.round(f * 100) + '%' + (parts.length > 1 ? ' (part ' + (i + 1) + '/' + parts.length + ')' : ''));
+        const before = list.slice(0, i).reduce((s, p) => s + p.data.byteLength, 0);
+        const f = (before + list[i].data.byteLength * (t ? w / t : 0)) / sum;
+        bar(f); state('Writing ' + Math.round(f * 100) + '%' + (list.length > 1 ? ' (part ' + (i + 1) + '/' + list.length + ')' : ''));
       },
       calculateMD5Hash: data => md5(data),
     });
     bar(1);
-    if (mac) localStorage.setItem('dockMac', mac);
     const info = port.getInfo();
     localStorage.setItem('dockPort', JSON.stringify({ v: info.usbVendorId, p: info.usbProductId }));
     state('FLASH OK · written and checked in ' + Math.round((Date.now() - t0) / 1000) + ' s. ' + (linked ? 'Linked to ' + linked + '. ' : '') + 'Unplug the XIAO from the computer now' + (linked ? ' and give it its charger: it joins the WiFi by itself.' : '.'), 'ok');
