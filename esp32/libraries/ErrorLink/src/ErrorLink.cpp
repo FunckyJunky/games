@@ -571,13 +571,55 @@ static void linkMake() {
   gHttp = new HTTPClient;
   gHttp->setReuse(true);                  // keep the HTTPS connection: no new handshake every 20 s
 }
+// An app of the launcher: when its WiFi is gone, weak or leads nowhere, look round and go to the strongest one the board
+// knows (NVS `nets`), and keep that as the first for the next start. (1 January: board 1 stayed on a far-off WiFi all night
+// while the one next to it was fine.) Runs in the link task: the app goes on. minGain: only for one that is so much stronger (dB).
+static bool roam(bool leave, int minGain) {
+  JsonDocument d; netsGet(d);
+  JsonArray a = d.as<JsonArray>();
+  bool was = WiFi.status() == WL_CONNECTED;
+  if (a.size() < 1 || (was && a.size() < 2)) return false;
+  int now = was ? WiFi.RSSI() : -999;
+  String cur = was ? WiFi.SSID() : String();
+  if (!was) { WiFi.disconnect(false); vTaskDelay(pdMS_TO_TICKS(100)); }      // (a join that is still trying keeps the radio from looking round)
+  int n = WiFi.scanNetworks();
+  if (n <= 0) { WiFi.scanDelete(); if (!was && sSsid[0]) wifiJoin(sSsid, sPass); return false; }
+  bool tried[NETS_MAX] = {};
+  bool ok = false, left = false;
+  for (int t = 0; t < 3 && !ok; t++) {
+    int best = -1, rssi = -999, k = 0;
+    for (JsonArray e : a) {
+      if (k >= NETS_MAX) break;
+      const char* name = e[0] | "";
+      if (!tried[k] && !(was && cur == name)) for (int i = 0; i < n; i++) if (WiFi.SSID(i) == name && WiFi.RSSI(i) > rssi) { best = k; rssi = WiFi.RSSI(i); }
+      k++;
+    }
+    if (best < 0 || (was && !leave && rssi < now + minGain)) break;
+    tried[best] = true;
+    char ssid[33], pass[65];
+    strlcpy(ssid, a[best][0] | "", sizeof(ssid)); strlcpy(pass, a[best][1] | "", sizeof(pass));
+    Serial.printf("[link] WiFi: %d dBm here, trying another of %d dBm\n", now, rssi);
+    WiFi.disconnect(false); vTaskDelay(pdMS_TO_TICKS(100));
+    left = true;
+    wifiJoin(ssid, pass);
+    if (wifiWait(10000)) {
+      bool other = strcmp(sSsid, ssid);
+      strlcpy(sSsid, ssid, sizeof(sSsid)); strlcpy(sPass, pass, sizeof(sPass));
+      if (other) saveCfg();
+      ok = true;
+    }
+  }
+  WiFi.scanDelete();
+  if (!ok && (left || !was) && sSsid[0]) { WiFi.disconnect(false); vTaskDelay(pdMS_TO_TICKS(100)); wifiJoin(sSsid, sPass); }   // back to the one it had
+  return ok;
+}
 static void linkTask(void*) {
   linkMake();
   WiFiClientSecure& tls = *gTls;
   HTTPClient& http = *gHttp;
   uint32_t nextPoll = 0, heldAt = 0, joinTry = millis(), statusAt = 8000;
   int memFails = 0;
-  uint32_t goodAt = millis();
+  uint32_t goodAt = millis(), badAt = 0;
   bool retried = false;
   for (;;) {
     uint32_t now = millis();
@@ -589,6 +631,22 @@ static void linkTask(void*) {
       if (!sPreOk || now > 20000) nextPoll = now + 1500;    // checked just before the app: the next one in 20 s
       else nextPoll = now + POLL_MS;
     } else if (!up && sOnline) { sOnline = false; sIp[0] = 0; }
+    static uint32_t downAt = 0, weakAt = 0, lookAt = 0;   // (badAt: since when error.blue can't be reached)
+    static int weakN = 0;
+    if (up) downAt = 0; else if (!downAt) downAt = now | 1;
+    if (sHosted) {
+      if (!up && now - downAt > 12000 && now - joinTry > 20000) { roam(false, 0); joinTry = millis(); continue; }
+      if (up) {
+        bool dead = badAt && now - badAt > 90000;          // WiFi, but nothing comes of it
+        if (!dead && WiFi.RSSI() > -76) weakAt = 0; else if (!weakAt) weakAt = now | 1;
+        if (weakAt && !sHold && now - weakAt > 30000 && (!lookAt || now - lookAt > (weakN < 5 ? 60000u : 600000u))) {   // looked in vain five times: less often
+          weakN = roam(dead, 8) ? 0 : weakN + 1;
+          lookAt = millis() | 1; weakAt = 0;
+          badAt = 0;
+          continue;
+        }
+      }
+    } else
     if (!up && sSsid[0] && now - joinTry > 30000) { joinTry = now; WiFi.disconnect(false); wifiJoin(sSsid, sPass); }
     if (!sSsid[0]) setStatus("NO WIFI SET");
     else if (!up) setStatus("WIFI JOINING");
@@ -634,6 +692,7 @@ static void linkTask(void*) {
         if (!retried) { retried = true; nextPoll = now + 1500; }   // a kept-alive connection the server had closed: try again now
       }
       if (r > 0) goodAt = now;
+      if (r != 0) badAt = 0; else if (!badAt) badAt = now | 1;
       // on WiFi, but error.blue out of an app's reach for half an hour: the launcher looks instead
       if (sHosted && now - goodAt > 1800000 && !sHold) { R.mode = M_CHECK; delay(50); ESP.restart(); }
       if (r != 0) retried = false;
@@ -843,7 +902,13 @@ static bool netUp(uint32_t ms) {
   if (WiFi.status() != WL_CONNECTED) {
     static uint32_t pickAt = 0;
     bool pick = sLauncher && ms >= 1500 && (!pickAt || millis() - pickAt > 60000);   // (looking takes some seconds: not at every check of the menu)
-    wifiStart();
+    static bool first = true;
+    if (first && sLauncher && ms >= 1500) {        // at the start: more than one known: the strongest, not the last one used
+      first = false;
+      JsonDocument l; netsGet(l);
+      if (l.as<JsonArray>().size() > 1) { WiFi.persistent(false); WiFi.mode(WIFI_STA); WiFi.setHostname(sHost); WiFi.setAutoReconnect(true); pickAt = millis() | 1; netsPick(9000); pick = false; }
+    }
+    if (WiFi.status() != WL_CONNECTED) wifiStart();
     if (!wifiWait(pick && ms > 6000 ? 6000 : ms)) {
       if (!pick) return false;
       pickAt = millis() | 1;

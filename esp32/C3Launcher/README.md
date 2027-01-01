@@ -27,6 +27,8 @@ of its own; a new app takes the place of the one before. Apps come over WiFi fro
   board that one: channel `launch`, `launch2`, ..., name CLOUD MATRIX 1, 2, .... Everything on the site goes by the channel (c3_script, c3_progress, /c3/ch/<channel>).
 - The WiFis: NVS `nets`, up to 8, the last one used first. The saved one not there within 6 s: the launcher looks round and takes the strongest it knows.
   Apps need to know nothing of it: every start goes through the launcher, `ssid`/`pass` stay the one in use.
+- An app goes round by itself too (`roam()` in ErrorLink.cpp, since 1 January 2027): WiFi gone for 12 s, under -76 dBm for 30 s, or error.blue out of reach for 90 s: the strongest one it knows.
+  The launcher starts with the strongest when it knows more than one (boards flashed since then).
 - They are set on error.blue/c3/flash over the cable (lines `@CM?`, `@WIFI {..}`, `@FORGET {..}`, `@GO`; ErrorLink.cpp `usbLine`), or by PHONE SETUP. The
   launcher listens for some seconds after an install or a restart from the computer, and in its menu. A password never comes out of the board.
 
