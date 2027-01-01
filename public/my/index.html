@@ -9,8 +9,9 @@
 <link rel="icon" href="/funkey/icons/osswitch.png">
 <style>
   /* MY FUNKEY: the page of one FunKey S with error.dos HOME, error.blue/my/#id (the QR on the FunKey, tools/myfunkey). The code on
-     the FunKey opens it; the browser keeps the key it makes of it. The choices are kept by src/fk.js and reach the FunKey through
-     the error.sync dock or SYNC NOW here (card.js, Chrome or Edge on a computer). Without #id: how to get error.dos HOME. */
+     the FunKey opens it; the browser keeps the key it makes of it. The choices are kept by src/fk.js and reach the FunKey in two ways:
+     with a cable (SYNC NOW here, card.js, Chrome or Edge on a computer) or in the error.sync dock. Without #id: put error.dos HOME on a
+     FunKey from here (install.js), or type the code that it shows. Every screen says what to do next, and never to unplug before the FunKey does. */
   :root { --bg: #0a1a8a; --bg2: #07125f; --fg: #c9d1e6; --dim: #a3b0d8; --hi: #fff; --frame: #55ffff; --yel: #ffff55; --bar: #00aaaa; --btn: #00aa00; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 "Cascadia Mono", Consolas, "DejaVu Sans Mono", ui-monospace, monospace; }
@@ -33,6 +34,9 @@
   ol { padding-left: 1.8em; margin: 0 0 12px; } li { margin: 6px 0; }
   #say { position: sticky; bottom: 0; background: var(--bar); color: #000; padding: 8px 14px; margin: 20px -16px 0; min-height: 40px; } #say:empty { display: none; }
   .err { color: #ffb0a0; } progress { width: 100%; height: 14px; accent-color: #35e035; } #log { white-space: pre-wrap; margin: 8px 0 0; font-size: 14px; }
+  ol.do { list-style: none; counter-reset: n; padding: 0; margin: 0 0 12px; } ol.do > li { counter-increment: n; position: relative; padding: 2px 0 12px 42px; margin: 0; } ol.do > li::before { content: counter(n); position: absolute; left: 0; top: 0; width: 28px; height: 28px; line-height: 28px; text-align: center; background: var(--frame); color: #000; }
+  ol.do small { display: block; color: var(--dim); font-size: 14px; } .big { font-size: 22px; color: var(--hi); margin: 0 0 8px; } .ok { border-color: #35e035; } .ok h2 { color: #35e035; } .warn { color: var(--yel); }
+  .two { display: grid; gap: 30px; margin-top: 30px; } .two section { margin: 0; } @media (min-width: 620px) { .two { grid-template-columns: 1fr 1fr; gap: 14px; } } summary { cursor: pointer; color: var(--yel); min-height: 32px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -40,17 +44,30 @@
 <div class="bar"><a href="/funkey/">&#9664; FUNKEY S</a><span>MY FUNKEY</span></div>
 <main>
   <div id="get" hidden>
-    <h1>Your own FunKey page</h1>
-    <p>With <b>error.dos HOME</b> on it, a FunKey S gets its own page here. You choose its games, and new ones come to it by themselves.</p>
-    <section><h2>1 · Put error.dos HOME on it</h2>
-      <p><a class="btn" id="dl" href="/funkey/home.json">Download error.dos HOME</a><br><span class="dim" id="dlinfo"></span></p>
-      <ol><li>Connect the FunKey to a computer and choose <b>MOUNT USB</b> in its menu.</li><li>Copy the file to the top of its drive, not into a folder.</li><li>Eject the drive on the computer, then choose <b>EJECT USB</b> on the FunKey. It installs in a few minutes. Keep it charged and don't turn it off.</li></ol>
-      <p class="dim">Your games and saves stay. It is made for the FunKey S only.</p></section>
-    <section><h2>2 · Scan</h2><p>The first time it starts, the FunKey shows a QR. Scan it with your phone, then type the code from the next screen.</p></section>
+    <h1>Set up a FunKey S</h1>
+    <section><h2>Does it show WELCOME, a QR or a code?</h2>
+      <form id="ask0"><label for="code0">Then it is ready. Type its code:</label>
+      <input type="text" id="code0" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX">
+      <p class="err" id="err0" role="alert"></p><p class="warn" id="sure0" role="alert" hidden>This code is new here. Does the FunKey show exactly this?</p><button id="open0">OPEN ITS PAGE</button></form>
+      <p class="dim">The code comes after the QR: press A on the FunKey.</p></section>
+    <section><h2>New? Put error.dos HOME on it</h2>
+      <p>This is the start for a FunKey S that has never been here. It takes about 10 minutes. Games and saves that are on it stay.</p>
+      <div id="canput">
+        <ol class="do" id="put1"><li>Charge the FunKey, or at least half.</li><li>Connect it to this computer with a cable that also does data.</li><li>On the FunKey press <b>MENU</b>, go to <b>MOUNT USB</b> and choose it.<small>The computer now shows the FunKey as a drive, often called USB Drive or NO NAME.</small></li><li>Press the button and choose that drive.<small>Chrome asks if this page may change it. Say yes.</small></li></ol>
+        <div id="own" hidden><p class="warn">This FunKey already has another error.dos on it. error.dos HOME will replace it.</p><button id="sure">REPLACE IT</button><button class="plain" id="nope">No, stop</button></div>
+        <button id="put">PUT IT ON THE FUNKEY</button>
+        <progress id="putbar" max="1" value="0" hidden></progress><p id="putlog" role="status"></p>
+      </div>
+      <p id="noput" hidden>This part needs a computer. Open <b>error.blue/my</b> there, in <b>Chrome</b> or <b>Edge</b>.</p>
+      <details><summary>Rather copy the file yourself?</summary><p><a id="dl" href="/funkey/home.json">Download error.dos HOME</a> <span class="dim" id="dlinfo"></span><br>Put it at the top of the FunKey's drive, not in a folder. Then go on with "eject" below.</p>
+        <ol class="do"><li>Eject the drive on the computer.</li><li>On the FunKey choose <b>EJECT USB</b>.</li></ol></details></section>
+    <section id="put2" class="ok" hidden tabindex="-1"><h2>It is on the FunKey</h2><p class="big">Now let it install.</p>
+      <ol class="do"><li>Eject the drive on this computer.<small>Windows: right-click the drive, Eject. Mac: the arrow next to its name.</small></li><li>On the FunKey choose <b>EJECT USB</b>.</li><li>Wait. It restarts and shows <b>UPDATING</b>, 1/4 to 4/4.<small>This takes a few minutes. Don't turn it off and leave the cable in.</small></li><li>It shows <b>WELCOME</b>. From there the FunKey tells you what to do.</li></ol>
+      <p>Setting it up yourself? Press A twice, and type the code from its screen at the top of this page.<br><span class="dim">Giving it away? Close it now. The new owner gets the WELCOME.</span></p></section>
   </div>
   <form id="ask" hidden>
     <h1>Type the code</h1>
-    <p>On the FunKey, press <b>A</b> after the QR. It shows a code of 8 letters.</p>
+    <p>You scanned the QR. Now press <b>A</b> on the FunKey: it shows a code of 8 letters and numbers.</p>
     <label for="code" class="dim">Code</label>
     <input type="text" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX">
     <p class="err" id="askerr" role="alert"></p>
@@ -59,17 +76,26 @@
   </form>
   <div id="my" hidden>
     <h1>My FunKey</h1>
-    <p id="seen" class="dim"></p>
-    <section><h2>Bring it over</h2>
-      <div id="cansync"><p>Connect the FunKey to this computer, choose <b>MOUNT USB</b> on it, then pick its drive here.</p><button id="sync">SYNC NOW</button><progress id="bar" max="1" value="0" hidden></progress><div id="log" role="status"></div></div>
-      <p id="nosync" hidden>On a computer, open this page in Chrome or Edge to sync with a cable.</p>
-      <p class="dim">Or use an <a href="/dock/flash/">error.sync dock</a>: it does this over WiFi, each time you put the FunKey in it.</p></section>
-    <section><h2>Settings</h2>
+    <p id="seen" class="dim" role="status"></p>
+    <section id="done" class="ok" hidden tabindex="-1"><h2>Everything is copied</h2><p class="big">Don't unplug yet.</p>
+      <ol class="do"><li>Eject the FunKey's drive on this computer.<small>Windows: right-click the drive, Eject. Mac: the arrow next to its name.</small></li><li>Look at the FunKey. When it says <b>DONE</b>, take the cable out.<small>You used MOUNT USB from the menu? Then choose EJECT USB there first.</small></li></ol></section>
+    <section><h2>1 · What goes on it</h2><p><b id="sum"></b></p><p class="dim">Happy with that? Go on to 2. You can change it any time.</p>
+      <details id="choose"><summary>Choose games and settings</summary>
       <label class="row"><span>New games by themselves<small>When error.blue gets a new one</small></span><input type="checkbox" id="auto"></label>
       <label class="row"><span>News and weather</span><input type="checkbox" id="news"></label>
       <label class="row"><span>error.dos updates</span><input type="checkbox" id="fw"></label>
-      <label class="row"><span>Start screen<small>From the next start of the FunKey</small></span><select id="front"><option value="">As it is</option><option value="errordos">error.dos</option><option value="pocketdos">pocket.dos 3.0</option><option value="pocketdos2">pocket.dos 2.0</option><option value="skullray">skull.ray</option></select></label></section>
-    <section><h2>Games and apps</h2><p class="dim">Off means: it doesn't go onto the FunKey. What is already on it stays until you delete it there.</p><div id="apps"></div></section>
+      <label class="row"><span>Start screen<small>From the next start of the FunKey</small></span><select id="front"><option value="">As it is</option><option value="errordos">error.dos</option><option value="pocketdos">pocket.dos 3.0</option><option value="pocketdos2">pocket.dos 2.0</option><option value="skullray">skull.ray</option></select></label>
+      <p class="dim" style="margin-top:16px">Games and apps. Off means: it doesn't go onto the FunKey. What is already on it stays until you delete it there.</p><div id="apps"></div></details></section>
+    <p class="big" style="margin:30px 0 0">2 · Bring it over, in one of two ways</p>
+    <div class="two">
+      <section><h2>A · With a cable</h2>
+        <div id="cansync"><ol class="do"><li>Plug the FunKey into this computer.<small>It says CONNECTED by itself. Used it before? Choose MOUNT USB in its menu.</small></li><li>Press the button and choose the FunKey's drive.<small>Often called USB Drive or NO NAME.</small></li></ol>
+          <button id="sync">SYNC NOW</button><progress id="bar" max="1" value="0" hidden></progress><p id="stay" class="warn" hidden>Leave the cable in and this page open.</p><div id="log" role="status"></div></div>
+        <div id="nosync" hidden><p>This needs a computer:</p><ol class="do"><li>Open <b>error.blue/my</b> there, in <b>Chrome</b> or <b>Edge</b>.</li><li>Type the code of this FunKey.</li><li>Press <b>SYNC NOW</b>.</li></ol></div></section>
+      <section><h2>B · In the dock</h2>
+        <ol class="do"><li>Put the FunKey in the error.sync dock.<small>Used it before? Choose MOUNT USB in its menu.</small></li><li>Wait until the FunKey says <b>DONE</b>.<small>The dock gets everything over WiFi, without a computer.</small></li></ol>
+        <p id="dock" class="dim" role="status">This page shows it when the dock starts.</p><p class="dim"><a href="/dock/flash/#link">New dock? Put it on your WiFi first.</a></p></section>
+    </div>
     <p style="margin-top:26px"><button class="plain" id="out">Forget this page on this device</button></p>
   </div>
   <div id="say" role="status"></div>
@@ -77,9 +103,11 @@
 <script type="module">
 import { keyOf, idOf } from './key.js';
 import { syncCard } from './card.js';
+import { install, look, home, canPick } from './install.js';
 const $ = (i) => document.getElementById(i), keep = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private window */ } } };
 const OWN = new Set(['erroroffline']);   // as in src/fk.js
-let id = '', key = '', set = null, cat = null, timer = 0, saving = null, busy = false;
+const size = (n) => n < 1e9 ? Math.max(1, Math.round(n / 1048576)) + ' MB' : (n / 1073741824).toFixed(1) + ' GB';
+let id = '', key = '', set = null, cat = null, tick = 0, timer = 0, saving = null, busy = false;
 const only = (n) => { for (const x of ['get', 'ask', 'my']) $(x).hidden = x !== n; };
 const say = (t) => { $('say').textContent = t; };
 const ago = (t) => { const m = Math.round((Date.now() - t) / 6e4); return m < 2 ? 'just now' : m < 90 ? m + ' minutes ago' : m < 2160 ? Math.round(m / 60) + ' hours ago' : Math.round(m / 1440) + ' days ago'; };
@@ -88,16 +116,24 @@ async function api(b) { const r = await fetch('/api/fk', { method: 'POST', heade
 async function start() {
   say(''); set = null; id = location.hash.slice(1).toLowerCase(); if (!/^[0-9a-z]{16}$/.test(id)) id = '';
   if (!id) { const last = keep.get('fk:last'); if (last && keep.get('fk:' + last)) { history.replaceState(null, '', '#' + last); id = last; } }
-  if (!id) { only('get'); try { const f = (await (await fetch('/funkey/home.json')).json()).firmware[0]; $('dl').href = '/funkey/' + f.url; $('dlinfo').textContent = `Version ${f.version}, ${Math.round(f.size / 1048576)} MB`; } catch { /* the link still works */ } return; }
+  if (!id) { only('get'); try { const f = await home(); $('dl').href = '/funkey/' + f.url; $('dlinfo').textContent = `(version ${f.version}, ${size(f.size)})`; } catch { /* the link still works */ } return; }
   key = keep.get('fk:' + id) || ''; if (key) await open(); else { only('ask'); $('code').focus(); }
 }
 async function open() {
   try {
     const [o, c] = await Promise.all([api({ key }), cat || fetch('/funkey/catalog.json', { cache: 'no-store' }).then((r) => r.json())]); cat = c; set = o.set;
-    keep.set('fk:last', id); only('my'); $('seen').textContent = o.seen ? `Last synced ${ago(o.seen)}, ${o.by === 'dock' ? 'in the dock' : 'with a cable'}.` : 'Not synced yet.'; fill();
+    keep.set('fk:last', id); only('my'); seen(o); fill(); clearInterval(tick); tick = setInterval(watch, 12000);
   } catch (e) { only('my'); $('my').hidden = true; say(`This page didn't load: ${e.message}. Check your internet and reload.`); }
 }
+function seen(o) {
+  const dock = o.by.startsWith('dock'), fine = / ok$/.test(o.by), now = o.seen && Date.now() - o.seen < 12e5;
+  $('seen').textContent = !o.seen ? 'Nothing has been brought over yet. Two steps and you can play.' : fine ? `Last synced ${ago(o.seen)}, ${dock ? 'in the dock' : 'with a cable'}.` : now ? 'Syncing now…' : `The last sync, ${ago(o.seen)}, did not finish. Do it again: it goes on where it stopped.`;
+  $('dock').textContent = dock && now ? (fine ? 'Done. When the FunKey says DONE, take it out of the dock.' : 'The dock is syncing your FunKey now. Leave it in.') : 'This page shows it when the dock starts.'; $('dock').className = dock && now ? 'warn' : 'dim';
+}
+async function watch() { if (document.hidden || busy || timer || !key || $('my').hidden) return; try { const k = key, o = await api({ key }); if (k === key && !busy) seen(o); } catch { /* next time */ } }
+function total() { const L = cat.programs.filter((p) => !OWN.has(p.id) && !set.off.includes(p.id) && (set.auto || set.known.includes(p.id))); $('sum').textContent = `${L.length} games and apps (${size(L.reduce((a, p) => a + p.size, 0))})${set.news ? ', the news and the weather' : ''}.`; }
 function fill() {
+  total();
   for (const k of ['auto', 'news', 'fw']) $(k).checked = set[k]; $('front').value = set.front; const box = $('apps'); box.textContent = '';
   for (const p of cat.programs.filter((q) => !OWN.has(q.id))) {
     const l = document.createElement('label'); l.className = 'row app'; const im = new Image(); im.src = '/funkey/' + p.icon; im.alt = ''; im.loading = 'lazy'; const s = document.createElement('span'), m = document.createElement('small'), c = document.createElement('input');
@@ -107,27 +143,49 @@ function fill() {
 function changed() {
   const all = [...$('apps').querySelectorAll('input')], here = new Set(all.map((c) => c.dataset.id)), was = set;
   set = { ...was, off: [...was.off.filter((x) => !here.has(x)), ...all.filter((c) => !c.checked).map((c) => c.dataset.id)], auto: $('auto').checked, known: $('auto').checked ? [] : all.map((c) => c.dataset.id), news: $('news').checked, fw: $('fw').checked, front: $('front').value };
-  clearTimeout(timer); say('Saving…'); timer = setTimeout(save, 600);
+  total(); clearTimeout(timer); say('Saving…'); timer = setTimeout(save, 600);
 }
-function save() { clearTimeout(timer); timer = 0; const s = set; return (saving = api({ key, set: s }).then(() => { if (set === s) say('Saved. It comes over the next time the FunKey syncs.'); return true; }, (e) => { say(`Not saved: ${e.message}. Change something to try again.`); return false; })); }
+function save() { clearTimeout(timer); timer = 0; const s = set; return (saving = api({ key, set: s }).then(() => { if (set === s) say('Saved. Now bring it over: with a cable or in the dock.'); return true; }, (e) => { say(`Not saved: ${e.message}. Change something to try again.`); return false; })); }
 for (const k of ['auto', 'news', 'fw', 'front']) $(k).onchange = changed;
 addEventListener('pagehide', () => { if (timer) navigator.sendBeacon('/api/fk', JSON.stringify({ key, set })); });
+const read = (x) => x.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
 $('ask').onsubmit = async (e) => {
-  e.preventDefault(); $('askerr').textContent = ''; const c = $('code').value.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+  e.preventDefault(); $('askerr').textContent = ''; const c = read($('code').value);
   if (c.length !== 8) { $('askerr').textContent = 'The code has 8 letters and numbers.'; return; }
   $('go').disabled = true; const k = await keyOf(c), i = await idOf(k); $('go').disabled = false;
   if (i !== id) { $('askerr').textContent = 'That is not the code of this FunKey. Look at it again.'; return; }
   key = k; keep.set('fk:' + id, key); $('code').value = ''; await open();
 };
-$('out').onclick = () => { keep.set('fk:' + id, null); keep.set('fk:last', null); key = ''; only('ask'); say(''); };
-if (!('showDirectoryPicker' in window)) { $('cansync').hidden = true; $('nosync').hidden = false; }
+// no QR: the code alone is enough, it holds the address too. Only a code with a page that was made, or that somebody types, comes here
+$('ask0').onsubmit = async (e) => {
+  e.preventDefault(); $('err0').textContent = ''; const c = read($('code0').value); if (c.length !== 8 || /U/.test(c)) { $('err0').textContent = c.length !== 8 ? 'The code has 8 letters and numbers.' : 'There is never a U in a code. Look again: is it a V?'; return; }
+  const k = await keyOf(c), i = await idOf(k); let o; try { o = await api({ key: k, ask: 1 }); } catch (x) { $('err0').textContent = x.message; return; }
+  if (!o.known && $('sure0').dataset.code !== c) { $('sure0').dataset.code = c; $('sure0').hidden = false; $('code0').value = c.slice(0, 4) + '-' + c.slice(4); $('open0').textContent = 'YES, OPEN ITS PAGE'; return; }
+  $('sure0').hidden = true; $('sure0').dataset.code = ''; $('open0').textContent = 'OPEN ITS PAGE'; keep.set('fk:' + i, k); $('code0').value = ''; id = i; key = k; history.replaceState(null, '', '#' + i); await open(); scrollTo(0, 0);
+};
+// ---- error.dos HOME onto the FunKey ----
+if (!canPick) { $('canput').hidden = true; $('noput').hidden = false; }
+let drive = null; const note = (t, bad) => { $('putlog').textContent = t; $('putlog').className = bad ? 'err' : ''; };
+async function put() {
+  busy = true; $('own').hidden = true; $('put').hidden = false; $('put').disabled = true; $('putbar').hidden = false; $('put2').hidden = true; note('Starting. Leave the cable in and this page open.'); addEventListener('beforeunload', stay);
+  try { await install(drive, { fresh: false }, { bar: (v) => { $('putbar').value = v; }, now: (t) => note(t + '. Leave the cable in and this page open.') }); note(''); $('put2').hidden = false; $('put2').scrollIntoView({ behavior: 'smooth' }); $('put2').focus({ preventScroll: true }); } catch (e) { note(e.message, 1); }
+  removeEventListener('beforeunload', stay); busy = false; $('put').disabled = false; $('putbar').hidden = true;
+}
+const stay = (e) => e.preventDefault();
+$('put').onclick = async () => {
+  if (busy) return; note(''); try { drive = await showDirectoryPicker({ id: 'funkey', mode: 'readwrite' }); } catch (e) { if (e.name !== 'AbortError') note('The drive could not be opened: ' + e.message, 1); return; }
+  const l = await look(drive).catch(() => ({})); if (!l.funkey) { note("That doesn't look like a FunKey. Choose its drive itself, not a folder in it.", 1); return; }
+  if (l.own) { $('own').hidden = false; $('put').hidden = true; $('sure').focus(); } else put();
+};
+$('sure').onclick = put; $('nope').onclick = () => { $('own').hidden = true; $('put').hidden = false; note('Stopped. Nothing was changed.'); };
+$('out').onclick = () => { keep.set('fk:' + id, null); keep.set('fk:last', null); key = ''; clearInterval(tick); history.replaceState(null, '', location.pathname); start(); };
+if (!canPick) { $('cansync').hidden = true; $('nosync').hidden = false; }
 $('sync').onclick = async () => {
   if (busy) return; let dir; try { dir = await showDirectoryPicker({ id: 'funkey', mode: 'readwrite' }); } catch (e) { if (e.name !== 'AbortError') $('log').textContent = 'The drive could not be opened: ' + e.message; return; }
-  busy = true; $('sync').disabled = true; $('bar').hidden = false; $('log').textContent = '';
-  const stay = (e) => e.preventDefault(); addEventListener('beforeunload', stay);
-  try { if (timer) await save(); else if (saving) await saving; const r = await syncCard(dir, id, { bar: (v) => { $('bar').value = v; }, now: (t) => { $('log').textContent = t; } }); $('log').textContent = r.lines.join('\n') + (r.ok ? '\n\nDone. Eject the drive on the computer, then choose EJECT USB on the FunKey.' : '\n\nNot everything came over. Press SYNC NOW to go on.'); if (r.ok) $('seen').textContent = 'Last synced just now, with a cable.'; }
+  busy = true; $('sync').disabled = true; $('bar').hidden = $('stay').hidden = false; $('done').hidden = true; $('log').textContent = ''; addEventListener('beforeunload', stay);
+  try { if (timer) await save(); else if (saving) await saving; const r = await syncCard(dir, id, { bar: (v) => { $('bar').value = v; }, now: (t) => { $('log').textContent = t; } }); $('log').textContent = r.lines.join('\n') + (r.ok ? '' : '\n\nNot everything came over. Leave the cable in and press SYNC NOW again: it goes on from here.'); if (r.ok) { seen({ seen: Date.now(), by: 'web ok' }); $('done').hidden = false; $('done').scrollIntoView({ behavior: 'smooth' }); $('done').focus({ preventScroll: true }); } }
   catch (e) { $('log').textContent = e.message; }
-  removeEventListener('beforeunload', stay); busy = false; $('sync').disabled = false; $('bar').hidden = true;
+  removeEventListener('beforeunload', stay); busy = false; $('sync').disabled = false; $('bar').hidden = $('stay').hidden = true;
 };
 addEventListener('hashchange', start); start();
 </script>

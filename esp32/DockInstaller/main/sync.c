@@ -200,7 +200,7 @@ static void prog(S *s, const char *state, int force)
     if (!force && now == s->last_prog) return;
     s->last_prog = now;
     char p[300], txt[1024];
-    int n = snprintf(txt, sizeof txt, "errorsync-progress 1\nseq=%d\nstate=%s\npct=%d\nstep=%d\nsteps=%d\ntitle=%s\ndetail=%s\n",
+    int n = snprintf(txt, sizeof txt, "errorsync-progress 1\nseq=%d\nstate=%s\npct=%d\nstep=%d\nsteps=%d\ntitle=%s\ndetail=%s\nby=dock\n",
                      s->seq, state, s->pct < 0 ? 0 : s->pct > 100 ? 100 : s->pct, s->step, s->steps, s->title, s->detail);
     for (int i = 0; i < 3; i++)
         if (s->res->line[i][0] && n < (int)sizeof txt - 140) n += snprintf(txt + n, sizeof txt - n, "line=%s\n", s->res->line[i]);
@@ -950,6 +950,12 @@ int sync_run(const sync_cfg_t *cfg, sync_result_t *res)
     snprintf(s->title, sizeof s->title, "%s", res->ok ? "Synced" : "Not all");
     s->detail[0] = 0;
     if (!cancelled(s)) prog(s, res->ok ? "done" : "failed", 1);
+    if (res->ok && s->link[0] && !cancelled(s)) {      /* their page says so too */
+        char *a = NULL;
+        snprintf(url, sizeof url, "%s/api/fk/done/%s?by=dock", cfg->base, s->link);
+        net_get_mem(url, &a, 1024, err, sizeof err);
+        free(a);
+    }
     free(s->buf);
     free(s);
     return res->ok;

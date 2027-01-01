@@ -3,6 +3,7 @@
 // So the QR shows which page it is, and only the code opens it. Nothing else about its owner is kept: no name, no address, no account.
 //   POST /api/fk {key}            -> {id, set, seen, by}
 //   POST /api/fk {key, set}       -> the same, after keeping the choices
+//   GET  /api/fk/done/<id>?by=dock -> {ok}: that sync is done. "by" is "dock" or "web" while it goes on and "dock ok" or "web ok" after it
 //   GET  /api/fk/cat/<id>?by=dock -> the catalog of error.blue/funkey with this FunKey's choices done: the dock (esp32/DockInstaller/main/sync.c)
 //                                    and the page's SYNC NOW read it. "my" holds news, fw, and the start screen with the time it was chosen.
 const AL = "0123456789abcdefghjkmnpqrstvwxyz", ID = /^[0-9a-hjkmnp-tv-z]{16}$/, FRONTS = ["errordos", "pocketdos", "pocketdos2", "skullray"];
@@ -36,6 +37,11 @@ const table = (env) => (made ||= env.DB.prepare("CREATE TABLE IF NOT EXISTS fk_m
 const asset = async (env, request, p) => { const r = await env.ASSETS.fetch(new Request(new URL(p, request.url))); return r.ok ? r.json() : null; };
 
 export async function handleFk(request, env, url) {
+  const d = /^\/api\/fk\/done\/([^/]+)$/.exec(url.pathname);
+  if (d) {
+    const by = url.searchParams.get("by"); if (!ID.test(d[1]) || (by !== "dock" && by !== "web")) return out({ error: "bad id" }, 400);
+    await table(env); await env.DB.prepare("UPDATE fk_my SET seen = ?, seenby = ? WHERE id = ?").bind(Date.now(), by + " ok", d[1]).run(); return out({ ok: true });
+  }
   const m = /^\/api\/fk\/cat\/([^/]+)$/.exec(url.pathname);
   if (m) {
     if (request.method !== "GET" && request.method !== "HEAD") return out({ error: "use GET" }, 405);
@@ -55,9 +61,10 @@ export async function handleFk(request, env, url) {
   await table(env);
   const row = await env.DB.prepare("SELECT data, seen, seenby FROM fk_my WHERE id = ?").bind(id).first();
   let set = row ? JSON.parse(row.data) : clean({});
-  if (b.set) {
+  if (b.ask) return out({ id, known: !!row });   // typed without the QR: is there a page with this code, or is it new (or a slip)?
+  if (b.set || !row) {   // a page that was opened exists, so it can say when it was synced
     if (!row && (await env.DB.prepare("SELECT COUNT(*) AS n FROM fk_my WHERE at > ?").bind(Date.now() - 864e5).first()).n > 2000) return out({ error: "Too busy today. Try again tomorrow." }, 429);
-    set = clean(b.set, set);
+    if (b.set) set = clean(b.set, set);
     await env.DB.prepare("INSERT INTO fk_my (id, at, data) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET at = excluded.at, data = excluded.data").bind(id, Date.now(), JSON.stringify(set)).run();
   }
   return out({ id, set, seen: row?.seen || 0, by: row?.seenby || "" });

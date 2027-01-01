@@ -1,4 +1,4 @@
-/* main.c - ERROR.SYNC DOCK 2.1 for a Seeed XIAO ESP32S3 (or an ESP32-S3-DevKitC-1, -DDOCK_BOARD=DEVKITC).
+/* main.c - ERROR.SYNC DOCK 2.2 for a Seeed XIAO ESP32S3 (or an ESP32-S3-DevKitC-1, -DDOCK_BOARD=DEVKITC).
  *
  * The dock joins your WiFi, and when a FunKey S is plugged into its USB-C (with MOUNT USB chosen on the FunKey) it
  * syncs it with error.blue like error.sync on a PC does: the news (today's error.blue paper and the weather), the
@@ -216,7 +216,7 @@ void app_main(void)
         .create_backround_task = true, .task_priority = 5, .stack_size = 4096, .core_id = 0, .callback = msc_event,
     };
     ESP_ERROR_CHECK(msc_host_install(&mcfg));
-    ESP_LOGI(TAG, "ERROR.SYNC DOCK 2.1 ready");
+    ESP_LOGI(TAG, "ERROR.SYNC DOCK 2.2 ready");
 
     uint8_t addr = 0;                         /* the FunKey's USB address, 0 = none */
     msc_host_device_handle_t dev = NULL;      /* its drive, while MOUNT USB is on */

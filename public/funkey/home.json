@@ -4,62 +4,62 @@
       "id": "errordos",
       "edition": "home",
       "name": "error.dos HOME",
-      "version": "4.0",
+      "version": "4.1",
       "built": "2027-01-01",
-      "file": "FunKey-rootfs-errordos-home-4.0.fwu",
-      "url": "firmware/FunKey-rootfs-errordos-home-4.0.fwu",
-      "size": 230266368,
-      "sha256": "525cf6a75872017a1c7a68b7a915552151edb43ad1814ecff6b3e7354777f7a7",
+      "file": "FunKey-rootfs-errordos-home-4.1.fwu",
+      "url": "firmware/FunKey-rootfs-errordos-home-4.1.fwu",
+      "size": 230264320,
+      "sha256": "e1f18ac4585d69f607a4908548d8472ea35ed0454406d35c41d58089516d7d45",
       "parts": [
         {
-          "path": "fwparts/errordos-home-4.0/FunKey-rootfs-errordos-home-4.0.fwu.000",
+          "path": "fwparts/errordos-home-4.1/FunKey-rootfs-errordos-home-4.1.fwu.000",
           "size": 25165824,
-          "sha256": "fb6c3d6daab9d1339b109f466d9294be89c1487f7d25defd895cb044e2b44d56"
+          "sha256": "ff41f8a2e768dea2a6487f78da1236601fa2f6a32d6e9c8d67fd0a64a0d5ca0f"
         },
         {
-          "path": "fwparts/errordos-home-4.0/FunKey-rootfs-errordos-home-4.0.fwu.001",
+          "path": "fwparts/errordos-home-4.1/FunKey-rootfs-errordos-home-4.1.fwu.001",
           "size": 25165824,
-          "sha256": "4daa7a3634f739e32e8f3a9f08291a90ad25b4451b5cb2d255e0367a439ef0e6"
+          "sha256": "1f7de51b6da4c8de940cc560deae532191db0d142cb8eef023013abbcda901a7"
         },
         {
-          "path": "fwparts/errordos-home-4.0/FunKey-rootfs-errordos-home-4.0.fwu.002",
+          "path": "fwparts/errordos-home-4.1/FunKey-rootfs-errordos-home-4.1.fwu.002",
           "size": 25165824,
-          "sha256": "81d58927fac039a5f79db00660c42258954ccc0b98fd2a820102987b88daec89"
+          "sha256": "33597a708a282b5e575f67ea94bfdcc757b284a666a80cd106226e88338c185b"
         },
         {
-          "path": "fwparts/errordos-home-4.0/FunKey-rootfs-errordos-home-4.0.fwu.003",
+          "path": "fwparts/errordos-home-4.1/FunKey-rootfs-errordos-home-4.1.fwu.003",
           "size": 25165824,
-          "sha256": "23220d356a5f5c8ba9c3cd1be383691d25c59c9561aa36964a7413c9dcb53e1e"
+          "sha256": "01b07370825df924a0a34ad7bf68043c7f3259d855fb7551abe380d96857d77f"
         },
         {
-          "path": "fwparts/errordos-home-4.0/FunKey-rootfs-errordos-home-4.0.fwu.004",
+          "path": "fwparts/errordos-home-4.1/FunKey-rootfs-errordos-home-4.1.fwu.004",
           "size": 25165824,
-          "sha256": "7dfb9fcaeb33222fb7aeae57bc5cedd4f42eefb7fef010fb0629683d7328fe36"
+          "sha256": "bf45a4f6a0bd8fa69caeea3ca10ba362968998f2a78ad55f54fea1473ddcb13f"
         },
         {
-          "path": "fwparts/errordos-home-4.0/FunKey-rootfs-errordos-home-4.0.fwu.005",
+          "path": "fwparts/errordos-home-4.1/FunKey-rootfs-errordos-home-4.1.fwu.005",
           "size": 25165824,
-          "sha256": "76e8a73a344bb05a966240d0d33ee935f6082def5761464771ffe29203a66474"
+          "sha256": "5a2bb4081521f4cd383333cd9365321d6d7ca2c20a94368442874cbd2ac656c7"
         },
         {
-          "path": "fwparts/errordos-home-4.0/FunKey-rootfs-errordos-home-4.0.fwu.006",
+          "path": "fwparts/errordos-home-4.1/FunKey-rootfs-errordos-home-4.1.fwu.006",
           "size": 25165824,
-          "sha256": "1f2b7c6605bf5249aff32fa1b616a3ab060f9b7c00dcb0a9c28c9a4e34f3362c"
+          "sha256": "efb0cc3a89b3073f2ae58df336831c88a4e0ea90a04c8d7aff5c00db2f89a90f"
         },
         {
-          "path": "fwparts/errordos-home-4.0/FunKey-rootfs-errordos-home-4.0.fwu.007",
+          "path": "fwparts/errordos-home-4.1/FunKey-rootfs-errordos-home-4.1.fwu.007",
           "size": 25165824,
-          "sha256": "a5583006674c17a95a9e7aac1b46057b9cbab452ebb2d399b736250fc7a0deea"
+          "sha256": "440a7d3bd440f6497bc7245401660a3cfe5c045e2aaed992144b3a27ddd5782e"
         },
         {
-          "path": "fwparts/errordos-home-4.0/FunKey-rootfs-errordos-home-4.0.fwu.008",
+          "path": "fwparts/errordos-home-4.1/FunKey-rootfs-errordos-home-4.1.fwu.008",
           "size": 25165824,
-          "sha256": "b9ea6db0816852c3bb20c6504d578414aca38ba84fca54f88ef6261a5613b162"
+          "sha256": "4f2bc00e617e6add507e5ae499379c2f3969aeb8ecfc688c9a558a21359be531"
         },
         {
-          "path": "fwparts/errordos-home-4.0/FunKey-rootfs-errordos-home-4.0.fwu.009",
-          "size": 3773952,
-          "sha256": "2b0a3c4b77aa4bb8717911e64e7f6db62f3ec6d1920c8d687616e62d6f8fff5e"
+          "path": "fwparts/errordos-home-4.1/FunKey-rootfs-errordos-home-4.1.fwu.009",
+          "size": 3771904,
+          "sha256": "20f399ad440c1e5acbf54c372b387a97f0af5b2d6536e801a6c053709b8c2a8a"
         }
       ]
     }

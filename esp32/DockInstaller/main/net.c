@@ -19,7 +19,7 @@ static esp_http_client_handle_t open_get(const char *url, int64_t *len, char *er
         .timeout_ms = 20000,
         .buffer_size = 8192,
         .buffer_size_tx = 1024,
-        .user_agent = "error.sync dock/2.1 (FunKey S)",
+        .user_agent = "error.sync dock/2.2 (FunKey S)",
         .disable_auto_redirect = true,
         .keep_alive_enable = true,
     };

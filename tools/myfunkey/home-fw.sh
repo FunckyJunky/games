@@ -21,15 +21,18 @@ def ed(f, rs):
         assert s.count(a) == n, (f, a, s.count(a)); s = s.replace(a, b)
     open(f, 'w').write(s)
 ed(O + '/frontend', [('DEFAULT_FRONTEND=skullray', 'DEFAULT_FRONTEND=errordos', 2),
- ('    # Then loop to launch the frontend indefinitely\n', '''    # error.dos HOME: the first start shows the QR and the code of this FunKey's own page
-    if [ ! -f /mnt/FunKey/.errorlink/done -a ! -f "${DISABLE_FRONTEND_FILE}" -a -x /usr/games/myfunkey ]; then
-	/usr/games/myfunkey
-	pid erase
-	termfix_all
-	keymap default
-    fi
+ ('		    # Launch selected frontend\n', '''		    # error.dos HOME: MY FUNKEY at the first start (until it was done or skipped), and when
+		    # it was asked for in the menu (Applications, MY FUNKEY leaves the file "show")
+		    if [ -x /usr/games/myfunkey ] && { [ -f /mnt/FunKey/.errorlink/show ] || { [ ! -f /mnt/FunKey/.errorlink/done ] && [ -z "${mf_shown}" ]; }; }; then
+			mf_shown=1
+			rm -f /mnt/FunKey/.errorlink/show
+			/usr/games/myfunkey
+			pid erase
+			termfix_all
+			keymap default
+		    fi
 
-    # Then loop to launch the frontend indefinitely
+		    # Launch selected frontend
 ''', 1)])
 s = open(O + '/rel').read(); s = re.sub(r'^VERSION=.*$', f'VERSION="{V}"', s, flags=re.M); s = re.sub(r'^EDITION=.*\n', '', s, flags=re.M) + 'EDITION="home"\n'; open(O + '/rel', 'w').write(s)
 ed(O + '/x/update_partition', [('    case "$(head -1 /mnt/FunKey/.frontend 2>/dev/null)" in\n', '    [ -d /mnt/FunKey/.errorlink ] || rm -f /mnt/FunKey/.frontend   # error.dos HOME for the first time: start with error.dos\n    case "$(head -1 /mnt/FunKey/.frontend 2>/dev/null)" in\n', 1),

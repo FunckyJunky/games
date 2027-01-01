@@ -10,6 +10,7 @@ const miss = (e) => { if (e.name === 'NotFoundError' || e.name === 'TypeMismatch
 async function file(d, p) { const i = p.lastIndexOf('/'); try { return await (await (i < 0 ? d : await folder(d, p.slice(0, i))).getFileHandle(p.slice(i + 1))).getFile(); } catch (e) { return miss(e); } }
 const text = async (d, p) => { const f = await file(d, p); return f ? f.text() : null; };
 async function write(d, p, data) { const i = p.lastIndexOf('/'), w = await (await (i < 0 ? d : await folder(d, p.slice(0, i), true)).getFileHandle(p.slice(i + 1), { create: true })).createWritable(); try { await w.write(data); await w.close(); } catch (e) { await w.abort().catch(() => {}); throw e; } }
+export { folder, file, text, write, get, sha, miss };
 async function get(u, tick) { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(`error.blue answered ${r.status}`); if (!tick) return r.arrayBuffer(); const rd = r.body.getReader(), L = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; L.push(value); n += value.length; tick(n); } return new Blob(L).arrayBuffer(); }
 
 export function notes(t) {
@@ -24,6 +25,10 @@ export async function syncCard(card, id, ui) {
   if (!its) { let fk = true; try { await folder(card, 'FunKey'); } catch (e) { fk = !!miss(e); } throw new Error(fk ? 'This FunKey has no page yet. Start error.dos HOME on it first: it shows a QR.' : "That doesn't look like a FunKey. Pick its drive itself, not a folder in it."); }
   if (its !== id) throw new Error('This is another FunKey: it has its own page. Open that one with its QR.');
   ui.now('Asking error.blue…'); const cat = JSON.parse(new TextDecoder().decode(await get(`/api/fk/cat/${id}?by=web`))), my = cat.my, P = 'FunKey/.errorsync/dock.txt', N = notes(await text(card, P)), keep = () => write(card, P, unnotes(N)), lines = []; let ok = true;
+  // what the FunKey's own screen shows while it is on the cable (tools/myfunkey/usb.h): the same file as the dock writes, always 1024 bytes
+  const PR = 'FunKey/.errorsync/progress.txt', seq = (+(/^seq=(\d+)/m.exec(await text(card, PR) || '') || [])[1] || 0) + 1; let pct = 0;
+  const tell = (state, title, detail = '') => write(card, PR, `errorsync-progress 1\nseq=${seq}\nstate=${state}\npct=${Math.round(pct)}\nstep=1\nsteps=1\ntitle=${title}\ndetail=${detail.replace(/[^ -~]/g, '')}\nby=web\n`.padEnd(1024, '\n')).catch(() => {});
+  await tell('syncing', 'Starting');
 
   if (my.front && my.frontAt > N.front) { await write(card, 'FunKey/.frontend', my.front + '\n'); N.front = my.frontAt; await keep(); lines.push('Start screen: changed'); }
   if (my.news) {
@@ -38,7 +43,7 @@ export async function syncCard(card, id, ui) {
   for (const p of cat.programs) if (p.again > N.again) { N.gone = N.gone.filter((g) => g !== p.id); N.rec = N.rec.filter((r) => r.id !== p.id || there(r)); again = Math.max(again, p.again); } N.again = again;
   const list = cat.programs, total = list.reduce((a, p) => a + p.size, 0) || 1; let done = 0; const note = (p, rel, mt) => { N.rec = N.rec.filter((r) => r.rel.toLowerCase() !== rel.toLowerCase()); N.rec.push({ id: p.id, ver: p.version, sha: p.sha256, rel, size: p.size, mt }); };
   for (const p of list) {
-    const mine = opk.filter((o) => o.name === p.id + '.opk'), put = async (rel) => { ui.now(`${p.name}…`); const b = await get('/funkey/' + p.opk, (n) => ui.bar((done + n) / total)); if (b.byteLength !== p.size || (await sha(b)) !== p.sha256) throw new Error('came over wrong'); await write(card, rel, b); note(p, rel, 0); };
+    const mine = opk.filter((o) => o.name === p.id + '.opk'), put = async (rel) => { ui.now(`${p.name}…`); pct = done / total * 90; await tell('syncing', 'Games and apps', p.name); const b = await get('/funkey/' + p.opk, (n) => ui.bar((done + n) / total)); if (b.byteLength !== p.size || (await sha(b)) !== p.sha256) throw new Error('came over wrong'); await write(card, rel, b); note(p, rel, 0); };
     try {
       // the dock knows the apps by name too, and by what it noted
       const moved = N.rec.filter((r) => r.id === p.id && there(r)).map((r) => ({ rel: r.rel })), all = mine.length ? mine : moved; let right = 0;
@@ -56,10 +61,12 @@ export async function syncCard(card, id, ui) {
     let waits = false; for await (const n of card.keys()) if (/\.fwu$/i.test(n)) waits = true;
     if (waits) lines.push('error.dos: an update is waiting. EJECT USB installs it.');
     else {
+      pct = 92; await tell('syncing', 'error.dos ' + fw.version, 'This takes a few minutes');
       const w = await (await card.getFileHandle(fw.file, { create: true })).createWritable(); let at = 0;
       try { for (const p of fw.parts) { ui.now(`error.dos ${fw.version}… ${Math.round(at / 1048576)} of ${Math.round(fw.size / 1048576)} MB`); const b = await get('/funkey/' + p.path, (n) => ui.bar((at + n) / fw.size)); if (b.byteLength !== p.size || (await sha(b)) !== p.sha256) throw new Error('came over wrong'); await w.write(b); at += p.size; } if (at !== fw.size) throw new Error('not complete'); ui.now('Writing error.dos to the FunKey…'); await w.close(); N.fw = fw.version; await keep(); lines.push(`error.dos ${fw.version} is on it. EJECT USB installs it.`); }
       catch (e) { ok = false; await w.abort().catch(() => {}); await card.removeEntry(fw.file).catch(() => {}); lines.push(`error.dos ${fw.version}: ${e.message}`); }
     }
   }
+  pct = ok ? 100 : pct; await tell(ok ? 'done' : 'failed', ok ? 'Synced' : 'Not all'); if (ok) await get(`/api/fk/done/${id}?by=web`).catch(() => {});
   return { ok, lines };
 }
