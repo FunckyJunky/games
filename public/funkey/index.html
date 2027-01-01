@@ -2,125 +2,118 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FUNKEY S · apps and firmware for the FunKey S · error.blue</title>
 <link rel="icon" href="icons/reel.png">
 <style>
-  /* FUNKEY S: every OPK published for the FunKey S (catalog.json, written by tools/funkey-opkpub.sh) and the
-     error.sync download. Norton Commander blue, like error.sync, which reads the same catalog for its
-     Auto OPK upload. error.blue/funkey/#<id> jumps to one app. */
-  :root { --bg: #0a1a8a; --bg2: #07125f; --fg: #c9d1e6; --dim: #8e9ccc; --hi: #fff; --frame: #55ffff; --yel: #ffff55; --bar: #00aaaa; --btn: #00aa00; }
+  /* FUNKEY S: everything published for the FunKey S (catalog.json, written by tools/funkey-opkpub.sh) as a wall of its square screens that fills the
+     window. Touch one and a small menu opens beside it (on a phone: at the bottom) with what it is and the download. The last two tiles are the
+     error.dos firmware and error.sync for Windows. On a computer everything fits without scrolling (lay() picks the columns; the last tile takes what
+     is left of its row). error.blue/funkey/#<id> opens that app, #errorsync and #firmware too. Norton blue, like error.sync. */
+  :root { --bg: #0a1a8a; --deep: #07125f; --fg: #d5dcf0; --dim: #a3b0d8; --hi: #fff; --frame: #55ffff; --yel: #ffff55; --bar: #00aaaa; --btn: #00aa00; --gap: 3px; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 "Cascadia Mono", Consolas, "DejaVu Sans Mono", ui-monospace, monospace; }
-  a { color: var(--yel); }
-  .bar { position: sticky; top: 0; z-index: 3; display: flex; gap: 18px; align-items: center; background: var(--bar); color: #000; padding: 6px 14px; }
-  .bar a { color: #000; text-decoration: none; }
-  .bar a:hover { text-decoration: underline; }
-  .bar b { font-weight: normal; letter-spacing: .08em; }
-  .bar .sp { flex: 1; }
-  main { max-width: 1080px; margin: 0 auto; padding: 26px 18px 60px; }
-  h1 { margin: 0 0 6px; font: 44px/1 "Cascadia Mono", Consolas, monospace; color: var(--yel); letter-spacing: .02em; }
-  .lead { color: var(--dim); margin: 0 0 26px; max-width: 72ch; }
-  .panel { position: relative; border: 4px double var(--frame); padding: 20px 18px 16px; margin: 0 0 30px; }
-  .panel > h2 { position: absolute; top: -.85em; left: 14px; margin: 0; padding: 0 8px; background: var(--bg); font: inherit; color: var(--frame); }
-  .panel > h2 b { color: var(--yel); font-weight: normal; }
-  .btn { display: inline-block; background: var(--btn); color: #000; text-decoration: none; padding: 4px 14px; box-shadow: 4px 4px 0 #000; margin: 4px 6px 4px 0; white-space: nowrap; }
-  .btn:hover { background: var(--frame); }
-  .btn.big { padding: 9px 22px; font-size: 17px; }
-  .muted { color: var(--dim); }
-  .hi { color: var(--hi); }
-  ol { padding-left: 2.4em; margin: 10px 0 0; }
-  li { margin: 4px 0; }
-  li::marker { color: var(--yel); }
-  .es { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
-  .es img { width: 96px; height: 96px; image-rendering: pixelated; }
-  .apps { display: flex; flex-direction: column; }
-  .app { display: grid; grid-template-columns: 72px minmax(0, 1fr) 200px; gap: 18px; padding: 18px 4px; border-bottom: 1px dashed color-mix(in srgb, var(--frame) 45%, transparent); }
-  .app:last-child { border-bottom: 0; }
-  .app:target { outline: 2px solid var(--yel); outline-offset: 4px; }
-  .app .ic { width: 64px; height: 64px; image-rendering: pixelated; background: var(--bg2); }
-  .app h3 { margin: 0 0 4px; font: inherit; font-size: 17px; color: var(--hi); }
-  .tag { display: inline-block; background: var(--bg2); color: var(--yel); padding: 0 6px; margin-right: 6px; }
-  .shot { width: 200px; height: 200px; image-rendering: pixelated; background: #000; border: 1px solid var(--frame); }
-  .new { color: var(--yel); }
-  @media (max-width: 720px) {
-    .app { grid-template-columns: 64px minmax(0, 1fr); }
-    .shot { grid-column: 1 / -1; width: 100%; height: auto; aspect-ratio: 1; max-width: 360px; }
-    h1 { font-size: 32px; }
+  html { background: var(--bg); }
+  body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; color: var(--fg); font: 15px/1.45 "Cascadia Mono", Consolas, "DejaVu Sans Mono", ui-monospace, monospace; }
+  .bar { flex: none; display: flex; align-items: center; gap: 18px; min-height: 40px; padding: 0 14px; background: var(--bar); color: #000; }
+  .bar a { color: #000; text-decoration: none; padding: 9px 0; } .bar a:hover { text-decoration: underline; }
+  .bar h1 { margin: 0; font: inherit; } .bar .sp { flex: 1; }
+  #wall { flex: 1; display: grid; gap: var(--gap); padding: var(--gap); grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: var(--row, auto); }
+  .tile { position: relative; display: block; min-width: 0; margin: 0; padding: 0; border: 0; background: var(--deep); color: var(--hi); font: inherit; text-align: left; cursor: pointer; overflow: hidden; aspect-ratio: var(--ar, 1); -webkit-tap-highlight-color: transparent; }
+  .tile > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .tile .nm { position: absolute; left: 0; bottom: 0; max-width: 100%; padding: 2px 7px 3px; background: var(--bg); font-size: 13px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .nw { position: absolute; right: 0; top: 0; padding: 1px 6px 2px; background: var(--yel); color: #000; font-size: 12px; }
+  .tile:hover .nm { background: var(--bar); color: #000; }
+  .tile:focus-visible { outline: 3px solid var(--hi); outline-offset: -3px; z-index: 1; }
+  .tile[aria-expanded=true] { outline: 4px solid var(--yel); outline-offset: -1px; z-index: 2; } .tile[aria-expanded=true] .nm { background: var(--yel); color: #000; }
+  #wall.open .tile[aria-expanded=false] > img { opacity: .35; }
+  .tool { display: grid; place-content: center; gap: 2px; padding: 10px 10px 26px; background: var(--deep); text-align: center; } .tool .big { font-size: 20px; line-height: 1.2; color: var(--yel); } .tool .sm { color: var(--dim); font-size: 13px; }
+  #menu { position: fixed; z-index: 5; width: 340px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; overscroll-behavior: contain; padding: 14px 16px 16px; background: var(--bg); border: 4px double var(--frame); box-shadow: 8px 8px 0 rgba(0, 0, 0, .6); }
+  #menu:focus { outline: none; } #menu[hidden] { display: none; }
+  #menu header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; margin-bottom: 8px; }
+  #menu header img { width: 40px; height: 40px; image-rendering: pixelated; } #menu h2 { margin: 0; font: inherit; font-size: 18px; line-height: 1.2; color: var(--yel); } #menu header small { display: block; color: var(--dim); font-size: 13px; }
+  #menu p { margin: 0 0 10px; } #menu ol { margin: 0 0 12px; padding-left: 1.7em; } #menu li { margin: 3px 0; } #menu b { color: var(--hi); font-weight: normal; }
+  #menu .what { font-size: 14px; color: var(--dim); } #menu .what b { color: var(--yel); } #menu details { font-size: 13px; color: var(--dim); overflow-wrap: anywhere; } #menu summary { cursor: pointer; padding: 4px 0; }
+  .x { width: 44px; height: 44px; margin: -8px -10px -8px 0; border: 0; background: none; color: var(--fg); font: inherit; font-size: 22px; cursor: pointer; } .x:hover { color: var(--yel); }
+  .btn { display: block; margin: 12px 4px 12px 0; padding: 11px 14px; background: var(--btn); color: #000; text-align: center; text-decoration: none; box-shadow: 4px 4px 0 #000; } .btn:hover { background: var(--frame); } #menu a:not(.btn) { color: var(--yel); }
+  .x:focus-visible, .btn:focus-visible, summary:focus-visible, .bar a:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  .wait { grid-column: 1 / -1; padding: 20px; }
+  @media (max-width: 640px) {
+    #menu { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-width: none; max-height: 78dvh; border-width: 4px 0 0; box-shadow: 0 -8px 0 rgba(0, 0, 0, .5); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+    #wall.open { margin-bottom: 70dvh; }   /* room to bring the last rows above the menu */
+    .tile .nm { font-size: 12px; padding: 2px 5px; }
   }
+  @media (prefers-reduced-motion: no-preference) { .tile > img { transition: opacity .12s; } }
 </style>
 </head>
 <body>
-<div class="bar"><a href="/">&#9664; ERROR-DOS</a><b>FUNKEY S</b><span class="sp"></span><a href="/flash/#funkey">FLASH.EXE</a></div>
-<main>
-  <h1>FunKey S apps &amp; firmware</h1>
-  <p class="lead">Every OPK made for the FunKey S, and the error.dos firmware, ready to download. With error.sync on Windows they go onto the FunKey by themselves (Auto OPK upload, Firmware updates by themselves), and so do their updates.</p>
-
-  <section class="panel" id="errorsync"><h2>error.sync <b>for Windows</b></h2>
-    <div class="es"><img src="icons/errorsync.png" alt="">
-      <div id="esinfo"><p class="muted">Loading…</p></div></div>
-    <ol>
-      <li>Download, right-click the zip, <span class="hi">Extract All</span>, run <span class="hi">errorsync.exe</span> (if Windows warns: More info, Run anyway).</li>
-      <li>On the FunKey: <span class="hi">MENU → MOUNT USB</span> (error.dos: the USB tile), then plug it in.</li>
-      <li>Apps page: tick <span class="hi">Auto OPK upload</span>. New apps from this page arrive by themselves.</li>
-    </ol>
-  </section>
-
-  <section class="panel" id="firmware"><h2>Firmware <b id="fwcount"></b></h2>
-    <div class="apps" id="fw"><p class="muted">Loading the catalog…</p></div>
-    <p class="muted">With error.sync: the <span class="hi">Firmware</span> page, <span class="hi">Update the FunKey</span>. It downloads the update, checks it (SHA-256 and every part) and puts it on the card; tick <span class="hi">Firmware updates by themselves</span> and new versions arrive on their own.
-      Without error.sync: copy the .fwu to the top of the FunKey's drive (MENU → MOUNT USB), eject, then choose <span class="hi">EJECT USB</span> on the FunKey. Recovery installs it in a few minutes; games, saves and settings stay.</p>
-  </section>
-
-  <section class="panel"><h2>Apps <b id="count"></b></h2>
-    <div class="apps" id="apps"><p class="muted">Loading the catalog…</p></div>
-    <p class="muted">Without error.sync: copy the .opk into the <span class="hi">Applications</span> folder on the FunKey (MENU → MOUNT USB), eject, and it shows up in the launcher.</p>
-  </section>
-</main>
+<div class="bar"><a href="/">&#9664; ERROR-DOS</a><h1>FunKey S</h1><span class="sp"></span><a href="/flash/#funkey">FLASH.EXE</a></div>
+<main id="wall" aria-label="Apps and firmware for the FunKey S"><p class="wait">Loading the apps…</p></main>
+<div id="menu" role="dialog" aria-labelledby="mname" tabindex="-1" hidden></div>
 <script>
+const $ = (i) => document.getElementById(i), wall = $('wall'), menu = $('menu');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const size = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB';
-const fresh = (d) => d && (Date.now() - new Date(d + 'T12:00:00Z')) < 14 * 864e5;
+const fresh = (d) => d && (Date.now() - new Date(d + 'T12:00:00Z')) < 4 * 864e5;
+const day = (d) => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+const head = (icon, name, sub) => `<header>${icon ? `<img src="${esc(icon)}" alt="">` : '<span></span>'}<div><h2 id="mname">${esc(name)}</h2><small>${esc(sub)}</small></div><button class="x" aria-label="Close">&times;</button></header>`;
+const note = (n) => n ? `<p class="what"><b>What's new</b> ${esc(n.replace(/^New[.:]\s+(?=\S)/, ''))}</p>` : '';
+let items = [], now = null;
+
+function app(a) {
+  return { id: a.id, tile: `${a.shot || a.icon ? `<img src="${esc(a.shot || a.icon)}" alt="" loading="lazy" decoding="async">` : ''}<span class="nm">${esc(a.name)}</span>${fresh(a.built) ? '<span class="nw">new</span>' : ''}`,
+    menu: head(a.icon, a.name, `Version ${a.version}, ${size(a.size)}`) + `<p>${esc(a.about)}</p><a class="btn" href="${esc(a.opk)}" download="${esc(a.id)}.opk">Download</a>${note(a.notes)}
+      <details><summary>How to put it on the FunKey</summary><p>With <a href="#errorsync">error.sync</a> it goes on by itself. By hand: MENU, MOUNT USB on the FunKey, copy ${esc(a.id)}.opk into its <b>${esc(a.folder || 'Applications')}</b> folder and eject.</p><p>Published ${esc(day(a.built))}</p></details>` };
+}
+function firmware(f, i) {
+  return { id: i ? f.id : 'firmware', also: f.id, tool: 1, tile: `<span class="big">${esc(f.name)}</span><span class="sm">version ${esc(f.version)}</span><span class="nm">Firmware</span>`,
+    menu: head('', f.name, `Firmware version ${f.version}, ${size(f.size)}`) + `<p>${esc(f.about)}</p><a class="btn" href="${esc(f.url)}">Download the firmware</a>
+      <ol><li>On the FunKey: MENU, <b>MOUNT USB</b>.</li><li>Copy the file to the top of its drive and eject.</li><li>Choose <b>EJECT USB</b>. It installs in a few minutes; games, saves and settings stay.</li></ol><p>Or let <a href="#errorsync">error.sync</a> do it.</p>${note(f.notes)}
+      <details><summary>File details</summary><p>${esc(f.file)}<br>Published ${esc(day(f.built))}<br>SHA-256 ${esc(f.sha256)}</p></details>` };
+}
+function sync(e) {
+  return { id: 'errorsync', tool: 1, tile: `<span class="big">error.sync</span><span class="sm">for Windows: puts all of this on by itself</span><span class="nm">PC program</span>`,
+    menu: head('icons/errorsync.png', 'error.sync for Windows', `Version ${e.version}, ${size(e.size)}`) + `<p>Puts new apps, updates and firmware on the FunKey by itself.</p><a class="btn" href="${esc(e.url)}" download>Download error.sync</a>
+      <ol><li>Right-click the zip, <b>Extract All</b>, run <b>errorsync.exe</b>. Does Windows warn? More info, Run anyway.</li><li>On the FunKey: MENU, <b>MOUNT USB</b> (error.dos: the USB tile). Plug it in.</li><li>On the Apps page tick <b>Auto OPK upload</b>.</li></ol>${note(e.notes)}` };
+}
+
+// the columns that fill the window best: nearly square tiles and little left over. Too small a window for all of them: square tiles, and it scrolls
+function lay() {
+  const W = wall.clientWidth, H = innerHeight - wall.offsetTop, n = items.length; if (!n || !W) return; let best = null;
+  for (let c = 2; c <= n; c++) { const r = Math.ceil(n / c), w = W / c, h = H / r; if (w < 118 || h < 104) continue; const bad = Math.abs(Math.log(w / h)) + (c * r - n) * .07; if (!best || bad < best.bad) best = { c, r, bad }; }
+  const fit = best && Math.max(W / best.c / (H / best.r), H / best.r / (W / best.c)) < 1.6, c = fit ? best.c : Math.max(W < 360 ? 2 : 3, Math.floor(W / 190)), g = 3;
+  wall.style.setProperty('--cols', c); wall.style.setProperty('--row', fit ? `minmax(0, ${(H - g * (best.r + 1)) / best.r}px)` : 'auto'); wall.style.setProperty('--ar', fit ? 'auto' : '1');
+  const last = wall.lastElementChild, over = (c - n % c) % c; last.style.gridColumn = over ? `span ${over + 1}` : ''; last.style.aspectRatio = over && !fit ? 'auto' : ''; place();
+}
+function place() {      // beside its tile, inside the window
+  if (!now || innerWidth <= 640) return; const t = now.el.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight, m = 8;
+  const x = t.right + m + w <= innerWidth ? t.right + m : t.left - m - w >= 0 ? t.left - m - w : Math.min(Math.max(m, t.left), innerWidth - w - m);
+  menu.style.left = x + 'px'; menu.style.top = Math.min(Math.max(m, t.top), Math.max(m, innerHeight - h - m)) + 'px';
+}
+function open(it) {
+  if (now) now.el.setAttribute('aria-expanded', 'false'); now = it; it.el.setAttribute('aria-expanded', 'true'); wall.classList.add('open');
+  menu.innerHTML = it.menu; menu.hidden = false; menu.scrollTop = 0; menu.querySelector('.x').onclick = () => close(true); menu.querySelector('details')?.addEventListener('toggle', place);
+  history.replaceState(null, '', '#' + it.id); it.el.scrollIntoView({ block: 'nearest' });
+  if (innerWidth <= 640) { const t = it.el.getBoundingClientRect(), top = innerHeight - menu.offsetHeight; if (t.bottom > top) scrollBy(0, Math.min(t.bottom - top + 8, t.top - 8)); }
+  place(); menu.focus({ preventScroll: true });
+}
+function close(back) { if (!now) return; const el = now.el; el.setAttribute('aria-expanded', 'false'); now = null; menu.hidden = true; wall.classList.remove('open'); history.replaceState(null, '', location.pathname + location.search); if (back) el.focus({ preventScroll: true }); }
+const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)), it = h && items.find((i) => i.id === h || i.also === h); if (it) open(it); };
+
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('#menu a[href^="#"]'); if (a) { e.preventDefault(); open(items.find((i) => i.id === a.hash.slice(1)) || now); return; }
+  const t = e.target.closest('.tile'); if (t) { const it = items[+t.dataset.i]; if (it === now) close(true); else open(it); } else if (now && !e.target.closest('#menu')) close();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { close(true); return; } const t = e.target.closest?.('.tile'); if (!t) return;
+  const c = +wall.style.getPropertyValue('--cols'), i = +t.dataset.i, to = { ArrowRight: i + 1, ArrowLeft: i - 1, ArrowDown: i + c >= items.length && Math.floor(i / c) < Math.floor((items.length - 1) / c) ? items.length - 1 : i + c, ArrowUp: i - c }[e.key];
+  if (to !== undefined && items[to]) { e.preventDefault(); items[to].el.focus(); }
+});
+addEventListener('resize', lay); addEventListener('scroll', place, { passive: true }); addEventListener('hashchange', fromHash);
 (async () => {
-  let cat;
-  try { cat = await (await fetch('catalog.json', { cache: 'no-store' })).json(); }
-  catch (e) { document.getElementById('apps').innerHTML = '<p>The catalog could not be read.</p>'; return; }
-  const es = cat.errorsync;
-  document.getElementById('esinfo').innerHTML = es
-    ? `<p><span class="hi">Version ${esc(es.version)}</span> <span class="muted">· ${esc(es.built)} · ${size(es.size)}</span>${es.notes ? '<br><span class="new">New: ' + esc(es.notes) + '</span>' : ''}</p>
-       <a class="btn big" href="${esc(es.url)}" download>Download error.sync</a>`
-    : '<p class="muted">Not published yet.</p>';
-  const fws = cat.firmware || [];
-  document.getElementById('fwcount').textContent = fws.length;
-  document.getElementById('fw').innerHTML = fws.map((f) => `
-    <article class="app" id="${esc(f.id)}">
-      <span class="ic" style="display:grid;place-items:center;color:var(--yel)">FWU</span>
-      <div>
-        <h3>${esc(f.name)}</h3>
-        <p><span class="tag">v${esc(f.version)}</span><span class="tag">firmware</span>${fresh(f.built) ? '<span class="new">new</span>' : ''}</p>
-        <p>${esc(f.about)}</p>
-        ${f.notes ? `<p class="new">New: ${esc(f.notes)}</p>` : ''}
-        <p class="muted">${esc(f.built)} · ${size(f.size)} · ${esc(f.file)}<br>SHA-256 <span style="word-break:break-all">${esc(f.sha256)}</span></p>
-        <a class="btn" href="${esc(f.url)}">Download ${esc(f.file)}</a>
-      </div>
-      ${f.shot ? `<img class="shot" src="${esc(f.shot)}" alt="${esc(f.name)} on the FunKey" loading="lazy">` : '<span></span>'}
-    </article>`).join('') || '<p>No firmware yet.</p>';
-  const apps = cat.programs || [];
-  document.getElementById('count').textContent = apps.length;
-  document.getElementById('apps').innerHTML = apps.map((a) => `
-    <article class="app" id="${esc(a.id)}">
-      ${a.icon ? `<img class="ic" src="${esc(a.icon)}" alt="">` : '<span class="ic"></span>'}
-      <div>
-        <h3>${esc(a.name)}</h3>
-        <p><span class="tag">v${esc(a.version)}</span><span class="tag">${esc(a.category)}</span>${fresh(a.built) ? '<span class="new">new</span>' : ''}</p>
-        <p>${esc(a.about)}</p>
-        ${a.notes ? `<p class="new">New: ${esc(a.notes)}</p>` : ''}
-        <p class="muted">${esc(a.built)} · ${size(a.size)} · goes in ${esc(a.folder || 'Applications')}/</p>
-        <a class="btn" href="${esc(a.opk)}" download="${esc(a.id)}.opk">Download ${esc(a.id)}.opk</a>
-      </div>
-      ${a.shot ? `<img class="shot" src="${esc(a.shot)}" alt="${esc(a.name)} on the FunKey" loading="lazy">` : '<span></span>'}
-    </article>`).join('') || '<p>No apps yet.</p>';
-  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  let cat; try { const r = await fetch('catalog.json', { cache: 'no-store' }); if (!r.ok) throw 0; cat = await r.json(); } catch { wall.innerHTML = '<p class="wait">The apps didn\'t load. Check your internet and reload the page.</p>'; return; }
+  items = [...(cat.programs || []).map(app), ...(cat.firmware || []).map(firmware), ...(cat.errorsync ? [sync(cat.errorsync)] : [])];
+  wall.innerHTML = items.map((it, i) => `<button class="tile${it.tool ? ' tool' : ''}" id="t-${esc(it.id)}" data-i="${i}" aria-haspopup="dialog" aria-expanded="false">${it.tile}</button>`).join('');
+  items.forEach((it, i) => { it.el = wall.children[i]; }); lay(); fromHash();
 })();
 </script>
 </body>
