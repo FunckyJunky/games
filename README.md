@@ -1929,8 +1929,8 @@ checks again every 30 minutes. FLASH.EXE shows the same list under FUNKEY S.
   first (run_worker_first, src/index.js funkeyFirmware), which joins the parts into one download with the real
   Content-Length (HEAD gives the size). error.sync 1.2+ shows it on its Firmware page, compares `version` with what
   error.dos writes to the card (`FunKey/.errordos/release.txt`, error.dos 1.3+), checks `sha256` and puts it on the card.
-- `public/funkey/index.html`: the page: a wall of every app's screen (`shot`) that fills the window; touch one for a small menu with
-  what it is and the download. The firmware and error.sync are the last tiles; `/funkey/#<id>` opens one.
+- `public/funkey/index.html`: the page: a wall of app icons that fills the window; touch one for a small menu with its screen (`shot`, or several: `"shots": [...]`)
+  as an animated header, what it is and the download. The firmware and error.sync are the last tiles; `/funkey/#<id>` opens one.
 
 Publishing (run from the repo root, then commit `public/funkey` and push; Cloudflare deploys main):
 

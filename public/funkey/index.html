@@ -6,10 +6,11 @@
 <title>FUNKEY S · apps and firmware for the FunKey S · error.blue</title>
 <link rel="icon" href="icons/reel.png">
 <style>
-  /* FUNKEY S: everything published for the FunKey S (catalog.json, written by tools/funkey-opkpub.sh) as a wall of its square screens that fills the
-     window. Touch one and a small menu opens beside it (on a phone: at the bottom) with what it is and the download. The last two tiles are the
-     error.dos firmware and error.sync for Windows. On a computer everything fits without scrolling (lay() picks the columns; the last tile takes what
-     is left of its row). error.blue/funkey/#<id> opens that app, #errorsync and #firmware too. Norton blue, like error.sync. */
+  /* FUNKEY S: everything published for the FunKey S (catalog.json, written by tools/funkey-opkpub.sh) as a wall of app icons that fills the window, each
+     on the colour of its own icon. Touch one and a small menu opens beside it (on a phone: at the bottom). Its header is the app's screen: it builds up
+     from a few big pixels to the sharp picture and then drifts slowly over it (show(); "shots": [...] in the catalog shows several, one after the other).
+     The last two tiles are the error.dos firmware and error.sync for Windows. lay() picks the columns; the last tile takes what is left of its row.
+     error.blue/funkey/#<id> opens that app, #errorsync and #firmware too. Norton blue, like error.sync. */
   :root { --bg: #0a1a8a; --deep: #07125f; --fg: #d5dcf0; --dim: #a3b0d8; --hi: #fff; --frame: #55ffff; --yel: #ffff55; --bar: #00aaaa; --btn: #00aa00; --gap: 3px; }
   * { box-sizing: border-box; }
   html { background: var(--bg); }
@@ -19,17 +20,21 @@
   .bar h1 { margin: 0; font: inherit; } .bar .sp { flex: 1; }
   #wall { flex: 1; display: grid; gap: var(--gap); padding: var(--gap); grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: var(--row, auto); }
   .tile { position: relative; display: block; min-width: 0; margin: 0; padding: 0; border: 0; background: var(--deep); color: var(--hi); font: inherit; text-align: left; cursor: pointer; overflow: hidden; aspect-ratio: var(--ar, 1); -webkit-tap-highlight-color: transparent; }
-  .tile > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .tile .nm { position: absolute; left: 0; bottom: 0; max-width: 100%; padding: 2px 7px 3px; background: var(--bg); font-size: 13px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 6px 4px; text-align: center; }
+  .tile > img, .tile > svg { flex: none; width: var(--ic, 64px); height: var(--ic, 64px); image-rendering: pixelated; }
+  .tile .nm { max-width: 100%; padding: 1px 6px 2px; font-size: 14px; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
   .tile .nw { position: absolute; right: 0; top: 0; padding: 1px 6px 2px; background: var(--yel); color: #000; font-size: 12px; }
   .tile:hover .nm { background: var(--bar); color: #000; }
   .tile:focus-visible { outline: 3px solid var(--hi); outline-offset: -3px; z-index: 1; }
   .tile[aria-expanded=true] { outline: 4px solid var(--yel); outline-offset: -1px; z-index: 2; } .tile[aria-expanded=true] .nm { background: var(--yel); color: #000; }
-  #wall.open .tile[aria-expanded=false] > img { opacity: .35; }
-  .tool { display: grid; place-content: center; gap: 2px; padding: 10px 10px 26px; background: var(--deep); text-align: center; } .tool .big { font-size: 20px; line-height: 1.2; color: var(--yel); } .tool .sm { color: var(--dim); font-size: 13px; }
-  #menu { position: fixed; z-index: 5; width: 340px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; overscroll-behavior: contain; padding: 14px 16px 16px; background: var(--bg); border: 4px double var(--frame); box-shadow: 8px 8px 0 rgba(0, 0, 0, .6); }
+  .tile:hover > img, .tile:hover > svg, .tile[aria-expanded=true] > img, .tile[aria-expanded=true] > svg { transform: translateY(-4px); }
+  #wall.open .tile[aria-expanded=false] > * { opacity: .4; }
+  #menu { position: fixed; z-index: 5; width: 340px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; overscroll-behavior: contain; padding: 0 16px 16px; background: var(--bg); border: 4px double var(--frame); box-shadow: 8px 8px 0 rgba(0, 0, 0, .6); }
   #menu:focus { outline: none; } #menu[hidden] { display: none; }
-  #menu header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .pv { position: relative; height: 216px; margin: 0 -16px 12px; background: #000; overflow: hidden; } .pv canvas { display: block; width: 100%; height: 100%; }
+  .pv::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .2) 0 1px, transparent 1px 3px); pointer-events: none; }
+  #menu .x { position: absolute; z-index: 1; right: 0; top: 0; margin: 0; background: var(--bg); } #menu.bare { padding-top: 14px; } #menu.bare header { padding-right: 34px; }
+  #menu header { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; margin-bottom: 8px; }
   #menu header img { width: 40px; height: 40px; image-rendering: pixelated; } #menu h2 { margin: 0; font: inherit; font-size: 18px; line-height: 1.2; color: var(--yel); } #menu header small { display: block; color: var(--dim); font-size: 13px; }
   #menu p { margin: 0 0 10px; } #menu ol { margin: 0 0 12px; padding-left: 1.7em; } #menu li { margin: 3px 0; } #menu b { color: var(--hi); font-weight: normal; }
   #menu .what { font-size: 14px; color: var(--dim); } #menu .what b { color: var(--yel); } #menu details { font-size: 13px; color: var(--dim); overflow-wrap: anywhere; } #menu summary { cursor: pointer; padding: 4px 0; }
@@ -40,9 +45,10 @@
   @media (max-width: 640px) {
     #menu { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-width: none; max-height: 78dvh; border-width: 4px 0 0; box-shadow: 0 -8px 0 rgba(0, 0, 0, .5); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
     #wall.open { margin-bottom: 70dvh; }   /* room to bring the last rows above the menu */
-    .tile .nm { font-size: 12px; padding: 2px 5px; }
+    .pv { height: 240px; }
+    .tile { gap: 5px; padding: 4px 2px; } .tile .nm { font-size: 12px; padding: 1px 3px; } .tile .nw { font-size: 10px; padding: 0 4px 1px; }
   }
-  @media (prefers-reduced-motion: no-preference) { .tile > img { transition: opacity .12s; } }
+  @media (prefers-reduced-motion: no-preference) { .tile > img, .tile > svg { transition: transform .15s; } }
 </style>
 </head>
 <body>
@@ -55,23 +61,25 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const size = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB';
 const fresh = (d) => d && (Date.now() - new Date(d + 'T12:00:00Z')) < 4 * 864e5;
 const day = (d) => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-const head = (icon, name, sub) => `<header>${icon ? `<img src="${esc(icon)}" alt="">` : '<span></span>'}<div><h2 id="mname">${esc(name)}</h2><small>${esc(sub)}</small></div><button class="x" aria-label="Close">&times;</button></header>`;
+const head = (icon, name, sub, pv) => `<button class="x" aria-label="Close">&times;</button>${pv ? '<div class="pv"><canvas aria-hidden="true"></canvas></div>' : ''}<header>${icon ? `<img src="${esc(icon)}" alt="">` : '<span></span>'}<div><h2 id="mname">${esc(name)}</h2><small>${esc(sub)}</small></div></header>`;
+const CHIP = '<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#55ffff" d="M5 1h1v2H5zM7 1h1v2H7zM9 1h1v2H9zM5 13h1v2H5zM7 13h1v2H7zM9 13h1v2H9zM1 5h2v1H1zM1 7h2v1H1zM1 9h2v1H1zM12 5h2v1h-2zM12 7h2v1h-2zM12 9h2v1h-2zM3 3h9v9H3z"/><path fill="#07125f" d="M4 4h7v7H4z"/><path fill="#ffff55" d="M5 5h2v1H5zM5 7h5v1H5zM5 9h3v1H5z"/></svg>';
 const note = (n) => n ? `<p class="what"><b>What's new</b> ${esc(n.replace(/^New[.:]\s+(?=\S)/, ''))}</p>` : '';
 let items = [], now = null;
 
 function app(a) {
-  return { id: a.id, tile: `${a.shot || a.icon ? `<img src="${esc(a.shot || a.icon)}" alt="" loading="lazy" decoding="async">` : ''}<span class="nm">${esc(a.name)}</span>${fresh(a.built) ? '<span class="nw">new</span>' : ''}`,
-    menu: head(a.icon, a.name, `Version ${a.version}, ${size(a.size)}`) + `<p>${esc(a.about)}</p><a class="btn" href="${esc(a.opk)}" download="${esc(a.id)}.opk">Download</a>${note(a.notes)}
+  const shots = (a.shots || [a.shot]).filter(Boolean);
+  return { id: a.id, shots, tile: `<img src="${esc(a.icon || a.shot)}" alt="" decoding="async"><span class="nm">${esc(a.name)}</span>${fresh(a.built) ? '<span class="nw">new</span>' : ''}`,
+    menu: head(a.icon, a.name, `Version ${a.version}, ${size(a.size)}`, shots.length) + `<p>${esc(a.about)}</p><a class="btn" href="${esc(a.opk)}" download="${esc(a.id)}.opk">Download</a>${note(a.notes)}
       <details><summary>How to put it on the FunKey</summary><p>With <a href="#errorsync">error.sync</a> it goes on by itself. By hand: MENU, MOUNT USB on the FunKey, copy ${esc(a.id)}.opk into its <b>${esc(a.folder || 'Applications')}</b> folder and eject.</p><p>Published ${esc(day(a.built))}</p></details>` };
 }
 function firmware(f, i) {
-  return { id: i ? f.id : 'firmware', also: f.id, tool: 1, tile: `<span class="big">${esc(f.name)}</span><span class="sm">version ${esc(f.version)}</span><span class="nm">Firmware</span>`,
+  return { id: i ? f.id : 'firmware', also: f.id, tile: `${CHIP}<span class="nm">${esc(f.name)} firmware</span>`,
     menu: head('', f.name, `Firmware version ${f.version}, ${size(f.size)}`) + `<p>${esc(f.about)}</p><a class="btn" href="${esc(f.url)}">Download the firmware</a>
       <ol><li>On the FunKey: MENU, <b>MOUNT USB</b>.</li><li>Copy the file to the top of its drive and eject.</li><li>Choose <b>EJECT USB</b>. It installs in a few minutes; games, saves and settings stay.</li></ol><p>Or let <a href="#errorsync">error.sync</a> do it.</p>${note(f.notes)}
       <details><summary>File details</summary><p>${esc(f.file)}<br>Published ${esc(day(f.built))}<br>SHA-256 ${esc(f.sha256)}</p></details>` };
 }
 function sync(e) {
-  return { id: 'errorsync', tool: 1, tile: `<span class="big">error.sync</span><span class="sm">for Windows: puts all of this on by itself</span><span class="nm">PC program</span>`,
+  return { id: 'errorsync', tile: '<img src="icons/errorsync.png" alt=""><span class="nm">error.sync for Windows</span>',
     menu: head('icons/errorsync.png', 'error.sync for Windows', `Version ${e.version}, ${size(e.size)}`) + `<p>Puts new apps, updates and firmware on the FunKey by itself.</p><a class="btn" href="${esc(e.url)}" download>Download error.sync</a>
       <ol><li>Right-click the zip, <b>Extract All</b>, run <b>errorsync.exe</b>. Does Windows warn? More info, Run anyway.</li><li>On the FunKey: MENU, <b>MOUNT USB</b> (error.dos: the USB tile). Plug it in.</li><li>On the Apps page tick <b>Auto OPK upload</b>.</li></ol>${note(e.notes)}` };
 }
@@ -79,9 +87,10 @@ function sync(e) {
 // the columns that fill the window best: nearly square tiles and little left over. Too small a window for all of them: square tiles, and it scrolls
 function lay() {
   const W = wall.clientWidth, H = innerHeight - wall.offsetTop, n = items.length; if (!n || !W) return; let best = null;
-  for (let c = 2; c <= n; c++) { const r = Math.ceil(n / c), w = W / c, h = H / r; if (w < 118 || h < 104) continue; const bad = Math.abs(Math.log(w / h)) + (c * r - n) * .07; if (!best || bad < best.bad) best = { c, r, bad }; }
-  const fit = best && Math.max(W / best.c / (H / best.r), H / best.r / (W / best.c)) < 1.6, c = fit ? best.c : Math.max(W < 360 ? 2 : 3, Math.floor(W / 190)), g = 3;
-  wall.style.setProperty('--cols', c); wall.style.setProperty('--row', fit ? `minmax(0, ${(H - g * (best.r + 1)) / best.r}px)` : 'auto'); wall.style.setProperty('--ar', fit ? 'auto' : '1');
+  for (let c = 2; c <= n; c++) { const r = Math.ceil(n / c), w = W / c, h = H / r; if (w < 92 || h < 98) continue; const bad = Math.abs(Math.log(w / h)) + (c * r - n) * .07; if (!best || bad < best.bad) best = { c, r, bad }; }
+  const fit = best && Math.max(W / best.c / (H / best.r), H / best.r / (W / best.c)) < 1.6, c = fit ? best.c : W < 700 ? Math.max(3, Math.floor(W / 92)) : Math.round(W / 150), g = 3, side = fit ? Math.min(W / best.c, H / best.r + 16) : W / c;
+  wall.style.setProperty('--ic', (side >= 230 ? 128 : side >= 158 ? 96 : side >= 112 ? 64 : 48) + 'px');
+  wall.style.setProperty('--cols', c); wall.style.setProperty('--row', fit ? `minmax(0, ${(H - g * (best.r + 1)) / best.r}px)` : 'auto'); wall.style.setProperty('--ar', fit ? 'auto' : side < 112 ? '.9' : '1');
   const last = wall.lastElementChild, over = (c - n % c) % c; last.style.gridColumn = over ? `span ${over + 1}` : ''; last.style.aspectRatio = over && !fit ? 'auto' : ''; place();
 }
 function place() {      // beside its tile, inside the window
@@ -89,14 +98,36 @@ function place() {      // beside its tile, inside the window
   const x = t.right + m + w <= innerWidth ? t.right + m : t.left - m - w >= 0 ? t.left - m - w : Math.min(Math.max(m, t.left), innerWidth - w - m);
   menu.style.left = x + 'px'; menu.style.top = Math.min(Math.max(m, t.top), Math.max(m, innerHeight - h - m)) + 'px';
 }
+// the header of the menu: the app's screen, from big pixels to sharp, then a slow look over it (the screen is square, the header is not)
+let run = 0;
+function show(it) {
+  const me = ++run, cv = menu.querySelector('.pv canvas'); if (!cv) return; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, x = cv.getContext('2d'), tiny = document.createElement('canvas'), t = tiny.getContext('2d'), STEP = [5, 8, 12, 18, 28, 44, 70, 110];
+  const pics = it.shots.map((u) => { const im = new Image(); im.src = u; return im; }); let k = 0, t0 = 0, sharp = null;
+  const frame = (now_) => {
+    if (me !== run || !cv.isConnected) return; const im = pics[k]; if (!im.complete) { requestAnimationFrame(frame); return; } if (!im.naturalWidth) return;
+    if (!t0) t0 = now_; const ms = now_ - t0, W = Math.round(cv.clientWidth * Math.min(2, devicePixelRatio || 1)), H = Math.round(W * cv.clientHeight / cv.clientWidth); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const sw = im.naturalWidth, sh = Math.min(im.naturalHeight, sw * H / W), room = im.naturalHeight - sh, y = calm ? room / 2 : room * (.5 - .5 * Math.cos(ms / 2600)), n = STEP[Math.floor(ms / 75)];
+    if (n && !calm) { tiny.width = n; tiny.height = Math.max(1, Math.round(n * H / W)); t.imageSmoothingQuality = 'high'; t.drawImage(im, 0, y, sw, sh, 0, 0, tiny.width, tiny.height); x.imageSmoothingEnabled = false; x.drawImage(tiny, 0, 0, W, H); }
+    else { x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, y, sw, sh, 0, 0, W, H); if (calm) return; }
+    if (pics.length > 1 && ms > 4200) { k = (k + 1) % pics.length; t0 = 0; }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+// every tile gets a dark shade of the strongest colour in its icon
+function tint(el, im) {
+  const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d', { willReadFrequently: true }); let d; try { x.drawImage(im, 0, 0, 16, 16); d = x.getImageData(0, 0, 16, 16).data; } catch { return; }
+  let r = 0, g = 0, b = 0, w = 0; for (let i = 0; i < d.length; i += 4) { const hi = Math.max(d[i], d[i + 1], d[i + 2]), q = (hi - Math.min(d[i], d[i + 1], d[i + 2])) ** 2 * d[i + 3] + 1; r += d[i] * q; g += d[i + 1] * q; b += d[i + 2] * q; w += q; }
+  const top = Math.max(r, g, b) / w || 1, f = 92 / top; el.style.background = `rgb(${[r, g, b].map((v, i) => Math.round(v / w * f * .72 + [7, 18, 95][i] * .28)).join(' ')})`;
+}
 function open(it) {
   if (now) now.el.setAttribute('aria-expanded', 'false'); now = it; it.el.setAttribute('aria-expanded', 'true'); wall.classList.add('open');
-  menu.innerHTML = it.menu; menu.hidden = false; menu.scrollTop = 0; menu.querySelector('.x').onclick = () => close(true); menu.querySelector('details')?.addEventListener('toggle', place);
+  menu.innerHTML = it.menu; menu.classList.toggle('bare', !it.shots?.length); menu.hidden = false; show(it); menu.scrollTop = 0; menu.querySelector('.x').onclick = () => close(true); menu.querySelector('details')?.addEventListener('toggle', place);
   history.replaceState(null, '', '#' + it.id); it.el.scrollIntoView({ block: 'nearest' });
   if (innerWidth <= 640) { const t = it.el.getBoundingClientRect(), top = innerHeight - menu.offsetHeight; if (t.bottom > top) scrollBy(0, Math.min(t.bottom - top + 8, t.top - 8)); }
   place(); menu.focus({ preventScroll: true });
 }
-function close(back) { if (!now) return; const el = now.el; el.setAttribute('aria-expanded', 'false'); now = null; menu.hidden = true; wall.classList.remove('open'); history.replaceState(null, '', location.pathname + location.search); if (back) el.focus({ preventScroll: true }); }
+function close(back) { if (!now) return; const el = now.el; el.setAttribute('aria-expanded', 'false'); now = null; run++; menu.hidden = true; wall.classList.remove('open'); history.replaceState(null, '', location.pathname + location.search); if (back) el.focus({ preventScroll: true }); }
 const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)), it = h && items.find((i) => i.id === h || i.also === h); if (it) open(it); };
 
 document.addEventListener('click', (e) => {
@@ -112,8 +143,8 @@ addEventListener('resize', lay); addEventListener('scroll', place, { passive: tr
 (async () => {
   let cat; try { const r = await fetch('catalog.json', { cache: 'no-store' }); if (!r.ok) throw 0; cat = await r.json(); } catch { wall.innerHTML = '<p class="wait">The apps didn\'t load. Check your internet and reload the page.</p>'; return; }
   items = [...(cat.programs || []).map(app), ...(cat.firmware || []).map(firmware), ...(cat.errorsync ? [sync(cat.errorsync)] : [])];
-  wall.innerHTML = items.map((it, i) => `<button class="tile${it.tool ? ' tool' : ''}" id="t-${esc(it.id)}" data-i="${i}" aria-haspopup="dialog" aria-expanded="false">${it.tile}</button>`).join('');
-  items.forEach((it, i) => { it.el = wall.children[i]; }); lay(); fromHash();
+  wall.innerHTML = items.map((it, i) => `<button class="tile" id="t-${esc(it.id)}" data-i="${i}" aria-haspopup="dialog" aria-expanded="false">${it.tile}</button>`).join('');
+  items.forEach((it, i) => { it.el = wall.children[i]; const im = it.el.querySelector('img'); if (im) { if (im.complete && im.naturalWidth) tint(it.el, im); else im.onload = () => tint(it.el, im); } }); lay(); fromHash();
 })();
 </script>
 </body>
