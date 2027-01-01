@@ -76,6 +76,17 @@
       "date": "2027-01-01T00:04:32Z",
       "sketch": "esp32/C3Player",
       "icon": "00000000000000000cccccccccccccc00c000000000000c00c0b0000000000c00c00b000000000c00c000b00000000c00c00b000000000c00c0b00aaa00000c00c000000000000c00c0999990ee000c00c000000000000c00c0dd0ccccc000c00c000000000000c00cccccccccccccc000000000000000000000000000000000"
+    },
+    {
+      "id": "playerlive",
+      "name": "PLAYER LIVE",
+      "desc": "PLAYER for games: a move is there at once (1 January 2027, first only on CLOUD MATRIX 2)",
+      "page": "",
+      "build": "1791d95d",
+      "size": 1506176,
+      "date": "2027-01-01T02:09:40Z",
+      "sketch": "esp32/C3Player",
+      "icon": "00000000000000000cccccccccccccc00c000000000000c00c0b0000000000c00c00b000000000c00c000b00000000c00c00b000000000c00c0b00aaa00000c00c000000000000c00c0999990ee000c00c000000000000c00c0dd0ccccc000c00c000000000000c00cccccccccccccc000000000000000000000000000000000"
     }
   ]
 }

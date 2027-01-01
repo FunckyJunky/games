@@ -1,12 +1,12 @@
 {
   "name": "PLAYER",
-  "elf": "ac0f3756e965eea21a0470f5429cc04123466abc789a43dac24002b9eb9d3c86",
-  "path": "/c3/launch/apps/player/app.bin?v=b21411e4",
-  "size": 1503584,
-  "md5": "b21411e44b0d5c9d5c6548420455a3ff",
-  "notes": "Scripts straight into a file: bigger ones fit",
-  "date": "2026-12-31T19:51:47Z",
+  "elf": "1791d95d1728f7205831e27d0b68db08778d45c7a67727a8f10b56173f443286",
+  "path": "/c3/launch/apps/playerlive/app.bin?v=615912a3",
+  "size": 1506176,
+  "md5": "615912a397818a99a3b2c8f92db6c8e3",
+  "notes": "Games: a move is there at once (input)",
+  "date": "2027-01-01T02:09:40Z",
   "icon": "00000000000000000cccccccccccccc00c000000000000c00c0b0000000000c00c00b000000000c00c000b00000000c00c00b000000000c00c0b00aaa00000c00c000000000000c00c0999990ee000c00c000000000000c00c0dd0ccccc000c00c000000000000c00cccccccccccccc000000000000000000000000000000000",
-  "app": "player",
-  "sel": "2026-12-31T19:58:40Z"
+  "app": "playerlive",
+  "sel": "2027-01-01T02:10:01Z"
 }

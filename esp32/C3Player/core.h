@@ -4,6 +4,7 @@
 //   text(s,x,y,r,g,b)->width   small 3x5 letters   big(s,x,y,r,g,b)   5x7 figures and :
 //   hsv(h,s,v)->r,g,b (0-1)    time()->hour,min,sec,day,month,year,weekday (1 = Sunday),millisecond or nil    ms()
 //   bright(5-255) the whole panel, until the next restart    wiring(1: zigzag rows, 0: not) kept    oled(line1,line2,line3)
+//   input()->string, once, when a new one was sent (a move in a game), else nil: the board then keeps a line open for it
 //   save(name,number)  load_(name)->number or nil      and Lua's math, string, table, utf8, coroutine
 #pragma once
 #include <math.h>
@@ -22,6 +23,8 @@ extern void (*bright)(int);
 extern void (*wiring)(int);
 extern void (*save)(const char*, float);
 extern bool (*load)(const char*, float*);
+extern bool (*input)(char*, size_t);               // the newest input, once
+extern bool wants;                                 // this script asked for input()
 extern float img[16][16][3];
 extern char oledL[3][19];
 extern char err[160];
@@ -35,6 +38,7 @@ size_t memory();
 #ifdef CORE_IMPL
 namespace core {
 uint32_t (*ms)(); bool (*now)(int out[8]); void (*bright)(int); void (*wiring)(int); void (*save)(const char*, float); bool (*load)(const char*, float*);
+bool (*input)(char*, size_t) = nullptr; bool wants = false;
 float img[16][16][3]; char oledL[3][19]; char err[160] = "";
 static lua_State* L = nullptr; static size_t used = 0; static uint32_t t0 = 0;
 #if CONFIG_IDF_TARGET_ESP32S3
@@ -95,9 +99,10 @@ static int l_nokey(lua_State* l) { lua_pushnil(l); return 1; }   // (there is no
 static int l_oled(lua_State* l) { for (int i = 0; i < 3; i++) snprintf(oledL[i], sizeof oledL[i], "%s", luaL_optstring(l, i + 1, "")); return 0; }
 static int l_save(lua_State* l) { save(luaL_checkstring(l, 1), luaL_checknumber(l, 2)); return 0; }
 static int l_load(lua_State* l) { float v; if (load(luaL_checkstring(l, 1), &v)) lua_pushnumber(l, v); else lua_pushnil(l); return 1; }
+static int l_input(lua_State* l) { static char b[704]; wants = true; if (input && input(b, sizeof b)) lua_pushstring(l, b); else lua_pushnil(l); return 1; }
 static int l_print(lua_State* l) { printf("[lua] %s\n", luaL_tolstring(l, 1, nullptr)); return 0; }
 static bool fail() { const char* m = lua_tostring(L, -1); snprintf(err, sizeof err, "%s", m ? m : "?"); lua_pop(L, 1); return false; }
-void stop() { if (L) lua_close(L); L = nullptr; used = 0; memset(oledL, 0, sizeof oledL); }
+void stop() { if (L) lua_close(L); L = nullptr; used = 0; wants = false; memset(oledL, 0, sizeof oledL); }
 size_t memory() { return used; }
 static int setup(lua_State* l) {                   // (inside a pcall: running out of memory here is an error, not a crash)
   static const luaL_Reg LIB[] = { { "_G", luaopen_base }, { "math", luaopen_math }, { "string", luaopen_string }, { "table", luaopen_table },
@@ -105,7 +110,7 @@ static int setup(lua_State* l) {                   // (inside a pcall: running o
   for (const luaL_Reg* r = LIB; r->func; r++) { luaL_requiref(l, r->name, r->func, 1); lua_pop(l, 1); }
   for (const char* n : { "dofile", "loadfile" }) { lua_pushnil(l); lua_setglobal(l, n); }
   static const luaL_Reg F[] = { { "cls", l_cls }, { "px", l_px }, { "get", l_get }, { "rect", l_rect }, { "line", l_line }, { "circle", l_circle }, { "text", l_text },
-    { "big", l_big }, { "hsv", l_hsv }, { "time", l_time }, { "ms", l_ms }, { "key", l_nokey }, { "bright", l_bright }, { "wiring", l_wiring }, { "oled", l_oled }, { "save", l_save }, { "load_", l_load }, { "print", l_print } };
+    { "big", l_big }, { "hsv", l_hsv }, { "time", l_time }, { "ms", l_ms }, { "key", l_nokey }, { "bright", l_bright }, { "wiring", l_wiring }, { "oled", l_oled }, { "save", l_save }, { "load_", l_load }, { "input", l_input }, { "print", l_print } };
   for (auto& f : F) lua_register(l, f.name, f.func);
   return 0;
 }

@@ -6,6 +6,7 @@
 // failed: red (table c3_progress; the same request, &p=). How the newest one went (OK, or the error) goes along with the next question (&st=): Claude reads it back.
 // CLAUDE: its little face (face.h) comes over the picture when a chat starts, is done, or waits for the user (then again every minute,
 // for an hour); from table c3_work, the same request, &n=. The script goes on underneath.
+// INPUT: a script that calls input() (a game) stays on, and only the move comes: the answer of the site waits for it (&live=1, &i=).
 //   BOOT: a tap = the launcher; while the face is there: the face away
 #include <ErrorLink.h>
 #include <C3Panel.h>
@@ -28,6 +29,7 @@ U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, CB_SCL, CB_SDA);
 static SemaphoreHandle_t mtx;
 static String inName; static volatile bool fresh = false;   // from the network task to the loop; the script itself is in the file NEW
 static volatile uint32_t rev = 0;
+static String inp; static volatile uint32_t inpRev = 0, inpAt = 0; static volatile bool inpNew = false;   // the newest input (under mtx); none for 10 min: no open line
 static char verdict[160] = ""; static volatile bool tell = false;    // how script `rev` went, and: say it now
 static volatile uint32_t progRev = 0; static volatile int progPct = -1, progSt = 0; static volatile uint32_t progAt = 0;   // st: 0 none, 1 busy, 2 done, 3 failed, 4 thinking
 static volatile uint32_t noteRev = 0; static volatile int noteKind = 0, noteWait = 0; static volatile bool noteNew = false;   // the newest news of the chats; how many wait
@@ -41,7 +43,7 @@ public:
   size_t write(uint8_t c) override { return write(&c, 1); }
   size_t write(const uint8_t* b, size_t len) override {
     size_t i = 0;
-    while (!body && i < len) { char c = b[i++]; if (c == '\n') { body = true; open(); } else if (head.length() < 900) head += c; }
+    while (!body && i < len) { char c = b[i++]; if (c == '\n') { body = true; open(); } else if (head.length() < 1700) head += c; }
     if (i < len && f) { if (f.write(b + i, len - i) != len - i) bad = true; n += len - i; }
     return len;
   }
@@ -65,9 +67,10 @@ static void fetchTask(void*) {
   tls.setHandshakeTimeout(10);
   HTTPClient http;
   http.setReuse(true);
-  int bad = 0;
+  int bad = 0; bool sour = false;
   for (;;) {
-    for (int i = 0; i < (rev ? progSt == 1 || progSt == 4 ? 20 : 50 : 15) && !tell && !hungry; i++) vTaskDelay(pdMS_TO_TICKS(100));
+    bool live = core::wants && millis() - inpAt < 600000;
+    for (int i = 0; i < (live ? bad || sour ? 10 : 1 : rev ? core::wants ? 20 : progSt == 1 || progSt == 4 ? 20 : 50 : 15) && !tell && !hungry; i++) vTaskDelay(pdMS_TO_TICKS(100));
     tell = false;
     if (WiFi.status() != WL_CONNECTED) continue;
     static char url[640];
@@ -76,6 +79,8 @@ static void fetchTask(void*) {
       size_t n = strlen(url); n += snprintf(url + n, sizeof url - n, "&st=");
       for (const char* c = verdict; *c && n < sizeof url - 4; c++) n += isalnum((uint8_t)*c) ? snprintf(url + n, sizeof url - n, "%c", *c) : snprintf(url + n, sizeof url - n, "%%%02X", (uint8_t)*c);
     }
+    uint32_t iHad = inpRev;
+    if (core::wants) { size_t n = strlen(url); snprintf(url + n, sizeof url - n, "&i=%lu%s", (unsigned long)iHad, live && !verdict[0] ? "&live=1" : ""); }
     if (bad >= 2 && ESP.getMaxAllocHeap() < 45000) {           // twice nothing, and little room: the script stops for a moment, its picture stays
       hungry = 1;
       for (int i = 0; i < 30 && hungry == 1; i++) vTaskDelay(pdMS_TO_TICKS(100));
@@ -91,6 +96,11 @@ static void fetchTask(void*) {
       if (!deserializeJson(d, k.head)) {
         if (d["prog"].is<JsonObject>()) { progPct = d["prog"]["pct"] | 0; progSt = d["prog"]["st"] | 0; progRev = d["prog"]["rev"] | 0u; progAt = millis(); }
         if (d["note"].is<JsonObject>()) { noteKind = d["note"]["kind"] | 0; noteWait = d["note"]["wait"] | 0; noteRev = d["note"]["rev"] | 0u; noteNew = true; }
+        if (d["irev"].is<uint32_t>()) {
+          xSemaphoreTake(mtx, portMAX_DELAY);
+          if (inpRev == iHad) { inp = d["inp"] | ""; inpRev = d["irev"] | 0u; inpAt = millis(); inpNew = true; }   // (else the script began again meanwhile: asked again)
+          xSemaphoreGive(mtx);
+        }
         bool whole = k.f && !k.bad && k.n && k.n == (size_t)(d["len"] | 0);   // cut off on the way: asked again
         if (k.f) k.f.close();
         if (whole) {
@@ -102,6 +112,7 @@ static void fetchTask(void*) {
       }
     } else if (code < 0) tls.stop();
     http.end();
+    sour = code >= 400;                            // (the site is unwell: not ten questions a second)
     bad = code < 0 ? bad + 1 : 0;
     hungry = 0;                                    // (connected now, or not: the script goes on, and next time again)
   }
@@ -117,12 +128,18 @@ static bool nowLocal(int* o) {
 static void saveNum(const char* k, float v) { Preferences p; if (p.begin("c3play", false)) { char b[16]; strlcpy(b, k, sizeof b); if (p.getFloat(b, NAN) != v) p.putFloat(b, v); p.end(); } }
 static bool loadNum(const char* k, float* v) { Preferences p; if (!p.begin("c3play", true)) return false; char b[16]; strlcpy(b, k, sizeof b); bool h = p.isKey(b); if (h) *v = p.getFloat(b); p.end(); return h; }
 
+static bool takeInput(char* b, size_t n) {         // (from the script, in the loop)
+  if (!inpNew || xSemaphoreTake(mtx, 0) != pdTRUE) return false;
+  strlcpy(b, inp.c_str(), n); inpNew = false; xSemaphoreGive(mtx);
+  return true;
+}
 static bool pausedByHunger = false;
 struct Rd { File f; char b[256]; };
 static const char* fileRead(lua_State*, void* u, size_t* n) { Rd* r = (Rd*)u; *n = r->f.read((uint8_t*)r->b, sizeof r->b); return *n ? r->b : nullptr; }
 static bool runFile(const char* path) {
   Rd r; r.f = LittleFS.open(path, "r");
   if (!r.f || !r.f.size()) { ok = false; return false; }
+  inpRev = 0; inpNew = false; inpAt = millis();    // a script that begins again wants the newest input again
   strlcpy(name, r.f.readStringUntil('\n').c_str(), sizeof name);
   ok = core::start(fileRead, &r, name);
   r.f.close();
@@ -215,7 +232,7 @@ void setup() {
   core::ms = [] { return (uint32_t)millis(); }; core::now = nowLocal; core::save = saveNum; core::load = loadNum;
   core::bright = [](int v) { Panel::bright = constrain(v, 5, 255); };
   core::wiring = [](int z) { Panel::wiring(z); };
-  mtx = xSemaphoreCreateMutex();
+  mtx = xSemaphoreCreateMutex(); core::input = takeInput;
   if (LittleFS.begin(true, "/littlefs", 3, "spiffs")) runSaved();   // for a start without internet
   xTaskCreate(fetchTask, "script", 10240, nullptr, 1, nullptr);
 }
