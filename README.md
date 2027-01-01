@@ -323,7 +323,7 @@ public/                 the website
   dock/flash/           ERROR.SYNC DOCK · FLASH WITH CHROME (error.blue/dock/flash): the dock firmware 2.0 for a Seeed XIAO ESP32S3
                         (manifest.json + one merged .bin at 0x0, source esp32/DockInstaller), with the wiring drawing (FunKey on
                         the XIAO's USB-C with a bought or homemade USB-C to micro-USB cable, charger 5 V through a diode on its 5V
-                        pin), the WiFi setup (WiFi ERROR-DOCK) and the light's patterns. Web Serial + esptool-js from /cube/flash.
+                        pin), LINK (nvs.js: the WiFi and the choices written along with the firmware, or alone), the WiFi setup by phone (WiFi ERROR-DOCK) and the light's patterns. Web Serial + esptool-js from /cube/flash.
                         FLASH.EXE lists it as ERROR.SYNC DOCK.
   xiao/                 XIAO.EXE (error.blue/xiao): Chrome/Edge flasher for the Seeed XIAO ESP32S3 Sense (the one with the camera).
                         programs.json written by tools/xiao-fwpub.sh. MICRO.OCO (esp32/XiaoMicro): WiFi search + password, the

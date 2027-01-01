@@ -12,8 +12,10 @@
      at 0x0); its source is esp32/DockInstaller. The board joins the WiFi (set on its own setup page, WiFi ERROR-DOCK) and
      is the USB host of a FunKey S in MOUNT USB on the cable in its USB-C: it syncs the news, the apps of error.blue/funkey
      and a newer error.dos firmware onto it (5 V from a charger goes in at the 5V pin through a diode; on the XIAO the 5V
-     pin is the USB-C's VBUS, so the FunKey gets it too). Section 4 draws the wiring, with how to make the USB-C to
-     micro-USB cable; 5 and 6 are the WiFi setup and the sync with the light's patterns. Own builds can be dropped in. */
+     pin is the USB-C's VBUS, so the FunKey gets it too). Section 5 draws the wiring, with how to make the USB-C to
+     micro-USB cable; 6 and 7 are the WiFi setup by phone and the sync with the
+     light's patterns. Section 3 (LINK) writes the WiFi and the choices into the dock's settings area (nvs.js) along with the
+     firmware, or on their own, so the dock is on the WiFi as soon as it has power. Own builds can be dropped in. */
   :root { --bg: #0a1a8a; --card: #0d209e; --line: #2b40c0; --ink: #55ffff; --hi: #ffffff; --dim: #8e9ccc; --err: #ff8080; }
   * { box-sizing: border-box; min-width: 0; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 22px/1.25 'VT323', ui-monospace, Menlo, Consolas, monospace; text-shadow: 0 0 5px rgba(85,255,255,.35); }
@@ -45,6 +47,11 @@
   #log { white-space: pre-wrap; font: 14px/1.35 ui-monospace, Menlo, Consolas, monospace; color: var(--dim); max-height: 260px; overflow: auto; margin-top: 8px; text-shadow: none; }
   ol { padding-left: 34px; margin: 4px 0; } li { margin: 3px 0; }
   a { color: var(--hi); }
+  .f { display: block; margin-top: 8px; color: var(--dim); }
+  .f input { display: block; width: 100%; font: inherit; font-size: 24px; background: var(--bg); color: var(--hi); border: 2px solid var(--line); padding: 6px 10px; min-height: 44px; border-radius: 0; }
+  .f input:focus { outline: none; border-color: var(--ink); }
+  .ck { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-right: 14px; cursor: pointer; }
+  .ck input { width: 22px; height: 22px; accent-color: #55ffff; }
 </style>
 </head>
 <body>
@@ -72,8 +79,24 @@
     <div class="row"><button id="site" style="display:none">USE THE ONE FROM ERROR.BLUE</button></div>
   </section>
 
+  <section class="card" id="link">
+    <h2>3 · LINK TO YOUR WIFI</h2>
+    <p class="dim" style="margin:0">Once, here. After that the dock joins this WiFi by itself and syncs with error.blue without this computer.</p>
+    <label class="f">WiFi name (2.4 GHz)<input id="ssid" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32"></label>
+    <label class="f">Password<input id="pass" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="63"></label>
+    <label class="ck"><input type="checkbox" id="see"> show the password</label>
+    <p style="margin:8px 0 0">Sync:</p>
+    <label class="ck"><input type="checkbox" id="apps" checked> games and apps</label>
+    <label class="ck"><input type="checkbox" id="news" checked> news and weather</label>
+    <label class="ck"><input type="checkbox" id="fw" checked> error.dos updates</label>
+    <p id="linkinfo" style="margin:6px 0 0"></p>
+    <div class="row"><button id="linkonly" disabled>ONLY CHANGE THE WIFI</button></div>
+    <p class="dim" style="margin:6px 0 0">ONLY CHANGE THE WIFI is for a dock that already has its firmware: hold <b>B</b> while you plug it in.
+      The password goes over the cable onto the dock and nowhere else. Leave the name empty to set the WiFi with your phone later (section 6).</p>
+  </section>
+
   <section class="card">
-    <h2>3 · FLASH</h2>
+    <h2>4 · FLASH</h2>
     <button class="big" id="flash" disabled>FLASH THE BOARD</button>
     <div class="bar"><i id="fill"></i></div>
     <div id="state"></div>
@@ -83,7 +106,7 @@
   </section>
 
   <section class="card" id="wiring">
-    <h2>4 · WIRING</h2>
+    <h2>5 · WIRING</h2>
     <p class="dim" style="margin:0">On the XIAO, the USB data lines only go to its USB-C, so the FunKey plugs in there. Its 5V pin is the
       same wire as the USB-C's 5 V, so 5 V from a charger soldered onto that pin powers the XIAO and the FunKey. Two wires to solder:</p>
     <svg class="schem" viewBox="20 0 630 400" role="img" aria-label="Wiring for the XIAO ESP32S3: the FunKey plugs into the XIAO's USB-C with a USB-C to micro-USB cable; a cut USB cable from a phone charger brings 5 V: red through a Schottky diode to the 5V pin, black to GND">
@@ -145,14 +168,15 @@
       <li>The red and black wires: cut an old USB cable (USB-A end into a phone charger) and strip them.</li>
       <li>Diode: a Schottky diode such as 1N5817 or SS14, the striped end toward the XIAO. Seeed asks for one on the 5V pin, so a
         computer on the USB-C never gets the charger's 5 V. No diode? Then never connect the computer while the charger is on.</li>
-      <li>Flash first (sections 1 to 3) with the charger unplugged, then connect the charger and the FunKey.</li>
+      <li>Flash first (sections 1 to 4) with the charger unplugged, then connect the charger and the FunKey.</li>
       <li>The red light next to the USB-C is the XIAO's charge LED, not the status light. A battery doesn't help here: on battery
         the 5V pin has no 5 V, and the FunKey needs it.</li>
     </ul>
   </section>
 
   <section class="card" id="wifi">
-    <h2>5 · WIFI</h2>
+    <h2>6 · WIFI WITH YOUR PHONE</h2>
+    <p class="dim" style="margin:0">Linked it in section 3? Then skip this.</p>
     <ol>
       <li>Charger in (no FunKey yet). The yellow <b>USER LED</b> (not the red charge light) slowly fades in and out: the setup page is open.</li>
       <li>On your phone, join the WiFi <b>ERROR-DOCK</b> (open, no password). Its setup page opens by itself; if not, go to <b>192.168.4.1</b>.</li>
@@ -164,7 +188,7 @@
   </section>
 
   <section class="card">
-    <h2>6 · SYNC THE FUNKEY</h2>
+    <h2>7 · SYNC THE FUNKEY</h2>
     <ol>
       <li>Plug the FunKey into the dock. The light blinks <b>twice</b> every 2 seconds: the dock found it.</li>
       <li>On the FunKey: <b>MOUNT USB</b> (pocket.dos: <b>Connect to a PC</b>). The light goes <b>3 fast, 1 slow</b> while it syncs with error.blue; the FunKey counts what it receives.</li>
@@ -197,6 +221,7 @@
 <script type="module">
 import { ESPLoader, Transport } from '/cube/flash/esptool.js';
 import { md5 } from '/cube/flash/md5.js';
+import { dockNvs, checkWifi, NVS_ADDR } from './nvs.js';
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -226,7 +251,32 @@ function show() {
   $('fwinfo').textContent = parts.length ? fwNote : 'No firmware loaded.';
   $('site').style.display = fromSite ? 'none' : '';
   $('flash').disabled = busy || !parts.length;
+  linkShow();
   document.body.dataset.fw = parts.length ? fwNote : '';
+}
+
+// ---------- the WiFi and what to sync, for the dock's settings area ----------
+const wanted = () => ({ ssid: $('ssid').value, pass: $('pass').value, apps: $('apps').checked, news: $('news').checked, fw: $('fw').checked });
+function linkShow() {
+  const w = wanted(), bad = w.ssid || w.pass ? checkWifi(w.ssid, w.pass) : '';
+  $('linkinfo').textContent = bad || (w.ssid ? 'FLASH also links the dock to ' + w.ssid + (w.pass ? '.' : ', an open WiFi without a password.')
+    : 'No WiFi filled in: the dock asks for it on your phone.');
+  $('linkonly').disabled = busy || !w.ssid || !!bad;
+}
+for (const id of ['ssid', 'pass', 'apps', 'news', 'fw']) $(id).addEventListener('input', linkShow);
+$('see').onchange = () => { $('pass').type = $('see').checked ? 'text' : 'password'; };
+// what FLASH writes: the firmware with the settings in their place (a merged .bin covers that area), or as a part of its own
+function withLink(list, nvs) {
+  let placed = false;
+  const out = list.map(p => {
+    if (p.address > NVS_ADDR || p.address + p.data.byteLength < NVS_ADDR + nvs.length) return p;
+    const d = new Uint8Array(p.data.slice(0));
+    d.set(nvs, NVS_ADDR - p.address);
+    placed = true;
+    return { ...p, data: d.buffer };
+  });
+  if (!placed) out.push({ name: 'WiFi and choices', address: NVS_ADDR, data: nvs.buffer });
+  return out.sort((a, b) => a.address - b.address);
 }
 
 // ---------- the firmware on error.blue ----------
@@ -311,7 +361,18 @@ async function pickPort() {
 
 
 // ---------- FLASH ----------
-$('flash').onclick = async () => {
+$('flash').onclick = () => {
+  const w = wanted();
+  if (!w.ssid && !w.pass) return put(parts, '');
+  const bad = checkWifi(w.ssid, w.pass);
+  if (bad) { state(bad, 'err'); $(w.ssid ? 'pass' : 'ssid').focus(); return; }
+  return put(withLink(parts, dockNvs(w)), w.ssid);
+};
+$('linkonly').onclick = () => {
+  const w = wanted();
+  if (!checkWifi(w.ssid, w.pass)) return put([{ name: 'WiFi and choices', address: NVS_ADDR, data: dockNvs(w).buffer }], w.ssid);
+};
+async function put(parts, linked) {
   if (busy || !parts.length) return;
   busy = true; show(); $('log').textContent = ''; bar(0);
   let transport = null, loader = null, ok = false;
@@ -353,7 +414,7 @@ $('flash').onclick = async () => {
     if (mac) localStorage.setItem('dockMac', mac);
     const info = port.getInfo();
     localStorage.setItem('dockPort', JSON.stringify({ v: info.usbVendorId, p: info.usbProductId }));
-    state('FLASH OK · written and checked in ' + Math.round((Date.now() - t0) / 1000) + ' s. Unplug the XIAO from the computer now.', 'ok');
+    state('FLASH OK · written and checked in ' + Math.round((Date.now() - t0) / 1000) + ' s. ' + (linked ? 'Linked to ' + linked + '. ' : '') + 'Unplug the XIAO from the computer now' + (linked ? ' and give it its charger: it joins the WiFi by itself.' : '.'), 'ok');
     document.body.dataset.flashed = String(Date.now());
     ok = true;
   } catch (e) {
@@ -364,7 +425,7 @@ $('flash').onclick = async () => {
     if (transport) { try { await transport.disconnect(); } catch (_) {} }
     busy = false; show();
   }
-};
+}
 
 loadSite();
 </script>

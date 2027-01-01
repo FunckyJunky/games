@@ -18,7 +18,11 @@ Everything goes through `.part` files and is checked against the catalog's SHA-2
 anything. It writes `FunKey/.errorsync/progress.txt` like error.sync (error.dos's USB.EXE shows it) and keeps its notes
 in `FunKey/.errorsync/dock.txt` (what it put on, apps taken off, the firmware it put on).
 
-**WiFi setup:** with no WiFi saved (or when it can't join, or 10 minutes after holding B for 3 s) the dock opens an
+**Link from the website:** error.blue/dock/flash section 3 writes the WiFi and the choices straight into the NVS area
+(`public/dock/flash/nvs.js`, 0x9000, the keys of `load()` in wifi.c), so the dock joins by itself at its first power-up.
+Change the keys or partitions.csv? Change nvs.js too.
+
+**WiFi setup by phone:** with no WiFi saved (or when it can't join, or 10 minutes after holding B for 3 s) the dock opens an
 open WiFi **ERROR-DOCK** with a captive setup page (`main/portal.html`, at 192.168.4.1): the networks it sees, the
 password, and what to sync (apps / news / firmware, all on to start with). Saved in NVS (namespace `dock`).
 
@@ -27,7 +31,7 @@ slow, fast, pause = on the WiFi, waiting; 2 short blinks = FunKey found, choose 
 on = done (A Done / EJECT USB on the FunKey); 5 very fast + pause = went wrong, tries again in a minute. While the
 FunKey stays in MOUNT USB it looks again every 30 minutes. The log goes to UART0 (D6/D7), 115200.
 
-**Wiring** (error.blue/dock/flash, section 4): the FunKey on the XIAO's USB-C through a USB-C to micro-USB cable,
+**Wiring** (error.blue/dock/flash, section 5): the FunKey on the XIAO's USB-C through a USB-C to micro-USB cable,
 5 V from a charger into the 5V pin through a Schottky diode, and GND. **Flash** it at error.blue/dock/flash with
 Chrome or Edge; once it runs, its USB-C is the FunKey's, so hold B while plugging it into the computer to flash again.
 
