@@ -15,7 +15,7 @@
      pin is the USB-C's VBUS, so the FunKey gets it too). Section 5 draws the wiring, with how to make the USB-C to
      micro-USB cable; 6 and 7 are the WiFi setup by phone and the sync with the
      light's patterns. Section 3 (LINK) writes the WiFi and the choices into the dock's settings area (nvs.js) along with the
-     firmware, or on their own, so the dock is on the WiFi as soon as it has power. Own builds can be dropped in. */
+     firmware, or on their own (SAVE WIFI keeps the WiFi in this browser; the chips above FLASH show what goes along), so the dock is on the WiFi as soon as it has power. Own builds can be dropped in. */
   :root { --bg: #0a1a8a; --card: #0d209e; --line: #2b40c0; --ink: #55ffff; --hi: #ffffff; --dim: #8e9ccc; --err: #ff8080; }
   * { box-sizing: border-box; min-width: 0; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 22px/1.25 'VT323', ui-monospace, Menlo, Consolas, monospace; text-shadow: 0 0 5px rgba(85,255,255,.35); }
@@ -36,7 +36,7 @@
   label.drop input { display: none; }
   table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 20px; }
   td { padding: 3px 8px 3px 0; border-top: 1px solid var(--line); vertical-align: top; }
-  td.r { text-align: right; white-space: nowrap; color: var(--dim); padding-right: 0; }
+  td.r { text-align: right; color: var(--dim); padding-right: 0; }
   .schem { display: block; width: 100%; max-width: 660px; margin: 8px auto 0; font-family: 'VT323', ui-monospace, monospace; }
   .schem text { text-shadow: none; }
   .wire { display: inline-block; width: 14px; height: 14px; border: 1px solid #000; margin-right: 6px; vertical-align: -1px; }
@@ -50,6 +50,16 @@
   .f { display: block; margin-top: 8px; color: var(--dim); }
   .f input { display: block; width: 100%; font: inherit; font-size: 24px; background: var(--bg); color: var(--hi); border: 2px solid var(--line); padding: 6px 10px; min-height: 44px; border-radius: 0; }
   .f input:focus { outline: none; border-color: var(--ink); }
+  [hidden] { display: none !important; }
+  .go { border-color: var(--ink); }
+  button.save { margin-top: 10px; background: #ffe45c; border-color: #ffe45c; color: #1a1a00; box-shadow: none; }
+  .okline { margin: 0; padding: 6px 10px; background: #0b6b3a; color: #fff; font-size: 26px; text-shadow: none; } td.v { color: var(--hi); overflow-wrap: anywhere; font-size: 24px; }
+  .load { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; } .chips { flex: 1; display: grid; gap: 6px; }
+  .chip, .dev { border: 2px solid var(--ink); padding: 4px 10px; color: var(--hi); text-shadow: none; overflow-wrap: anywhere; } .chip.no { border: 2px dashed var(--line); color: var(--dim); } .chip.ok { background: #0b6b3a; border-color: #5dff9b; }
+  .dev { padding: 26px 12px; text-align: center; background: var(--bg); } .dev.ok { background: #0b6b3a; border-color: #5dff9b; }
+  .flow { display: flex; gap: 4px; } .flow i { border: 8px solid transparent; border-left-color: var(--line); border-right: 0; } .load.moving .flow i { animation: go .9s infinite; } .load.moving .flow i:nth-child(2) { animation-delay: .15s; } .load.moving .flow i:nth-child(3) { animation-delay: .3s; }
+  @keyframes go { 0%, 60%, 100% { border-left-color: var(--line); } 30% { border-left-color: #ffe45c; } } @media (prefers-reduced-motion: reduce) { .load.moving .flow i { animation: none; border-left-color: #ffe45c; } }
+  #flash small { display: block; font-size: 22px; overflow-wrap: anywhere; }
   .ck { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-right: 14px; cursor: pointer; }
   .ck input { width: 22px; height: 22px; accent-color: #55ffff; }
 </style>
@@ -81,34 +91,49 @@
     <div class="row"><button id="site" style="display:none">USE THE ONE FROM ERROR.BLUE</button></div>
   </section>
 
-  <section class="card" id="link">
-    <h2>3 · LINK TO YOUR WIFI</h2>
-    <p class="dim" style="margin:0">Once, here. After that the dock joins this WiFi by itself and syncs with error.blue without this computer.</p>
-    <label class="f">WiFi name (2.4 GHz)<input id="ssid" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32"></label>
-    <label class="f">Password<input id="pass" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="63"></label>
-    <label class="ck"><input type="checkbox" id="see"> show the password</label>
-    <p style="margin:8px 0 0">Sync:</p>
+  <section class="card go" id="link">
+    <h2>3 · YOUR WIFI</h2>
+    <form id="wform" autocomplete="off">
+      <p class="dim" style="margin:0">Fill it in once and save it. It goes onto the dock together with the firmware.</p>
+      <label class="f">WiFi name (2.4 GHz)<input id="ssid" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32"></label>
+      <label class="f">Password<input id="pass" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="63"></label>
+      <label class="ck"><input type="checkbox" id="see"> show the password</label>
+      <p id="linkinfo" role="status" style="margin:4px 0 0"></p>
+      <button class="big save" id="save">SAVE WIFI</button>
+    </form>
+    <div id="wsaved" hidden>
+      <p class="okline">&#10003; WIFI SAVED</p>
+      <table>
+        <tr><td>name</td><td id="sname" class="v"></td></tr>
+        <tr><td>password</td><td id="spass" class="v"></td></tr>
+      </table>
+      <div class="row"><button id="change" type="button">CHANGE</button><button id="forget" type="button">FORGET</button></div>
+      <p class="dim" style="margin:6px 0 0">Kept in this browser, on this computer. FORGET takes it out.</p>
+    </div>
+    <p style="margin:12px 0 0">The dock syncs:</p>
     <label class="ck"><input type="checkbox" id="apps" checked> games and apps</label>
     <label class="ck"><input type="checkbox" id="news" checked> news and weather</label>
     <label class="ck"><input type="checkbox" id="fw" checked> error.dos updates</label>
-    <p id="linkinfo" style="margin:6px 0 0"></p>
-    <div class="row"><button id="linkonly" disabled>ONLY CHANGE THE WIFI</button></div>
-    <p class="dim" style="margin:6px 0 0">ONLY CHANGE THE WIFI is for a dock that already has its firmware: hold <b>B</b> while you plug it in.
-      The password goes over the cable onto the dock and nowhere else. Leave the name empty to set the WiFi with your phone later (section 6).</p>
-  </section>
 
-  <section class="card">
-    <h2>4 · FLASH</h2>
-    <button class="big" id="flash" disabled>FLASH THE BOARD</button>
+    <h2 style="margin-top:18px">4 · FLASH</h2>
+    <div class="load" id="load" role="group" aria-label="What goes to the dock">
+      <div class="chips"><span class="chip" id="c-fw"></span><span class="chip" id="c-wifi"></span><span class="chip" id="c-pass"></span></div>
+      <div class="flow" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="dev" id="dev">THE DOCK</div>
+    </div>
+    <button class="big" id="flash" disabled><span id="fl1">FLASH THE BOARD</span><small id="fl2"></small></button>
     <div class="bar"><i id="fill"></i></div>
-    <div id="state"></div>
-    <p class="dim">It doesn't connect? Unplug the XIAO, hold <b>B</b>, plug it in, let go of B, then FLASH again. Once the dock
+    <div id="state" role="status"></div>
+    <div class="row"><button id="linkonly" disabled>ONLY SEND THE WIFI</button></div>
+    <p class="dim" style="margin:6px 0 0">ONLY SEND THE WIFI is for a dock that already has its firmware.</p>
+    <p class="dim">It doesn't connect? Unplug the XIAO, hold <b>B</b>, plug it in, let go of B, then try again. Once the dock
       firmware is on it, this is always the way back in: the firmware hands its USB-C to the FunKey. Close any other serial
       monitor first: only one program can use the port.</p>
   </section>
 
   <section class="card" id="wiring">
     <h2>5 · WIRING</h2>
+    <p class="dim" style="margin:0 0 10px">Three ways: <a href="#cable">A, a split cable</a>, <a href="#pins">B, power on the pins</a>, or <a href="#hidden">C, the board hidden in the cable</a>.</p>
     <h3 id="cable" style="font-weight:normal;font-size:22px;margin:0 0 4px;color:var(--hi)">A · Split cable, nothing to solder on the board</h3>
     <p class="dim" style="margin:0">For the XIAO and for the ESP32-S3 with the 0.42" OLED: where it says XIAO, use the board you have.</p>
     <p class="dim" style="margin:0">One cable with three ends, four wires. The computer or charger gives both of them 5 V; the data runs between the XIAO and the FunKey.</p>
@@ -131,11 +156,11 @@
     </ol>
     <p class="dim" style="margin:0 0 14px">Flash first (sections 1 to 4) with a normal cable: through this one the computer gives power and can't see the XIAO. A USB-C to USB-C cable
       doesn't work here: its USB-C end for the computer only gives power with a fifth wire.</p>
-    <h3 style="font-weight:normal;font-size:22px;margin:0 0 4px;color:var(--hi)">B · Power on the XIAO's pins</h3>
+    <h3 id="pins" style="font-weight:normal;font-size:22px;margin:0 0 4px;color:var(--hi)">B · Power on the XIAO's pins</h3>
     <p style="margin:0 0 6px"><b>Only for the XIAO.</b> On the ESP32-S3 with the 0.42" OLED the 5V pin sits behind a diode, so 5 V soldered there never
       reaches the USB-C and the FunKey gets no power: use A for that board.</p>
     <p class="dim" style="margin:0 0 6px">No USB-C to micro-USB cable? A USB-C to USB-A adapter (OTG) in the XIAO with the FunKey's own USB cable in it does the same.</p>
-    <p class="dim" style="margin:0">On the XIAO, the USB data lines only go to its USB-C, so the FunKey plugs in there. Its 5V pin is the
+    <p class="dim" style="margin:0">The FunKey plugs into the USB-C of the XIAO. Its 5V pin is the
       same wire as the USB-C's 5 V, so 5 V from a charger soldered onto that pin powers the XIAO and the FunKey. Two wires to solder:</p>
     <svg class="schem" viewBox="20 0 630 400" role="img" aria-label="Wiring for the XIAO ESP32S3: the FunKey plugs into the XIAO's USB-C with a USB-C to micro-USB cable; a cut USB cable from a phone charger brings 5 V: red through a Schottky diode to the 5V pin, black to GND">
       <rect x="40" y="22" width="104" height="100" rx="12" fill="#3aa04a" stroke="#ffffff" stroke-width="1.5"/>
@@ -199,6 +224,34 @@
       <li>Flash first (sections 1 to 4) with the charger unplugged, then connect the charger and the FunKey.</li>
       <li>The red light next to the USB-C is the XIAO's charge LED, not the status light. A battery doesn't help here: on battery
         the 5V pin has no 5 V, and the FunKey needs it.</li>
+    </ul>
+    <h3 id="hidden" style="font-weight:normal;font-size:22px;margin:22px 0 4px;color:var(--hi)">C · Hidden in the cable</h3>
+    <p style="margin:0 0 6px"><b>Only for the XIAO.</b> The dock is a cable: charger on one end, FunKey on the other, the XIAO inside. Two cables, six solder points. You use the XIAO's own USB-C <b>once</b>, to flash it. After that it stays closed inside the cable.</p>
+    <svg class="schem" viewBox="0 0 680 446" role="img" aria-label="The XIAO built into a cable. Red and black run straight from the USB-A plug for the charger to the FunKey's micro-USB plug, and branch off to the 5V and GND pins of the XIAO. Green and white run from the D+ and D- pads under the XIAO to the FunKey's plug only. The flat WiFi antenna lies beside the board, and a heat-shrink sleeve covers it all.">
+      <rect x="140" y="52" width="400" height="298" rx="26" fill="#0b1460" fill-opacity=".55" stroke="#55ffff" stroke-width="2" stroke-dasharray="8 6"/><text x="340" y="42" text-anchor="middle" font-size="15" fill="#55ffff">heat-shrink sleeve over everything</text><rect x="215" y="180" width="245" height="110" rx="10" fill="#111" stroke="#2b40c0" stroke-width="2"/><rect x="203" y="218" width="24" height="36" rx="4" fill="#c9ccd2"/><rect x="262" y="206" width="92" height="60" rx="4" fill="#c9ccd2"/><text x="308" y="232" text-anchor="middle" font-size="15" fill="#0a1a8a">ESP32-S3</text><text x="308" y="251" text-anchor="middle" font-size="15" fill="#0a1a8a">XIAO</text><circle cx="309" cy="180" r="6" fill="#d4a94a"/><circle cx="309" cy="290" r="6" fill="#d4a94a"/><circle cx="341" cy="180" r="6" fill="#d4a94a"/><circle cx="341" cy="290" r="6" fill="#d4a94a"/><circle cx="373" cy="180" r="6" fill="#d4a94a"/><circle cx="373" cy="290" r="6" fill="#d4a94a"/><circle cx="405" cy="180" r="6" fill="#d4a94a"/><circle cx="405" cy="290" r="6" fill="#d4a94a"/><circle cx="437" cy="180" r="6" fill="#d4a94a"/><circle cx="437" cy="290" r="6" fill="#d4a94a"/><circle cx="245" cy="290" r="6" fill="#d4a94a"/><circle cx="277" cy="290" r="6" fill="#d4a94a"/><path d="M120 90H562" fill="none" stroke="#8e9ccc" stroke-width="7"/><path d="M120 90H562" fill="none" stroke="#ff4d4d" stroke-width="4.5"/><path d="M120 120H562" fill="none" stroke="#8e9ccc" stroke-width="7"/><path d="M120 120H562" fill="none" stroke="#141414" stroke-width="4.5"/><path d="M245 90V109Q258 120 245 131V180" fill="none" stroke="#8e9ccc" stroke-width="7"/><path d="M245 90V109Q258 120 245 131V180" fill="none" stroke="#ff4d4d" stroke-width="4.5"/><path d="M277 120V180" fill="none" stroke="#8e9ccc" stroke-width="7"/><path d="M277 120V180" fill="none" stroke="#141414" stroke-width="4.5"/><path d="M400 222H562" fill="none" stroke="#8e9ccc" stroke-width="7"/><path d="M400 222H562" fill="none" stroke="#2fbf5a" stroke-width="4.5"/><path d="M400 250H562" fill="none" stroke="#8e9ccc" stroke-width="7"/><path d="M400 250H562" fill="none" stroke="#ffffff" stroke-width="4.5"/><path d="M120 150H152" fill="none" stroke="#8e9ccc" stroke-width="7"/><path d="M120 150H152" fill="none" stroke="#2fbf5a" stroke-width="4.5"/><path d="M120 176H152" fill="none" stroke="#8e9ccc" stroke-width="7"/><path d="M120 176H152" fill="none" stroke="#ffffff" stroke-width="4.5"/><text x="160" y="160" text-anchor="start" font-size="13" fill="#8e9ccc">cut</text><text x="160" y="174" text-anchor="start" font-size="13" fill="#8e9ccc">short</text><circle cx="245" cy="90" r="8" fill="#ff4d4d" stroke="#ffffff" stroke-width="2"/><circle cx="277" cy="120" r="8" fill="#141414" stroke="#ffffff" stroke-width="2"/><circle cx="245" cy="180" r="8" fill="#ff4d4d" stroke="#ffffff" stroke-width="2"/><circle cx="277" cy="180" r="8" fill="#141414" stroke="#ffffff" stroke-width="2"/><circle cx="400" cy="222" r="8" fill="#2fbf5a" stroke="#ffffff" stroke-width="2"/><circle cx="400" cy="250" r="8" fill="#ffffff" stroke="#ffffff" stroke-width="2"/><text x="232" y="166" text-anchor="end" font-size="15" fill="#ffffff">5V</text><text x="290" y="166" text-anchor="start" font-size="15" fill="#cfd6e6">GND</text><text x="386" y="227" text-anchor="end" font-size="15" fill="#8fe0a8">D+</text><text x="386" y="255" text-anchor="end" font-size="15" fill="#ffffff">D-</text><circle cx="446" cy="274" r="6" fill="#d4a94a" stroke="#ffffff"/><path d="M446 280V318H420" fill="none" stroke="#8e9ccc" stroke-width="2.5"/><rect x="250" y="306" width="170" height="26" rx="3" fill="#e0a84a"/><text x="335" y="324" text-anchor="middle" font-size="15" fill="#0a1a8a">WiFi antenna, flat</text><rect x="16" y="70" width="104" height="126" rx="8" fill="#0b1460" stroke="#55ffff" stroke-width="2"/><text x="68" y="126" text-anchor="middle" font-size="15" fill="#ffffff">Charger</text><text x="68" y="146" text-anchor="middle" font-size="15" fill="#8e9ccc">USB-A plug</text><rect x="562" y="70" width="104" height="200" rx="8" fill="#0b1460" stroke="#55ffff" stroke-width="2"/><text x="614" y="162" text-anchor="middle" font-size="15" fill="#ffffff">FunKey S</text><text x="614" y="182" text-anchor="middle" font-size="15" fill="#8e9ccc">micro-USB</text><text x="350" y="82" text-anchor="start" font-size="15" fill="#ff9a9a">red, 5 V</text><text x="350" y="112" text-anchor="start" font-size="15" fill="#cfd6e6">black, ground</text><text x="474" y="214" text-anchor="start" font-size="15" fill="#8fe0a8">green</text><text x="474" y="243" text-anchor="start" font-size="15" fill="#ffffff">white</text><text x="340" y="388" text-anchor="middle" font-size="15" fill="#8e9ccc">finished: one cable with a thick piece in it</text><path d="M70 418H610" stroke="#8e9ccc" stroke-width="9"/><path d="M70 418H610" stroke="#1b1b20" stroke-width="6"/><rect x="292" y="404" width="96" height="28" rx="12" fill="#1b1b20" stroke="#8e9ccc" stroke-width="1.5"/><circle cx="312" cy="418" r="4" fill="#ffb020"/><rect x="42" y="407" width="30" height="22" rx="4" fill="#e2e2e4"/><rect x="24" y="410" width="18" height="16" fill="#c9ccd2"/><rect x="608" y="408" width="28" height="20" rx="4" fill="#e2e2e4"/><rect x="636" y="413" width="14" height="10" fill="#c9ccd2"/>
+    </svg>
+    <p class="dim" style="margin:6px 0 0">The XIAO from above, its USB-C to the left. D+ and D- are two small pads on its <b>underside</b>; the drawing shows what goes to them, not their exact place.</p>
+    <table>
+      <tr><td><span class="wire" style="background:#e53935"></span>red</td><td>charger + FunKey + 5V pin</td><td class="r">5 V</td></tr>
+      <tr><td><span class="wire" style="background:#111"></span>black</td><td>charger + FunKey + GND pin</td><td class="r">ground</td></tr>
+      <tr><td><span class="wire" style="background:#2fbf5a"></span>green</td><td>FunKey to D+</td><td class="r">data +</td></tr>
+      <tr><td><span class="wire" style="background:#fff"></span>white</td><td>FunKey to D-</td><td class="r">data -</td></tr>
+    </table>
+    <ol class="dim" style="margin:8px 0 8px">
+      <li><b>Flash the XIAO and link it to your WiFi first</b> (sections 1 to 4), and click its antenna on. Without the antenna it has no WiFi.</li>
+      <li>Cut a USB-A cable and keep the end with the USB-A plug: the charger side. Snip its green and white off short.</li>
+      <li>Cut a micro-USB <b>data</b> cable and keep the end with the micro-USB plug: the FunKey side. Keep this side short, under a metre.</li>
+      <li>Slide the heat-shrink over one cable <b>now</b>: about 20 mm wide and 6 cm long. See-through lets you see the light.</li>
+      <li>Solder green to D+ and white to D-. Swapped is fine, the dock finds that out by itself. Use thin wire for the last 2 cm, and fix it with a drop of glue: these pads tear off easily.</li>
+      <li>Join red with red and black with black, each with a short wire to 5V and GND. The FunKey charges through these joints, not through the XIAO.</li>
+      <li>Cover each joint, and put heat-proof tape over both sides of the board. Check with a multimeter that red and black don't touch.</li>
+      <li><b>Try it before you close it:</b> charger in, FunKey in, MOUNT USB. Let one sync finish.</li>
+      <li>Lay the antenna flat beside the board, not on metal. Put a cable tie around each cable just inside the sleeve, so that pulling doesn't reach the solder. Then shrink the sleeve, with short bursts of heat.</li>
+    </ol>
+    <ul class="dim" style="margin:0;padding-left:22px">
+      <li><b>Other WiFi later?</b> No need to open it. When it can't join, it opens its own WiFi ERROR-DOCK (section 6).</li>
+      <li><b>New dock firmware?</b> That goes through the XIAO's own USB-C, under the sleeve. Cut the sleeve open, and take the charger and the FunKey off first: never a computer and the charger together.</li>
+      <li><b>Rather not solder on the small pads?</b> Put a USB-C plug in the XIAO and join its four wires as in A. Cover it the same way; it gets about 2 cm longer. That also works with the 0.42" OLED board.</li>
     </ul>
   </section>
 
@@ -306,14 +359,34 @@ function show() {
 }
 
 // ---------- the WiFi and what to sync, for the dock's settings area ----------
-const wanted = () => ({ ssid: $('ssid').value, pass: $('pass').value, apps: $('apps').checked, news: $('news').checked, fw: $('fw').checked });
+// SAVE WIFI keeps it in this browser (localStorage dockWifi); only a saved WiFi goes along, and the chips, the button and the result all say so
+let saved = null, sent = '';
+try { const k = JSON.parse(localStorage.getItem('dockWifi') || 'null'); if (k && !checkWifi(k.ssid, k.pass)) saved = k; } catch (_) {}
+const wanted = () => ({ ssid: saved ? saved.ssid : '', pass: saved ? saved.pass : '', apps: $('apps').checked, news: $('news').checked, fw: $('fw').checked });
+const typing = () => !$('wform').hidden && !!($('ssid').value || $('pass').value);
+const dots = p => p ? '\u2022'.repeat(Math.min(p.length, 12)) : 'none, an open WiFi';
+function chip(id, text, on) { const c = $(id); c.textContent = (sent && on ? '\u2713 ' : '') + text; c.className = 'chip' + (on ? sent && (id !== 'c-fw' || sent === 'all') ? ' ok' : '' : ' no'); }
 function linkShow() {
-  const w = wanted(), bad = w.ssid || w.pass ? checkWifi(w.ssid, w.pass) : '';
-  $('linkinfo').textContent = bad || (w.ssid ? 'FLASH also links the dock to ' + w.ssid + (w.pass ? '.' : ', an open WiFi without a password.')
-    : 'No WiFi filled in: the dock asks for it on your phone.');
-  $('linkonly').disabled = busy || !w.ssid || !!bad;
+  $('wsaved').hidden = !saved || editing; $('wform').hidden = !!saved && !editing;
+  if (saved) { $('sname').textContent = saved.ssid; $('spass').textContent = dots(saved.pass); }
+  chip('c-fw', parts.length ? 'FIRMWARE ' + (fromSite ? 'v' + (document.body.dataset.version || '') : 'own build') : 'FIRMWARE loading', !!parts.length && sent !== 'wifi');
+  chip('c-wifi', saved ? 'WIFI ' + saved.ssid : 'NO WIFI SAVED', !!saved); chip('c-pass', saved ? 'PASSWORD ' + dots(saved.pass) : 'NO PASSWORD', !!saved);
+  $('dev').className = 'dev' + (sent ? ' ok' : ''); $('load').classList.toggle('moving', busy);
+  $('fl2').textContent = typing() ? 'press SAVE WIFI first' : saved ? 'with WiFi ' + saved.ssid + ' and its password' : 'without WiFi';
+  $('linkonly').disabled = busy || !saved || typing(); $('linkonly').textContent = saved ? 'ONLY SEND THE WIFI (' + saved.ssid + ')' : 'ONLY SEND THE WIFI';
+  for (const id of ['save', 'change', 'forget', 'apps', 'news', 'fw']) $(id).disabled = busy;
 }
-for (const id of ['ssid', 'pass', 'apps', 'news', 'fw']) $(id).addEventListener('input', linkShow);
+let editing = false;
+$('wform').onsubmit = e => {
+  e.preventDefault(); if (busy) return; const k = { ssid: $('ssid').value, pass: $('pass').value }, bad = k.ssid ? checkWifi(k.ssid, k.pass) : 'Fill in the name of your WiFi.';
+  $('linkinfo').textContent = bad; if (bad) { $(k.ssid ? 'pass' : 'ssid').focus(); return; }
+  saved = k; editing = false; sent = ''; state('');
+  try { localStorage.setItem('dockWifi', JSON.stringify(k)); } catch (_) {}
+  $('ssid').value = $('pass').value = ''; linkShow(); $('flash').focus({ preventScroll: true });
+};
+$('change').onclick = () => { editing = true; sent = ''; $('ssid').value = saved.ssid; $('pass').value = saved.pass; linkShow(); $('ssid').focus(); };
+$('forget').onclick = () => { saved = null; editing = false; sent = ''; try { localStorage.removeItem('dockWifi'); } catch (_) {} $('ssid').value = $('pass').value = ''; linkShow(); $('ssid').focus(); };
+for (const id of ['ssid', 'pass']) $(id).addEventListener('input', () => { $('linkinfo').textContent = ''; linkShow(); });
 $('see').onchange = () => { $('pass').type = $('see').checked ? 'text' : 'password'; };
 // what FLASH writes: the firmware with the settings in their place (a merged .bin covers that area), or as a part of its own
 function withLink(list, nvs) {
@@ -346,7 +419,7 @@ async function loadSite() {
     };
     [parts, small] = await Promise.all([all(m.parts, m.md5), all(m.small.parts, m.small.md5)]); fromSite = true;
     fwNote = 'ERROR.SYNC DOCK v' + m.version + ' for the XIAO ESP32S3 and the ESP32-S3 with 0.42" OLED: the page sees which one it is (from error.blue' + (m.built ? ', built ' + m.built : '') + ')';
-    $('flash').textContent = 'FLASH ERROR.SYNC DOCK v' + m.version;
+    $('fl1').textContent = 'FLASH ERROR.SYNC DOCK v' + m.version;
     document.body.dataset.version = m.version;
   } catch (e) {
     parts = []; fwNote = '';
@@ -370,7 +443,7 @@ async function load(files) {
   parts = (rest.length ? rest : merged.slice(0, 1)).sort((a, b) => a.address - b.address);
   fromSite = false;
   fwNote = 'Own build: ' + parts.map(p => p.name).join(', ');
-  $('flash').textContent = 'FLASH THE BOARD';
+  $('fl1').textContent = 'FLASH THE BOARD';
   show();
   state('Firmware loaded. Press FLASH.', 'ok');
 }
@@ -415,19 +488,17 @@ async function pickPort() {
 
 // ---------- FLASH ----------
 $('flash').onclick = () => {
+  if (typing()) { state('Your WiFi is not saved yet. Press SAVE WIFI first, then FLASH.', 'err'); $('save').focus(); return; }
   const w = wanted();
-  if (!w.ssid && !w.pass) return put(l => l, '');
-  const bad = checkWifi(w.ssid, w.pass);
-  if (bad) { state(bad, 'err'); $(w.ssid ? 'pass' : 'ssid').focus(); return; }
-  return put(l => withLink(l, dockNvs(w)), w.ssid);
+  return w.ssid ? put(l => withLink(l, dockNvs(w)), w.ssid, 'all') : put(l => l, '', 'all');
 };
 $('linkonly').onclick = () => {
   const w = wanted();
-  if (!checkWifi(w.ssid, w.pass)) return put(() => [{ name: 'WiFi and choices', address: NVS_ADDR, data: dockNvs(w).buffer }], w.ssid);
+  if (w.ssid && !typing()) return put(() => [{ name: 'WiFi and choices', address: NVS_ADDR, data: dockNvs(w).buffer }], w.ssid, 'wifi');
 };
-async function put(make, linked) {          // make: what to write, out of the firmware for the board that is found
+async function put(make, linked, what) {          // make: what to write, out of the firmware for the board that is found
   if (busy || !parts.length) return;
-  busy = true; show(); $('log').textContent = ''; bar(0);
+  busy = true; sent = ''; show(); $('log').textContent = ''; bar(0);
   let transport = null, loader = null, ok = false;
   try {
     const port = await pickPort();
@@ -458,16 +529,16 @@ async function put(make, linked) {          // make: what to write, out of the f
       reportProgress: (i, w, t) => {
         const before = list.slice(0, i).reduce((s, p) => s + p.data.byteLength, 0);
         const f = (before + list[i].data.byteLength * (t ? w / t : 0)) / sum;
-        bar(f); state('Writing ' + Math.round(f * 100) + '%' + (list.length > 1 ? ' (part ' + (i + 1) + '/' + list.length + ')' : ''));
+        bar(f); state((linked ? what === 'wifi' ? 'Sending WiFi ' + linked + ' ' : 'Writing the firmware and WiFi ' + linked + ' ' : 'Writing ') + Math.round(f * 100) + '%' + (list.length > 1 ? ' (part ' + (i + 1) + '/' + list.length + ')' : ''));
       },
       calculateMD5Hash: data => md5(data),
     });
     bar(1);
     const info = port.getInfo();
     localStorage.setItem('dockPort', JSON.stringify({ v: info.usbVendorId, p: info.usbProductId }));
-    state('FLASH OK · written and checked in ' + Math.round((Date.now() - t0) / 1000) + ' s. ' + (linked ? 'Linked to ' + linked + '. ' : '') + 'Unplug the XIAO from the computer now' + (linked ? ' and give it its charger: it joins the WiFi by itself.' : '.'), 'ok');
+    state((what === 'wifi' ? 'WIFI SENT' : 'FLASH OK') + ' · written and checked in ' + Math.round((Date.now() - t0) / 1000) + ' s. ' + (linked ? 'WiFi ' + linked + ' and its password are on the dock. ' : '') + 'Unplug the XIAO from the computer now' + (linked ? ' and give it its charger: it joins the WiFi by itself.' : '.'), 'ok');
     document.body.dataset.flashed = String(Date.now());
-    ok = true;
+    ok = true; sent = what;
   } catch (e) {
     if (e && e.name === 'NotFoundError') state('No port picked. Press FLASH again and pick USB JTAG/serial debug unit (COMx).', 'err');
     else state(String((e && e.message) || e), 'err');
