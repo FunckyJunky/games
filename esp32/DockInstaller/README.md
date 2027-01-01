@@ -48,8 +48,11 @@ NO SIGNAL, CHECKING, ONE WIRE IS LOOSE or CABLE OK. The log says the same on UAR
 The 01Space board's 5V pin is behind a diode (VBUS -> D2 1N4148W -> +5V, its schematic), so power on that pin does not reach the FunKey: only the split
 cable works there. On the XIAO 5V and VBUS are one wire.
 
-**Hidden in a cable** (section 5 C, XIAO only): charger and FunKey cable joined red to red and black to black, with branches to 5V and GND; the
-FunKey's green and white on the D+ (GPIO20) and D- (GPIO19) pads under the board, the antenna flat beside it. Drawn from the pinout, not built yet. 5 D is the same for the 01Space board, with a cut-off USB-C plug in its port.
+**The main board is the 01Space one** (the board of CLOUD MATRIX 3): the flash page is written for it, and section 5 draws it inside the cable with a
+cut-off USB-C plug in its port. The XIAO's three wirings are folded away below it.
+
+**The XIAO hidden in a cable** (section 5, XIAO, C): charger and FunKey cable joined red to red and black to black, with branches to 5V and GND; the
+FunKey's green and white on the D+ (GPIO20) and D- (GPIO19) pads under the board, the antenna flat beside it. Drawn from the pinout, not built yet.
 
 **Wiring** (error.blue/dock/flash, section 5): the FunKey on the XIAO's USB-C through a USB-C to micro-USB cable,
 5 V from a charger into the 5V pin through a Schottky diode, and GND. **Flash** it at error.blue/dock/flash with

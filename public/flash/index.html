@@ -196,7 +196,7 @@
         its driver (search for "CH340 driver" or "CP210x driver").</li>
     </ul>
     <div class="ports">
-      <span>USB JTAG/serial</span><span class="dim">RLCD 4.2", ERROR-CUBE, KNOB 2.1", C3 boards, C6 AMOLED, the 1.47" board, MINI 1.47" TOUCH, FUNKEY DOCK (XIAO ESP32S3)</span>
+      <span>USB JTAG/serial</span><span class="dim">RLCD 4.2", ERROR-CUBE, KNOB 2.1", C3 boards, C6 AMOLED, the 1.47" board, MINI 1.47" TOUCH, FUNKEY DOCK (01Space ESP32-S3)</span>
       <span>USB-SERIAL CH340</span><span class="dim">E-PAPER 2.13"</span>
       <span>CP210x / CH340</span><span class="dim">LED MATRIX (classic ESP32)</span>
     </div>
@@ -284,8 +284,8 @@ const BOARDS = [
     links: [['error.sync for Windows', '/funkey/#errorsync']] },
 
   { id: 'dock', exe: 'DOCK.EXE', name: 'ERROR.SYNC DOCK', icon: 'dock', flasher: '/dock/flash/',
-    board: 'Seeed XIAO ESP32S3 · FunKey on its USB-C, charger 5 V on its 5V pin', chip: 'ESP32-S3', screen: 'USER LED',
-    updates: 'USB-C from the flasher (hold B while plugging in)',
+    board: '01Space ESP32-S3 0.42" OLED (as in Matrix 3), hidden in the FunKey cable · also for a Seeed XIAO ESP32S3', chip: 'ESP32-S3', screen: '0.42" OLED',
+    updates: 'USB-C from the flasher (hold B, tap R)',
     theme: { bg: '#0a1a8a', card: '#0d209e', ink: '#55ffff', hi: '#ffffff', dim: '#8e9ccc', line: '#2b40c0', shot: '#000000' },
     src: { type: 'manifest', url: '/dock/flash/manifest.json', name: 'ERROR.SYNC DOCK', link: '/dock/flash/',
       about: 'syncs a FunKey S in MOUNT USB with error.blue over WiFi: news, apps, error.dos firmware', tag: 'error.sync without a PC' },
