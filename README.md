@@ -321,7 +321,7 @@ public/                 the website
                         fades after 3 min). Steps + compass move you between GPS fixes (dead reckoning)
   lib/qrcode.js         QR code generator used by radar/ and rifle/ (MIT, Kazuhiko Arase)
   dock/flash/           ERROR.SYNC DOCK · FLASH WITH CHROME (error.blue/dock/flash): the dock firmware 2.1 for a Seeed XIAO ESP32S3
-                        (manifest.json + one merged .bin at 0x0, source esp32/DockInstaller), with the wiring drawing (FunKey on
+                        (manifest.json + one merged .bin at 0x0, source esp32/DockInstaller), with two wiring drawings (A: a split cable, nothing soldered on the XIAO; B: FunKey on
                         the XIAO's USB-C with a bought or homemade USB-C to micro-USB cable, charger 5 V through a diode on its 5V
                         pin), LINK (nvs.js: the WiFi and the choices written along with the firmware, or alone), the WiFi setup by phone (WiFi ERROR-DOCK) and the light's patterns. Web Serial + esptool-js from /cube/flash.
                         FLASH.EXE lists it as ERROR.SYNC DOCK.
