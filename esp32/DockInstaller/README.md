@@ -1,4 +1,4 @@
-# ERROR.SYNC DOCK (FunKey dock firmware 2.0)
+# ERROR.SYNC DOCK (FunKey dock firmware 2.1)
 
 A Seeed XIAO ESP32S3 that syncs a FunKey S with error.blue over WiFi, without a PC. Plug the FunKey into the dock,
 choose MOUNT USB on it, and the dock puts on what error.sync on a PC would:
@@ -13,6 +13,11 @@ choose MOUNT USB on it, and the dock puts on what error.sync on a PC would:
   whole file too, then read back from the card), only for a FunKey whose `FunKey/.errordos/release.txt` says it runs
   the error.dos firmware, never next to another waiting `.fwu`, and a version taken off the card is not put back. A cut
   download carries on next time from the parts already on the card. Recovery installs it at EJECT USB.
+
+**A FunKey with its own page** (error.dos HOME, `FunKey/.errorlink/link.txt`, tools/myfunkey): the dock reads
+`/api/fk/cat/<id>?by=dock` (src/fk.js) in place of catalog.json. It holds that owner's choices: only their games, news and
+firmware on or off, the start screen (`front`, written to `FunKey/.frontend` once for each choice) and `again`, an app turned on
+again, which is put back even if it was taken off. Any other FunKey gets catalog.json, as before.
 
 Everything goes through `.part` files and is checked against the catalog's SHA-256 before it takes the place of
 anything. It writes `FunKey/.errorsync/progress.txt` like error.sync (error.dos's USB.EXE shows it) and keeps its notes

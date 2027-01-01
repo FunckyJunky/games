@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>MY FUNKEY · error.blue</title>
+<link rel="icon" href="/funkey/icons/osswitch.png">
+<style>
+  /* MY FUNKEY: the page of one FunKey S with error.dos HOME, error.blue/my/#id (the QR on the FunKey, tools/myfunkey). The code on
+     the FunKey opens it; the browser keeps the key it makes of it. The choices are kept by src/fk.js and reach the FunKey through
+     the error.sync dock or SYNC NOW here (card.js, Chrome or Edge on a computer). Without #id: how to get error.dos HOME. */
+  :root { --bg: #0a1a8a; --bg2: #07125f; --fg: #c9d1e6; --dim: #a3b0d8; --hi: #fff; --frame: #55ffff; --yel: #ffff55; --bar: #00aaaa; --btn: #00aa00; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 "Cascadia Mono", Consolas, "DejaVu Sans Mono", ui-monospace, monospace; }
+  .bar { display: flex; gap: 14px; background: var(--bar); color: #000; padding: 8px 14px; } .bar a { color: #000; text-decoration: none; }
+  main { max-width: 640px; margin: 0 auto; padding: 22px 16px 60px; }
+  h1 { margin: 0 0 6px; font-size: 32px; line-height: 1.1; color: var(--yel); font-weight: normal; }
+  p { margin: 0 0 12px; } a { color: var(--yel); } .dim { color: var(--dim); } b { color: var(--hi); font-weight: normal; }
+  section { position: relative; border: 4px double var(--frame); padding: 22px 14px 12px; margin: 30px 0 0; }
+  h2 { position: absolute; top: -.8em; left: 10px; margin: 0; padding: 0 8px; background: var(--bg); font: inherit; color: var(--frame); }
+  button, .btn { display: inline-block; font: inherit; background: var(--btn); color: #000; border: 0; padding: 10px 18px; min-height: 46px; box-shadow: 4px 4px 0 #000; cursor: pointer; text-decoration: none; margin: 4px 8px 12px 0; }
+  button:disabled { opacity: .5; cursor: default; } button.plain { background: none; color: var(--yel); box-shadow: none; padding: 0; text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  input[type=text] { display: block; width: 100%; max-width: 300px; font: inherit; font-size: 28px; letter-spacing: .1em; text-transform: uppercase; background: var(--bg2); color: var(--hi); border: 2px solid var(--frame); padding: 8px 12px; margin: 0 0 12px; border-radius: 0; }
+  label.row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; min-height: 52px; padding: 6px 2px; border-bottom: 1px dashed #3558b8; cursor: pointer; }
+  label.row:last-child { border: 0; } label.app { grid-template-columns: 40px 1fr auto; } label.app img { width: 40px; height: 40px; image-rendering: pixelated; background: var(--bg2); }
+  label.row small { display: block; color: var(--dim); font-size: 13px; line-height: 1.35; } label.row span { color: var(--hi); overflow-wrap: anywhere; }
+  input[type=checkbox] { appearance: none; width: 50px; height: 28px; margin: 0; background: var(--bg2); border: 2px solid var(--dim); position: relative; cursor: pointer; }
+  input[type=checkbox]::after { content: ""; position: absolute; left: 2px; top: 2px; width: 20px; height: 20px; background: var(--dim); } input[type=checkbox]:checked { border-color: var(--btn); } input[type=checkbox]:checked::after { left: 24px; background: #35e035; }
+  select { font: inherit; background: var(--bg2); color: var(--hi); border: 2px solid var(--frame); padding: 8px; max-width: 190px; border-radius: 0; }
+  ol { padding-left: 1.8em; margin: 0 0 12px; } li { margin: 6px 0; }
+  #say { position: sticky; bottom: 0; background: var(--bar); color: #000; padding: 8px 14px; margin: 20px -16px 0; min-height: 40px; } #say:empty { display: none; }
+  .err { color: #ffb0a0; } progress { width: 100%; height: 14px; accent-color: #35e035; } #log { white-space: pre-wrap; margin: 8px 0 0; font-size: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="bar"><a href="/funkey/">&#9664; FUNKEY S</a><span>MY FUNKEY</span></div>
+<main>
+  <div id="get" hidden>
+    <h1>Your own FunKey page</h1>
+    <p>With <b>error.dos HOME</b> on it, a FunKey S gets its own page here. You choose its games, and new ones come to it by themselves.</p>
+    <section><h2>1 · Put error.dos HOME on it</h2>
+      <p><a class="btn" id="dl" href="/funkey/home.json">Download error.dos HOME</a><br><span class="dim" id="dlinfo"></span></p>
+      <ol><li>Connect the FunKey to a computer and choose <b>MOUNT USB</b> in its menu.</li><li>Copy the file to the top of its drive, not into a folder.</li><li>Eject the drive on the computer, then choose <b>EJECT USB</b> on the FunKey. It installs in a few minutes. Keep it charged and don't turn it off.</li></ol>
+      <p class="dim">Your games and saves stay. It is made for the FunKey S only.</p></section>
+    <section><h2>2 · Scan</h2><p>The first time it starts, the FunKey shows a QR. Scan it with your phone, then type the code from the next screen.</p></section>
+  </div>
+  <form id="ask" hidden>
+    <h1>Type the code</h1>
+    <p>On the FunKey, press <b>A</b> after the QR. It shows a code of 8 letters.</p>
+    <label for="code" class="dim">Code</label>
+    <input type="text" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX">
+    <p class="err" id="askerr" role="alert"></p>
+    <button id="go">OPEN MY PAGE</button>
+    <p class="dim">Screen gone? Open <b>MY FUNKEY</b> in Applications on the FunKey.</p>
+  </form>
+  <div id="my" hidden>
+    <h1>My FunKey</h1>
+    <p id="seen" class="dim"></p>
+    <section><h2>Bring it over</h2>
+      <div id="cansync"><p>Connect the FunKey to this computer, choose <b>MOUNT USB</b> on it, then pick its drive here.</p><button id="sync">SYNC NOW</button><progress id="bar" max="1" value="0" hidden></progress><div id="log" role="status"></div></div>
+      <p id="nosync" hidden>On a computer, open this page in Chrome or Edge to sync with a cable.</p>
+      <p class="dim">Or use an <a href="/dock/flash/">error.sync dock</a>: it does this over WiFi, each time you put the FunKey in it.</p></section>
+    <section><h2>Settings</h2>
+      <label class="row"><span>New games by themselves<small>When error.blue gets a new one</small></span><input type="checkbox" id="auto"></label>
+      <label class="row"><span>News and weather</span><input type="checkbox" id="news"></label>
+      <label class="row"><span>error.dos updates</span><input type="checkbox" id="fw"></label>
+      <label class="row"><span>Start screen<small>From the next start of the FunKey</small></span><select id="front"><option value="">As it is</option><option value="errordos">error.dos</option><option value="pocketdos">pocket.dos 3.0</option><option value="pocketdos2">pocket.dos 2.0</option><option value="skullray">skull.ray</option></select></label></section>
+    <section><h2>Games and apps</h2><p class="dim">Off means: it doesn't go onto the FunKey. What is already on it stays until you delete it there.</p><div id="apps"></div></section>
+    <p style="margin-top:26px"><button class="plain" id="out">Forget this page on this device</button></p>
+  </div>
+  <div id="say" role="status"></div>
+</main>
+<script type="module">
+import { keyOf, idOf } from './key.js';
+import { syncCard } from './card.js';
+const $ = (i) => document.getElementById(i), keep = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private window */ } } };
+const OWN = new Set(['erroroffline']);   // as in src/fk.js
+let id = '', key = '', set = null, cat = null, timer = 0, saving = null, busy = false;
+const only = (n) => { for (const x of ['get', 'ask', 'my']) $(x).hidden = x !== n; };
+const say = (t) => { $('say').textContent = t; };
+const ago = (t) => { const m = Math.round((Date.now() - t) / 6e4); return m < 2 ? 'just now' : m < 90 ? m + ' minutes ago' : m < 2160 ? Math.round(m / 60) + ' hours ago' : Math.round(m / 1440) + ' days ago'; };
+async function api(b) { const r = await fetch('/api/fk', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }), o = await r.json().catch(() => ({})); if (!r.ok) throw new Error(o.error || 'error.blue did not answer'); return o; }
+
+async function start() {
+  say(''); set = null; id = location.hash.slice(1).toLowerCase(); if (!/^[0-9a-z]{16}$/.test(id)) id = '';
+  if (!id) { const last = keep.get('fk:last'); if (last && keep.get('fk:' + last)) { history.replaceState(null, '', '#' + last); id = last; } }
+  if (!id) { only('get'); try { const f = (await (await fetch('/funkey/home.json')).json()).firmware[0]; $('dl').href = '/funkey/' + f.url; $('dlinfo').textContent = `Version ${f.version}, ${Math.round(f.size / 1048576)} MB`; } catch { /* the link still works */ } return; }
+  key = keep.get('fk:' + id) || ''; if (key) await open(); else { only('ask'); $('code').focus(); }
+}
+async function open() {
+  try {
+    const [o, c] = await Promise.all([api({ key }), cat || fetch('/funkey/catalog.json', { cache: 'no-store' }).then((r) => r.json())]); cat = c; set = o.set;
+    keep.set('fk:last', id); only('my'); $('seen').textContent = o.seen ? `Last synced ${ago(o.seen)}, ${o.by === 'dock' ? 'in the dock' : 'with a cable'}.` : 'Not synced yet.'; fill();
+  } catch (e) { only('my'); $('my').hidden = true; say(`This page didn't load: ${e.message}. Check your internet and reload.`); }
+}
+function fill() {
+  for (const k of ['auto', 'news', 'fw']) $(k).checked = set[k]; $('front').value = set.front; const box = $('apps'); box.textContent = '';
+  for (const p of cat.programs.filter((q) => !OWN.has(q.id))) {
+    const l = document.createElement('label'); l.className = 'row app'; const im = new Image(); im.src = '/funkey/' + p.icon; im.alt = ''; im.loading = 'lazy'; const s = document.createElement('span'), m = document.createElement('small'), c = document.createElement('input');
+    s.textContent = p.name; m.textContent = p.about || ''; s.append(m); c.type = 'checkbox'; c.dataset.id = p.id; c.checked = !set.off.includes(p.id) && (set.auto || set.known.includes(p.id)); c.onchange = changed; l.append(im, s, c); box.append(l);
+  }
+}
+function changed() {
+  const all = [...$('apps').querySelectorAll('input')], here = new Set(all.map((c) => c.dataset.id)), was = set;
+  set = { ...was, off: [...was.off.filter((x) => !here.has(x)), ...all.filter((c) => !c.checked).map((c) => c.dataset.id)], auto: $('auto').checked, known: $('auto').checked ? [] : all.map((c) => c.dataset.id), news: $('news').checked, fw: $('fw').checked, front: $('front').value };
+  clearTimeout(timer); say('Saving…'); timer = setTimeout(save, 600);
+}
+function save() { clearTimeout(timer); timer = 0; const s = set; return (saving = api({ key, set: s }).then(() => { if (set === s) say('Saved. It comes over the next time the FunKey syncs.'); return true; }, (e) => { say(`Not saved: ${e.message}. Change something to try again.`); return false; })); }
+for (const k of ['auto', 'news', 'fw', 'front']) $(k).onchange = changed;
+addEventListener('pagehide', () => { if (timer) navigator.sendBeacon('/api/fk', JSON.stringify({ key, set })); });
+$('ask').onsubmit = async (e) => {
+  e.preventDefault(); $('askerr').textContent = ''; const c = $('code').value.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+  if (c.length !== 8) { $('askerr').textContent = 'The code has 8 letters and numbers.'; return; }
+  $('go').disabled = true; const k = await keyOf(c), i = await idOf(k); $('go').disabled = false;
+  if (i !== id) { $('askerr').textContent = 'That is not the code of this FunKey. Look at it again.'; return; }
+  key = k; keep.set('fk:' + id, key); $('code').value = ''; await open();
+};
+$('out').onclick = () => { keep.set('fk:' + id, null); keep.set('fk:last', null); key = ''; only('ask'); say(''); };
+if (!('showDirectoryPicker' in window)) { $('cansync').hidden = true; $('nosync').hidden = false; }
+$('sync').onclick = async () => {
+  if (busy) return; let dir; try { dir = await showDirectoryPicker({ id: 'funkey', mode: 'readwrite' }); } catch (e) { if (e.name !== 'AbortError') $('log').textContent = 'The drive could not be opened: ' + e.message; return; }
+  busy = true; $('sync').disabled = true; $('bar').hidden = false; $('log').textContent = '';
+  const stay = (e) => e.preventDefault(); addEventListener('beforeunload', stay);
+  try { if (timer) await save(); else if (saving) await saving; const r = await syncCard(dir, id, { bar: (v) => { $('bar').value = v; }, now: (t) => { $('log').textContent = t; } }); $('log').textContent = r.lines.join('\n') + (r.ok ? '\n\nDone. Eject the drive on the computer, then choose EJECT USB on the FunKey.' : '\n\nNot everything came over. Press SYNC NOW to go on.'); if (r.ok) $('seen').textContent = 'Last synced just now, with a cable.'; }
+  catch (e) { $('log').textContent = e.message; }
+  removeEventListener('beforeunload', stay); busy = false; $('sync').disabled = false; $('bar').hidden = true;
+};
+addEventListener('hashchange', start); start();
+</script>
+</body>
+</html>

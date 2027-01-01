@@ -88,6 +88,7 @@ import { handleHindenburg } from "./hindenburg.js";
 import { handleEcho } from "./echo.js";
 import { handleSleeve } from "./sleeve.js";
 import { handleTrains } from "./trains.js";
+import { handleFk } from "./fk.js";   // FunKeys of other people: their own page and their own catalog
 import { handleSeek } from "./seek.js";
 import { handleKast, setKastPush } from "./kast.js";
 import { handleFoon } from "./foon.js";
@@ -986,7 +987,11 @@ async function funkeyFirmware(request, env, ctx, path) {
   const r = await env.ASSETS.fetch(new Request(new URL("/funkey/catalog.json", request.url)));
   if (!r.ok) return new Response("The catalog is missing", { status: 502 });
   const cat = await r.json();
-  const fw = (cat.firmware || []).find((f) => f.file === name);
+  let fw = (cat.firmware || []).find((f) => f.file === name);
+  if (!fw) {   // error.dos HOME, the one for other people (tools/myfunkey/home-fw.sh): apart, so error.sync never puts it on the owner's FunKey
+    const h = await env.ASSETS.fetch(new Request(new URL("/funkey/home.json", request.url)));
+    if (h.ok) fw = ((await h.json()).firmware || []).find((f) => f.file === name);
+  }
   const parts = fw && Array.isArray(fw.parts) ? fw.parts : [];
   if (!fw || !parts.length || parts.some((p) => !/^fwparts\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(p.path))) return nf();
   const total = parts.reduce((a, p) => a + p.size, 0);
@@ -1081,6 +1086,7 @@ export default {
     try {
       if (path === "/api/health") return json({ ok: true });
       if (path === "/dav" || path.startsWith("/dav/")) return await handleDav(request, env, url);
+      if (path === "/api/fk" || path.startsWith("/api/fk/")) return await handleFk(request, env, url);
       if (path.startsWith("/funkey/opk/")) return await funkeyOpk(request, env, ctx, path);
       if (path.startsWith("/funkey/firmware/")) return await funkeyFirmware(request, env, ctx, path);
       if (path === "/api/mind/reminder.ics") return mindReminder(url);

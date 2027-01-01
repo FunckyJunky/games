@@ -320,7 +320,7 @@ public/                 the website
                         SPOT: point at a player you can see and the compass fixes their direction (mutual spots averaged,
                         fades after 3 min). Steps + compass move you between GPS fixes (dead reckoning)
   lib/qrcode.js         QR code generator used by radar/ and rifle/ (MIT, Kazuhiko Arase)
-  dock/flash/           ERROR.SYNC DOCK · FLASH WITH CHROME (error.blue/dock/flash): the dock firmware 2.0 for a Seeed XIAO ESP32S3
+  dock/flash/           ERROR.SYNC DOCK · FLASH WITH CHROME (error.blue/dock/flash): the dock firmware 2.1 for a Seeed XIAO ESP32S3
                         (manifest.json + one merged .bin at 0x0, source esp32/DockInstaller), with the wiring drawing (FunKey on
                         the XIAO's USB-C with a bought or homemade USB-C to micro-USB cable, charger 5 V through a diode on its 5V
                         pin), LINK (nvs.js: the WiFi and the choices written along with the firmware, or alone), the WiFi setup by phone (WiFi ERROR-DOCK) and the light's patterns. Web Serial + esptool-js from /cube/flash.
@@ -1957,6 +1957,18 @@ the Pilot and the harbour, `audio.h` sound, `main.c` the seven nights (`SH[]` is
 - `tst looks DIR` pictures of every scene, `tst bot 1 0` plays the whole game with the buttons, `tst fuzz SEED N`, `tst bench`,
   `LL_VID=v.rgb LL_WAV=v.raw tst trailer` records the trailer.
 - Voices: `lines.txt` + `cast.txt` -> `python3 mkvoice.py` -> `voices.bin`, `voices.h` (Piper en_GB VCTK, CC BY 4.0).
+
+### FunKeys of other people: error.dos HOME (error.blue/my, tools/myfunkey)
+
+A firmware of its own for other people's FunKey S. At the first start it shows a QR of that FunKey's own page and, on the next
+screen, the code that opens it. There they choose games, news, updates and the start screen; the error.sync dock (2.1+) or
+SYNC NOW on the page (Chrome or Edge, File System Access) brings it over. No account, no names.
+
+- `tools/myfunkey/`: the app MY FUNKEY (`link.h` has the sums behind QR and code), `build.sh`, and `home-fw.sh VERSION`, which makes
+  error.dos HOME out of the newest error.dos in catalog.json. After every new error.dos: run it again with a higher VERSION.
+- `public/funkey/home.json`: the HOME firmware. Never put it in catalog.json: that is what goes onto the owner's FunKey.
+- `public/my/`: the page (`key.js` the code, `card.js` the sync, the same rules and notes as the dock's sync.c: change both).
+- `src/fk.js`: `/api/fk` (the choices, D1 table `fk_my`) and `/api/fk/cat/<id>` (the catalog for one FunKey). `OWN` = apps other people never get.
 
 ## PICO-8 games on the FunKey (tools/fkp8)
 

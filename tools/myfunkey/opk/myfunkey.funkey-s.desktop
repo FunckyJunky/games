@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=MY FUNKEY
+Comment=The QR and the code of this FunKey's own page on error.blue
+Exec=myfunkey
+Icon=myfunkey
+Categories=applications;
+Terminal=false
+Type=Application

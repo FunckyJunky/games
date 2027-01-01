@@ -1,11 +1,11 @@
 {
   "name": "ERROR.SYNC DOCK for the Seeed XIAO ESP32S3",
-  "version": "2.0",
-  "built": "2026-12-23",
+  "version": "2.1",
+  "built": "2027-01-01",
   "chip": "ESP32-S3",
   "board": "Seeed XIAO ESP32S3",
   "syncs": "news, apps and error.dos firmware from error.blue onto a FunKey S, over WiFi (setup page: WiFi ERROR-DOCK)",
-  "md5": "50e359fd75c0c826cdeac816aae95fe2",
+  "md5": "f0b3281034e6efabad65fe1a8e784a8f",
   "parts": [
     {
       "path": "dock-installer.bin",

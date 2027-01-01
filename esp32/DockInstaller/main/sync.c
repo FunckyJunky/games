@@ -51,6 +51,8 @@ typedef struct {
     char gone[MAX_GONE][48];
     int ngone;
     char fwput[24];
+    long long again, front;            /* the newest "put it back" and start screen already done (linked FunKeys) */
+    char link[20];                     /* this FunKey's own page (FunKey/.errorlink/link.txt), "" = none */
     /* the OPKs on the card */
     opk_t opk[MAX_OPK];
     int nopk;
@@ -254,6 +256,10 @@ static void notes_load(S *s)
             snprintf(s->gone[s->ngone++], 48, "%s", line + 5);
         } else if (!strncmp(line, "fw=", 3)) {
             snprintf(s->fwput, sizeof s->fwput, "%s", line + 3);
+        } else if (!strncmp(line, "again=", 6)) {
+            s->again = atoll(line + 6);
+        } else if (!strncmp(line, "front=", 6)) {
+            s->front = atoll(line + 6);
         }
     }
     fclose(f);
@@ -261,7 +267,7 @@ static void notes_load(S *s)
 
 static void notes_save(S *s)
 {
-    size_t cap = 256 + (size_t)s->nrec * 320 + (size_t)s->ngone * 56, n = 0;
+    size_t cap = 320 + (size_t)s->nrec * 320 + (size_t)s->ngone * 56, n = 0;
     char *t = malloc(cap);
     if (!t) return;
     n += snprintf(t + n, cap - n, "# error.sync dock: what it put on this FunKey (do not edit)\n");
@@ -270,6 +276,8 @@ static void notes_save(S *s)
                       s->rec[i].rel, s->rec[i].size, s->rec[i].mtime);
     for (int i = 0; i < s->ngone; i++) n += snprintf(t + n, cap - n, "gone=%s\n", s->gone[i]);
     if (s->fwput[0]) n += snprintf(t + n, cap - n, "fw=%s\n", s->fwput);
+    if (s->again) n += snprintf(t + n, cap - n, "again=%lld\n", s->again);
+    if (s->front) n += snprintf(t + n, cap - n, "front=%lld\n", s->front);
     write_small(s, "FunKey/.errorsync/dock.txt", t, n);
     s->res->bytes -= (long long)n;                /* bookkeeping, not a sync */
     free(t);
@@ -313,6 +321,50 @@ static int is_gone(S *s, const char *id)
 {
     for (int i = 0; i < s->ngone; i++) if (!strcmp(s->gone[i], id)) return 1;
     return 0;
+}
+
+/* ------------------------------------------------------------------ a FunKey with its own page (error.dos HOME, tools/myfunkey) */
+
+static void link_load(S *s)
+{
+    char p[300], line[80];
+    full(s, p, sizeof p, "FunKey/.errorlink/link.txt");
+    FILE *f = fopen(p, "rb");
+    if (!f) return;
+    while (fgets(line, sizeof line, f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        if (strncmp(line, "id=", 3) || strlen(line) != 19) continue;
+        int ok = 1;
+        for (char *c = line + 3; *c; c++) if (!isdigit((unsigned char)*c) && !islower((unsigned char)*c)) ok = 0;
+        if (ok) snprintf(s->link, sizeof s->link, "%s", line + 3);
+    }
+    fclose(f);
+}
+
+/* turned on again on the page: it is put back, even though it was taken off the card before */
+static void ungone(S *s, const char *id)
+{
+    for (int i = 0; i < s->ngone; i++) if (!strcmp(s->gone[i], id)) { memmove(s->gone[i], s->gone[--s->ngone], 48); i--; }
+    for (int r = 0; r < s->nrec; r++) {
+        char p[300];
+        full(s, p, sizeof p, s->rec[r].rel);
+        if (!strcmp(s->rec[r].id, id) && file_size(p, NULL) < 0) { s->rec[r] = s->rec[--s->nrec]; r--; }
+    }
+}
+
+/* the start screen chosen on the page: once for each choice, so Switch OS on the FunKey still works after it */
+static void do_front(S *s, cJSON *my)
+{
+    const char *fr = cJSON_GetStringValue(cJSON_GetObjectItem(my, "front"));
+    cJSON *at = cJSON_GetObjectItem(my, "frontAt");
+    if (!fr || !cJSON_IsNumber(at) || (long long)at->valuedouble <= s->front) return;
+    if (strcmp(fr, "errordos") && strcmp(fr, "pocketdos") && strcmp(fr, "pocketdos2") && strcmp(fr, "skullray")) return;
+    char t[32];
+    int n = snprintf(t, sizeof t, "%s\n", fr);
+    if (write_small(s, "FunKey/.frontend", t, (size_t)n) != 0) { fail(s, "start screen: could not write it"); return; }
+    s->front = (long long)at->valuedouble;
+    notes_save(s);
+    say(s, "Start screen: %s", fr);
 }
 
 /* ------------------------------------------------------------------ the OPKs on the card (top folder and first-level folders, where the FunKey looks) */
@@ -498,6 +550,15 @@ static void do_apps(S *s, cJSON *cat)
     say(s, "Apps: %d on error.blue, %d OPK files on the card", n, s->nopk);
     int pct0 = s->pct, span = 100 / (s->steps ? s->steps : 1);
     cJSON *it;
+    long long again = s->again;
+    cJSON_ArrayForEach(it, progs) {
+        cJSON *ag = cJSON_GetObjectItem(it, "again");
+        const char *ai = cJSON_GetStringValue(cJSON_GetObjectItem(it, "id"));
+        if (!ai || !cJSON_IsNumber(ag) || (long long)ag->valuedouble <= s->again) continue;
+        ungone(s, ai);
+        if ((long long)ag->valuedouble > again) again = (long long)ag->valuedouble;
+    }
+    s->again = again;
     cJSON_ArrayForEach(it, progs) {
         if (cancelled(s)) break;
         int a0 = pct0 + span * i / (n ? n : 1), a1 = pct0 + span * (i + 1) / (n ? n : 1);
@@ -835,6 +896,8 @@ int sync_run(const sync_cfg_t *cfg, sync_result_t *res)
     s->res = res;
     s->buf = BUF_ALLOC(CHUNK);
     if (!s->buf) { free(s); snprintf(res->error, sizeof res->error, "out of memory"); return 0; }
+    int want_news = cfg->news, want_fw = cfg->firmware;
+    link_load(s);
     s->steps = (cfg->news != 0) + (cfg->apps != 0) + (cfg->firmware != 0);
     mkdirs(s, "FunKey/.errorsync");
     prog_start(s);
@@ -845,15 +908,25 @@ int sync_run(const sync_cfg_t *cfg, sync_result_t *res)
 
     char url[200], err[100] = "", *txt = NULL;
     cJSON *cat = NULL;
-    if (cfg->apps || cfg->firmware) {
-        snprintf(url, sizeof url, "%s/funkey/catalog.json", cfg->base);
+    if (cfg->apps || cfg->firmware || s->link[0]) {
+        if (s->link[0]) { snprintf(url, sizeof url, "%s/api/fk/cat/%s?by=dock", cfg->base, s->link); say(s, "This FunKey has its own page: %s", s->link); }
+        else snprintf(url, sizeof url, "%s/funkey/catalog.json", cfg->base);
         long n = net_get_mem(url, &txt, 1024 * 1024, err, sizeof err);
         cat = n > 0 ? cJSON_Parse(txt) : NULL;
         free(txt);
         if (!cat) fail(s, "error.blue's catalog: %s", n > 0 ? "not readable" : err);
         else res->reached = 1;
+        cJSON *my = s->link[0] ? cJSON_GetObjectItem(cat, "my") : NULL;
+        if (my) {
+            cJSON *v = cJSON_GetObjectItem(my, "news");
+            if (cJSON_IsNumber(v) && !v->valueint) want_news = 0;
+            v = cJSON_GetObjectItem(my, "fw");
+            if (cJSON_IsNumber(v) && !v->valueint) want_fw = 0;
+            s->steps = (want_news != 0) + (cfg->apps != 0) + (want_fw != 0);
+            do_front(s, my);
+        }
     }
-    if (cfg->news && !cancelled(s)) {
+    if (want_news && !cancelled(s)) {
         s->step++;
         s->pct = 0;
         do_news(s);
@@ -864,11 +937,11 @@ int sync_run(const sync_cfg_t *cfg, sync_result_t *res)
         s->pct = 100 * (s->step - 1) / s->steps;
         do_apps(s, cat);
     } else if (cfg->apps) snprintf(res->line[1], sizeof res->line[1], "Apps: error.blue could not be reached");
-    if (cfg->firmware && cat && !cancelled(s)) {
+    if (want_fw && cat && !cancelled(s)) {
         s->step++;
         s->pct = 100 * (s->step - 1) / s->steps;
         do_firmware(s, cat);
-    } else if (cfg->firmware && !cat) snprintf(res->line[2], sizeof res->line[2], "Firmware: error.blue could not be reached");
+    } else if (want_fw && !cat) snprintf(res->line[2], sizeof res->line[2], "Firmware: error.blue could not be reached");
     cJSON_Delete(cat);
 
     if (cancelled(s) && !res->error[0]) snprintf(res->error, sizeof res->error, "the FunKey went away");
