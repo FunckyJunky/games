@@ -24,7 +24,7 @@ function tables(env) {
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_status (id TEXT PRIMARY KEY, at INTEGER NOT NULL, data TEXT NOT NULL)`),
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_select (chan TEXT PRIMARY KEY, app TEXT NOT NULL, at INTEGER NOT NULL)`),
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_lock (k TEXT PRIMARY KEY, salt TEXT NOT NULL, hash TEXT NOT NULL, epoch INTEGER NOT NULL, at INTEGER NOT NULL)`),
-      env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_script (chan TEXT PRIMARY KEY, rev INTEGER NOT NULL, name TEXT NOT NULL, src TEXT NOT NULL, state TEXT, clk INTEGER, inp TEXT, irev INTEGER)`),
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_script (chan TEXT PRIMARY KEY, rev INTEGER NOT NULL, name TEXT NOT NULL, src TEXT NOT NULL, state TEXT, clk INTEGER, inp TEXT, irev INTEGER, iack INTEGER)`),
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_progress (chan TEXT PRIMARY KEY, rev INTEGER NOT NULL, pct INTEGER NOT NULL, st INTEGER NOT NULL, at INTEGER NOT NULL)`),
       env.DB.prepare(`CREATE TABLE IF NOT EXISTS c3_fail (ip TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)`),
     ]).catch((e) => { ready = null; throw e; });
@@ -239,7 +239,7 @@ export async function handleC3(request, env, url) {
   if (url.pathname === "/api/c3/script" && request.method === "GET") {
     const chan = str(url.searchParams.get("chan"), 16);
     if (!CHAN_RE.test(chan)) return json({ error: "no such board" }, 400);
-    const ROW = `SELECT rev, name, src, state, inp, irev FROM c3_script WHERE chan = ?1`;
+    const ROW = `SELECT rev, name, src, state, inp, irev, iack FROM c3_script WHERE chan = ?1`;
     let row = await env.DB.prepare(ROW).bind(chan).first();
     if (row) await live(env, chan, row);                      // a script with live trains in it: fill them in
     const st = str(url.searchParams.get("st"), 160);          // how that script went on the board: OK, or its error
@@ -252,6 +252,7 @@ export async function handleC3(request, env, url) {
     const news = url.searchParams.has("n") ? await note(env, url.searchParams.get("n")) : null;
     // a script that takes input() (a game): &i= the input it has, &live=1: nothing new, then the answer waits up to 4 s for it, so a move is there at once
     const has = url.searchParams.get("i"), fresh = () => has !== null && row.irev && row.inp != null && String(row.irev) !== has;
+    if (has !== null && row && row.irev && row.iack == null && String(row.irev) === has) await env.DB.prepare(`UPDATE c3_script SET iack = ?2 WHERE chan = ?1 AND irev = ?3`).bind(chan, Date.now(), row.irev).run();   // it has it, since then
     if (same && !prog && !news && has !== null && url.searchParams.get("live") === "1") {
       for (const end = Date.now() + 4000; !fresh() && Date.now() < end;) {
         await new Promise((r) => setTimeout(r, 300));

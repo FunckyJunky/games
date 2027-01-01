@@ -80,5 +80,6 @@ Not tried on two boards yet (31 December).
 
 PLAYER LIVE (`playerlive`, a build of esp32/C3Player since 1 January 2027; on CLOUD MATRIX 2) keeps the script on and only the move comes. A script calls `input()`
 in draw: once the newest text, else nil. The site holds the board's question open up to 4 s (for 10 minutes after the last move; then it asks every 2 s). Send one:
-   `UPDATE c3_script SET inp = ?1, irev = max(coalesce(irev, 0) + 1, unixepoch()) WHERE chan = 'launch2'`
+   `UPDATE c3_script SET inp = ?1, irev = max(coalesce(irev, 0) + 1, unixepoch()), iack = NULL WHERE chan = 'launch2'`
+(`iack`: when, in ms, the board said it has it)
 Send the whole game so far (all moves), not only the last one: a board that restarts gets it again. Another script: also `inp = NULL`. Example: scripts/doolhof3live.lua.
