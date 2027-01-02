@@ -31,6 +31,13 @@ int main() {
   }
   ok("learns the front, all 24 ways to solder the sensor", learnt); ok("8 degrees to the right = a quarter of the picture", right); printf("   worst %.3f\n", worst);
   ok("5 degrees up = the pointer goes up, not sideways", up); ok("with a wrist turned 40 degrees right is still right", rolled); ok("past the edge: comes back at once", back);
+  { int good = 0; float longest = 0; for (int k = 0; k < 40; k++) {                // a real hand: it sways 3 degrees, the turning sensor is off by up to 9 degrees a second, the tilt isn't straight
+      Rig q; q.chip = rot({0, 0, 1}, (k % 4) * 90); q.bias = {N(rn) * 4, N(rn) * 4, N(rn) * 4}; q.p = 12; q.to(0, 12, 0, 2); q.learn = true; q.a.learnStart(); float t0 = q.t;
+      while (q.a.lstage == 0 && q.t - t0 < 15) q.to(N(rn) * 4, 12 + N(rn) * 3, N(rn) * 3, .3f);
+      for (int i = 0; i < 4; i++) q.to(N(rn) * 4, 12 + N(rn) * 3, N(rn) * 3, .3f);
+      bool early = q.a.known; longest = fmaxf(longest, q.t - t0); q.to(N(rn) * 5, 42, N(rn) * 4, 1.5f); q.to(0, 42, 0, .5f);
+      good += !early && q.a.known && vdot(q.a.front, q.chip.to({0, 1, 0})) > .99f; }
+    ok("learns the front in a swaying hand", good == 40); printf("   %d of 40, longest wait %.1f s\n", good, longest); }
   { Rig q; q.chip = rot({0, 0, 1}, 90); q.a.front = q.chip.to({0, 1, 0}); q.a.known = true; q.to(0, 0, 0, 3); q.a.center(); float x = q.a.x; q.to(0, 0, 0, 60); ok("a minute on the table: it stays put", fabsf(q.a.x - x) < .01f); printf("   %.4f of the picture\n", q.a.x - x); }
   { Rig q; q.chip = rot({0, 0, 1}, 0); q.a.known = true; q.to(0, 0, 0, 3); q.a.center(); float lo = 1, hi = 0; for (int i = 0; i < 900; i++) { float s = i * .0045f; q.step(.12f * sinf(s * 55), .12f * sinf(s * 49 + 1), 0); if (i > 200) { lo = fminf(lo, q.a.x); hi = fmaxf(hi, q.a.x); } } ok("a trembling hand hardly shows", hi - lo < .004f); printf("   %.4f of the picture, %d of 1920 pixels\n", hi - lo, (int)((hi - lo) * 1920)); }
   { Rig q; q.chip = rot({0, 0, 1}, 0); q.a.known = true; q.to(0, 0, 0, 3); q.a.center(); Key k; uint32_t T = 0; std::string s; uint8_t was = 0; auto run = [&](float yaw, int ms, bool dn) { float y0 = q.y; int n = ms * 1000 / 4500; for (int i = 1; i <= n; i++) { q.step(y0 + (yaw - y0) * i / n, 0, 0); T = (uint32_t)(q.t * 1000); uint8_t o = k.step(T, dn, q.a); if (o != was) { was = o; s += char('0' + o); } } };

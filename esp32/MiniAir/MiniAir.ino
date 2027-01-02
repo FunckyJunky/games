@@ -1,5 +1,5 @@
 // AIR.EXE: the Waveshare ESP32-C6-Touch-LCD-1.47 as an air mouse you point with (error.blue/mini). See ../MiniMouse/README.md.
-#define AIR_VERSION "1.0"
+#define AIR_VERSION "1.1"
 #include <BLEDevice.h>
 #include <BLEHIDDevice.h>
 #include <BLESecurity.h>
@@ -32,6 +32,9 @@ static const uint8_t MAP[] = {
   0x05, 0x01, 0x09, 0x30, 0x09, 0x31, 0x15, 0x00, 0x26, 0xFF, 0x7F, 0x35, 0x00, 0x46, 0xFF, 0x7F, 0x75, 0x10, 0x95, 0x02, 0x81, 0x02,
   0xC0, 0xC0 };
 
+// Bluetooth has a small stock of packets. Leave some for the connection itself: a move that finds too few is skipped, the next one says the same
+extern "C" int os_msys_num_free(void);
+static bool room() { return os_msys_num_free() > 8; }
 static void sendRel(uint8_t b, int x, int y, int w, int p) {
   if (!linked || !secure) return;
   w = constrain(w, -127, 127); p = constrain(p, -127, 127);
@@ -50,6 +53,24 @@ struct Link : BLEServerCallbacks {
 struct Safe : BLESecurityCallbacks {
   void onAuthenticationComplete(ble_gap_conn_desc* d, int st) override { secure = st == 0 && d->sec_state.encrypted; Serial.printf("BLE %s\n", secure ? "READY" : "NOT SECURE"); }
 };
+// What really happened to the connection, for the screen: why it was lost (a Bluetooth code), or why pairing failed
+static volatile int lostWhy = 0, pairWhy = 0, lostN = 0;
+static struct ble_gap_event_listener ear;
+static int hear(struct ble_gap_event* e, void*) {
+  if (e->type == BLE_GAP_EVENT_DISCONNECT) { lostWhy = e->disconnect.reason; lostN = lostN + 1; Serial.printf("BLE LOST %d\n", e->disconnect.reason); }
+  if (e->type == BLE_GAP_EVENT_ENC_CHANGE) { pairWhy = e->enc_change.status; Serial.printf("BLE ENC %d\n", e->enc_change.status); }
+  return 0;
+}
+// four times a second: ask Bluetooth itself instead of trusting that every message arrived. Connected but not locked after 3 s: ask the computer for it
+static void bleTruth(uint32_t t) {
+  static uint32_t at = 0; static bool nudged = false; if (t - at < 250) return; at = t;
+  ble_gap_conn_desc d; bool found = false;
+  for (uint16_t h = 0; h < 4 && !found; h++) if (ble_gap_conn_find(h, &d) == 0) found = true;
+  if (!found) { linked = secure = false; nudged = false; return; }
+  conn = d.conn_handle; if (!linked) { linkedAt = t; linked = true; }
+  secure = d.sec_state.encrypted;
+  if (secure) nudged = false; else if (!nudged && t - linkedAt > 3000) { nudged = true; ble_gap_security_initiate(conn); }
+}
 static void bleStart() {
   miniBleBegin("ERROR AIR");
   BLEDevice::setSecurityCallbacks(new Safe);
@@ -66,6 +87,7 @@ static void bleStart() {
   hid->startServices();
   BLEAdvertising* a = BLEDevice::getAdvertising();
   a->setAppearance(HID_MOUSE); a->addServiceUUID(hid->hidService()->getUUID()); a->setScanResponse(true);
+  ble_gap_event_listener_register(&ear, hear, nullptr);
   BLEDevice::startAdvertising();
 }
 
@@ -92,7 +114,7 @@ static bool imuRead(V& g, V& a) {
 
 // ---------- settings ----------
 static void setSpeed(int s) { static const float SPAN[6] = {0, 48, 40, 32, 25, 19}; speedSet = constrain(s, 1, 5); aim.span = SPAN[speedSet]; }
-static void saveFront() { miniPrefs.putFloat("afx", aim.front.x); miniPrefs.putFloat("afy", aim.front.y); miniPrefs.putFloat("afz", aim.front.z); miniPrefs.putBool("afok", true); }
+static void saveFront() { miniPrefs.putFloat("afx", aim.front.x); miniPrefs.putFloat("afy", aim.front.y); miniPrefs.putFloat("afz", aim.front.z); miniPrefs.putBool("afok2", true); }
 static void saveBias() { miniPrefs.putFloat("abx", aim.bias.x); miniPrefs.putFloat("aby", aim.bias.y); miniPrefs.putFloat("abz", aim.bias.z); }
 static void screenOff() { miniLast = millis() - miniDarkAfter - 1; }
 static void setOff(int s) { offAfter = s; miniDarkAfter = s ? s * 1000UL : 0x3FFFFFFF; }
@@ -100,8 +122,8 @@ static void setOff(int s) { offAfter = s; miniDarkAfter = s ? s * 1000UL : 0x3FF
 static void panel() {
   if (miniDark == dark) return;
   dark = miniDark;
-  if (dark) { lcdCmd(0x28); lcdCmd(0x10); setCpuFrequencyMhz(80); }
-  else { setCpuFrequencyMhz(160); lcdCmd(0x11); delay(120); lcdCmd(0x29); pushAll = true; }
+  if (dark) { lcdCmd(0x28); lcdCmd(0x10); }
+  else { lcdCmd(0x11); delay(120); lcdCmd(0x29); pushAll = true; }
 }
 static void readBattery() {          // GPIO 0 sees a third of it
   static uint32_t at = 0; static float mv = 0; if (at && millis() - at < 5000) return; at = millis() | 1;
@@ -117,7 +139,7 @@ static bool line(const char* s) {
   else if (!strcmp(s, "LEARN")) { aim.learnStart(); Serial.println("OK LEARN"); }
   else if (!strcmp(s, "PAIR NEW")) { Serial.println("OK PAIR NEW"); Serial.flush(); miniBleForget(); }
   else if (!strcmp(s, "STATE")) Serial.printf("STATE %s|%d|%s|%d\n", linked ? secure ? "CONNECTED" : "CONNECTING" : "WAITING", speedSet, glass.natural ? "PHONE" : "WHEEL", miniLight);
-  else if (!strcmp(s, "AIM")) Serial.printf("AIM x %.2f y %.2f yaw %.1f up %.1f speed %.1f battery %d%% front %.2f %.2f %.2f\n", aim.x, aim.y, aim.yaw, aim.elev, aim.speed, battery, aim.front.x, aim.front.y, aim.front.z);
+  else if (!strcmp(s, "AIM")) Serial.printf("FREE %d ", os_msys_num_free()), Serial.printf("AIM x %.2f y %.2f yaw %.1f up %.1f speed %.1f battery %d%% front %.2f %.2f %.2f\n", aim.x, aim.y, aim.yaw, aim.elev, aim.speed, battery, aim.front.x, aim.front.y, aim.front.z);
   else return false;
   miniWake(); return true;
 }
@@ -142,12 +164,19 @@ void setup() {
   miniBegin("air", AIR_VERSION);
   setSpeed(miniPrefs.getUChar("aspeed", 3)); glass.natural = miniPrefs.getBool("natural", true); glide = miniPrefs.getBool("aglide", false); setOff(miniPrefs.getInt("aoff", 20));
   aim.bias = {miniPrefs.getFloat("abx", 0), miniPrefs.getFloat("aby", 0), miniPrefs.getFloat("abz", 0)};
-  aim.known = miniPrefs.getBool("afok", false); if (aim.known) aim.front = {miniPrefs.getFloat("afx", 0), miniPrefs.getFloat("afy", 1), miniPrefs.getFloat("afz", 0)}; else aim.learnStart();
+  aim.known = miniPrefs.getBool("afok2", false); if (aim.known) aim.front = {miniPrefs.getFloat("afx", 0), miniPrefs.getFloat("afy", 1), miniPrefs.getFloat("afz", 0)}; else aim.learnStart();
   pinMode(PIN_BOOT, INPUT_PULLUP); analogSetPinAttenuation(PIN_BAT, ADC_11db);
   view.imu = imuBegin(); readBattery();
   bleStart();
 }
 
+static const char* why() {
+  static char b[24]; static const int rr = esp_reset_reason();
+  if (rr == ESP_RST_BROWNOUT) return "power dipped"; if (rr == ESP_RST_PANIC || rr == ESP_RST_INT_WDT || rr == ESP_RST_TASK_WDT || rr == ESP_RST_WDT) return "it crashed: tell Claude";
+  if (pairWhy) { snprintf(b, sizeof b, "pairing: code %d", (int)pairWhy); return b; }
+  if (lostN) { snprintf(b, sizeof b, "lost %dx: code %d", (int)lostN, (int)lostWhy); return b; }
+  return "";
+}
 void loop() {
   static uint32_t drawn = 0, lastUs = 0, sent = 0, kt = 0, biasAt = 0; static bool was = false, kd = false, kr = false, wait = false; static uint8_t btn = 0; static int ax = -1, ay = -1; static float rx = 0, ry = 0, ly = 0, le = 0;
   uint32_t t = millis();
@@ -176,18 +205,18 @@ void loop() {
   if (was && !linked) { key.reset(aim); glass.reset(aim); }
   if (linked && !was) asked = false;
   was = linked;
-  // tell the computer: at most 100 times a second, at once for a button, and nothing at all when nothing changes (your other mouse keeps working)
+  // tell the computer: at most 66 times a second, at once for a button, and nothing at all when nothing changes (your other mouse keeps working)
   if (aim.known || !view.imu) {
     if (glide || !view.imu) {
       float k = 1920 / aim.span; if (!aim.frozen && view.imu) { rx += (aim.yaw - ly) * k; ry -= (aim.elev - le) * k; } ly = aim.yaw; le = aim.elev;
-      if (now != btn || (t - sent >= 10 && (fabsf(rx) >= 1 || fabsf(ry) >= 1))) { int x = constrain((int)rx, -3000, 3000), y = constrain((int)ry, -3000, 3000); rx -= x; ry -= y; btn = now; sent = t; sendRel(btn, x, y, 0, 0); }
+      if (now != btn || (t - sent >= 15 && room() && (fabsf(rx) >= 1 || fabsf(ry) >= 1))) { int x = constrain((int)rx, -3000, 3000), y = constrain((int)ry, -3000, 3000); rx -= x; ry -= y; btn = now; sent = t; sendRel(btn, x, y, 0, 0); }
     } else {
       int x = (int)(aim.x * 32767), y = (int)(aim.y * 32767);
-      if (now != btn || (t - sent >= 10 && (abs(x - ax) > 9 || abs(y - ay) > 14))) { ax = x; ay = y; btn = now; sent = t; sendAbs(btn, x, y); }
+      if (now != btn || (t - sent >= 15 && room() && (abs(x - ax) > 16 || abs(y - ay) > 28))) { ax = x; ay = y; btn = now; sent = t; sendAbs(btn, x, y); }
     }
   }
-  if (secure && !asked && t - linkedAt > 2000) { asked = true; server->requestConnParams(conn, 6, 12, 20, 400); }   // quick when there is news, asleep in between
-  miniBleWatch(server, linked, secure, conn, 60000);
+  if (secure && !asked && t - linkedAt > 2000) { asked = true; server->requestConnParams(conn, 6, 12, 0, 300); }   // as MOUSE.EXE
+  bleTruth(t); miniBleWatch(server, linked, secure, conn, 30000);
   miniSerial(line); readBattery();
 #ifdef MINI_WIFI
   if (wPct >= 0) miniWake();
@@ -196,7 +225,7 @@ void loop() {
   if (miniDark) view.menu = false;
   panel();
   if (!miniDark && t - drawn >= 45) {
-    drawn = t; view.linked = linked && secure; view.glide = glide; view.speed = speedSet; view.offAfter = offAfter; view.bat = battery; view.pct = -1; view.wifi = nullptr;
+    drawn = t; view.linked = linked && secure; view.half = linked && !secure; view.why = why(); view.glide = glide; view.speed = speedSet; view.offAfter = offAfter; view.bat = battery; view.pct = -1; view.wifi = nullptr;
 #ifdef MINI_WIFI
     view.pct = wPct; view.wifi = wOnline ? "ONLINE" : "";
 #endif

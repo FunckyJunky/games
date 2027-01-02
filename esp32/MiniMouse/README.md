@@ -30,8 +30,9 @@ say 8). QMI8658 at 0x6B (used by AIR.EXE), the battery on GPIO 0 (x3). No microp
 
 **AIR.EXE** (`tools/mini/air.test.cpp`, pictures `air.shots.cpp`): left and right = turning around gravity, so it doesn't matter how the sensor is
 soldered on; the front is learnt once (point, tilt up) and snapped to the chip's nearest axis. Two HID reports: 2 = where on the picture (POINT,
-Windows keeps that on the main screen), 1 = ordinary moves (GLIDE) and the wheel. Nothing is sent while nothing changes. Screen off = panel asleep
-and 80 MHz; the glass and BOOT go on working. Not tried on the real board yet (2 Jan 2027).
+Windows keeps that on the main screen), 1 = ordinary moves (GLIDE) and the wheel. Nothing is sent while nothing changes. Screen off = panel asleep; the glass and BOOT go on working. 1.0 on the real board (2 Jan 2027): paired and scrolled,
+but after learning the front the connection was gone. Cause not proven; 1.1 dropped slave latency 20 and the 80 MHz, sends less, asks NimBLE for the real
+state (bleTruth) and shows the reason (why()).
 
 **Glovia:** `hut_data.h` (1.3 MB) is not in the repository. Make it first: `tools/erroroffline/pipe/regen.py` (needs squashfs-tools), then
 `tools/mini/glovia/bake.sh`. Three lights (day, evening, lamps out), each with 24 moving pictures and an extra layer for 7 Dec to 6 Jan. Test:

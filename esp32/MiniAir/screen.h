@@ -8,7 +8,7 @@ static const uint8_t AIR_RGB[][3] = {{4, 14, 17}, {11, 40, 47}, {31, 84, 86}, {9
 #define BAR_H 26
 #define ROWS 7
 #define ROW_H 40
-struct AirView { bool linked, menu, sure, imu, glide; int speed, offAfter, bat, pct; const char* wifi; };   // bat -1 = unknown, offAfter in seconds (0 = never)
+struct AirView { bool linked, menu, sure, imu, glide; int speed, offAfter, bat, pct; const char* wifi; bool half = false; const char* why = ""; };   // bat -1 = unknown, offAfter in seconds (0 = never)
 static void drawBar(MiniCanvas& c, const char* name, const char* right, uint8_t col) {
   c.rect(0, 0, MW, BAR_H, CARD); c.rect(0, BAR_H - 1, MW, 1, LINE);
   for (int i = 0; i < 3; i++) c.rect(14, 8 + i * 5, 12, 2, INK);
@@ -38,13 +38,15 @@ static void drawAir(MiniCanvas& c, const Aim& a, const Glass& g, uint8_t buttons
   if (v.bat >= 0) snprintf(b, sizeof b, "%s %d%%", v.linked ? "ON" : "PAIR", v.bat); else snprintf(b, sizeof b, "%s", v.linked ? "ON" : "PAIR");
   drawBar(c, "AIR", b, v.linked ? INK : WARN);
   if (!v.linked) {
-    c.mid(86, 64, "ON YOUR LAPTOP", DIM); c.mid(86, 84, "OPEN BLUETOOTH", DIM); c.mid(86, 104, "AND PICK", DIM);
+    if (v.half) { c.mid(86, 84, "CONNECTED,", HI); c.mid(86, 104, "PAIRING...", HI); }
+    else { c.mid(86, 64, "ON YOUR LAPTOP", DIM); c.mid(86, 84, "OPEN BLUETOOTH", DIM); c.mid(86, 104, "AND PICK", DIM); }
     c.rect(20, 134, 132, 38, CARD); c.frame(20, 134, 132, 38, INK); c.mid(86, 143, "ERROR AIR", HI);
+    c.mid(86, 196, v.why, WARN);
     c.mid(86, 250, "two fingers, held", DIM); c.mid(86, 268, "= settings", DIM); return;
   }
   if (!a.known) {
     bool up = a.lstage == 1; c.mid(86, 44, up ? "2 of 2" : "1 of 2", DIM);
-    if (!up) { c.mid(86, 68, "POINT AT", HI); c.mid(86, 88, "YOUR SCREEN", HI); c.mid(86, 108, "and hold still", INK); }
+    if (!up) { c.mid(86, 68, "POINT AT", HI); c.mid(86, 88, "YOUR SCREEN", HI); c.mid(86, 108, "(a bit still)", INK); }
     else { c.mid(86, 68, "NOW TILT", HI); c.mid(86, 88, "THE FRONT UP", HI); c.mid(86, 108, "slowly", INK); for (int i = 0; i < 26; i++) c.rect(86 - i, 146 + i, i * 2 + 1, 1, INK); c.rect(77, 172, 19, 26, INK); }
     if (!up) { c.ring(86, 172, 26, 3, INK); c.disc(86, 172, 5, HI); }
     c.frame(16, 226, 140, 16, LINE); c.rect(19, 229, (int)(134 * a.learnPart()), 10, INK); return;

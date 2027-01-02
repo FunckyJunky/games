@@ -75,20 +75,22 @@ struct Aim {
   float my = 0, me = 0; float moved() const { return hypotf(yaw - my, elev - me); }
 
   // ---- learning what the front is: 0 = hold still and point, 1 = tilt the front up, 2 = done
-  int lstage = 0; float lt = 0; V lsum = {0, 0, 0}, lup = {0, 0, 1};
-  void learnStart() { lstage = 0; lt = 0; lsum = {0, 0, 0}; known = false; }
-  float learnPart() const { return lstage == 0 ? fminf(1, lt / 1.2f) : fminf(1, vlen(flat(lsum, lup)) / 22); }
+  // Both are read from gravity, not from the turning sensor: that one still has its own error the first time, and a hand is never really still.
+  int lstage = 0; float lt = 0; V lsum = {0, 0, 0}, lup = {0, 0, 1};                 // lsum: how far "up" has moved over the chip, in degrees
+  void learnStart() { lstage = 0; lt = 0; lsum = {0, 0, 0}; lup = up; known = false; }
+  float learnPart() const { return lstage == 0 ? fminf(1, lt / .8f) : fminf(1, vlen(lsum) / 17); }
   // you hold it a bit tipped, so the way it points isn't level: chips sit straight on a board, so take the nearest of its own directions
   static V snap(V f) { V b = f; float m = .78f; for (int i = 0; i < 6; i++) { V c = {i / 2 == 0 ? 1.f : 0, i / 2 == 1 ? 1.f : 0, i / 2 == 2 ? 1.f : 0}; if (i & 1) c = vmul(c, -1); if (vdot(c, f) > m) { m = vdot(c, f); b = c; } } return b; }
   static V flat(V a, V u) { return vadd(a, vmul(u, -vdot(a, u))); }
-  void learnStep(float dt, V g) {
-    V w = vadd(g, vmul(bias, -1));
-    if (lstage == 0) { lt = vlen(w) < 6 ? lt + dt : 0; if (lt > 1.2f) { lstage = 1; lup = up; lsum = {0, 0, 0}; lt = 0; } return; }
-    if (lstage == 1) {
-      lsum = vadd(lsum, vmul(w, dt)); lt += dt; V r = flat(lsum, lup); float big = vlen(r);
-      if (big > 22 && big > 2.0f * fabsf(vdot(lsum, lup))) { front = snap(vnorm(vcross(lup, vnorm(r)))); known = true; lstage = 2; se.on = false; center(); }   // up x right = front
-      else if (lt > 12 || fabsf(vdot(lsum, lup)) > 40) { lstage = 0; lt = 0; }                                                                           // that was a turn, not a tilt
+  void learnStep(float dt, V) {
+    V d = flat(up, lup); lsum = vmul(d, DEG); float big = vlen(lsum);
+    if (lstage == 0) {                                                               // roughly still: within 7 degrees of where it was a moment ago
+      lup = vnorm(vadd(lup, vmul(vadd(up, vmul(lup, -1)), fminf(1, dt * 2)))); lt = big < 7 ? lt + dt : fmaxf(0, lt - dt);
+      if (lt > .8f) { lstage = 1; lt = 0; lup = up; lsum = {0, 0, 0}; } return;
     }
+    lt += dt; V f = vnorm(d), c = snap(f);                                           // the front goes up: "up" moves over the chip towards the front
+    if (big > 17 && vdot(c, f) > .82f) { front = c; known = true; lstage = 2; se.on = false; center(); }
+    else if (big > 38 || lt > 20) { lstage = 0; lt = 0; lup = up; }
   }
 };
 
