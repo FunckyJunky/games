@@ -188,28 +188,28 @@
     {
       "id": "erroroffline",
       "name": "Glovia",
-      "version": "2027.01.01",
-      "built": "2027-01-01",
+      "version": "2027.01.02",
+      "built": "2027-01-02",
       "about": "Elke ochtend iets nieuws: krant, brief, lied, radioshow, tijdmachine en Glovia in haar hutje. Werkt zonder internet.",
       "category": "app",
       "desktop": "erroroffline.funkey-s.desktop",
       "folder": "Applications",
       "opk": "opk/erroroffline.opk",
-      "size": 27676672,
-      "sha256": "648f0e200c87c3c8afaa00ac61275395c4c8c2c689dbc45d8b393186d3237ba5",
+      "size": 26742784,
+      "sha256": "c1772b9451ac3a4925b8ccd53d9770cb04836ceeefda5dd9fde912c17fd7b85f",
       "icon": "icons/erroroffline.png",
       "shot": "shots/erroroffline.png",
-      "notes": "Het lampje dat al 125 jaar weigert uit te gaan, liedjes van bloemen uit 1927, aflevering zeven van de Grietje, en Glovia komt op een kurk naar de studio. Buiten: grijs, met misschien een natte vlok.",
+      "notes": "Een eiland dat uit zee kwam rollen, een zonsverduistering waar waarschijnlijk niemand naar keek, aflevering acht van de Grietje, en Glovia komt als mol naar de studio. Buiten: bui, zon, bui.",
       "parts": [
         {
-          "path": "opkparts/erroroffline/erroroffline-648f0e200c87.000",
+          "path": "opkparts/erroroffline/erroroffline-c1772b9451ac.000",
           "size": 25165824,
-          "sha256": "3365d6f518aa88db28af0ffa7c03dd035d6d8750dcadb72a616e254416a9d52c"
+          "sha256": "12d4dfc6dc735d9b07734f7168a49266b37a09a25ceba29501b63028aa010154"
         },
         {
-          "path": "opkparts/erroroffline/erroroffline-648f0e200c87.001",
-          "size": 2510848,
-          "sha256": "63cbd64b9f6547170d522b78315efdc28bc9c111987dbf97362d748cec4676b3"
+          "path": "opkparts/erroroffline/erroroffline-c1772b9451ac.001",
+          "size": 1576960,
+          "sha256": "4b1ce348a42b92a0814fa0192c6db330bff6153bd616c361f7a9222924870488"
         }
       ]
     },
@@ -530,7 +530,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2027-01-01T03:36Z",
+  "updated": "2027-01-02T01:42Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",

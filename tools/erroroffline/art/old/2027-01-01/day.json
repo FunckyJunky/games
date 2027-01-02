@@ -1,0 +1,943 @@
+{
+ "date": "2027-01-01",
+ "edition": 7,
+ "code": "951",
+ "notes": "Het lampje dat al 125 jaar weigert uit te gaan, liedjes van bloemen uit 1927, aflevering zeven van de Grietje, en Glovia komt op een kurk naar de studio. Buiten: grijs, met misschien een natte vlok.",
+ "weather": {
+  "2027-01-01": [
+   1,
+   2,
+   5,
+   4
+  ],
+  "2027-01-02": [
+   2,
+   2,
+   7,
+   4
+  ],
+  "2027-01-03": [
+   0,
+   1,
+   7,
+   4
+  ],
+  "2027-01-04": [
+   0,
+   1,
+   7,
+   3
+  ],
+  "2027-01-05": [
+   2,
+   1,
+   6,
+   3
+  ],
+  "2027-01-06": [
+   2,
+   1,
+   7,
+   4
+  ],
+  "2027-01-07": [
+   2,
+   1,
+   8,
+   5
+  ],
+  "2027-01-08": [
+   2,
+   1,
+   8,
+   5
+  ]
+ },
+ "hello": [
+  "Vrijdag, één januari. Het jaar",
+  "zit nog in het plastic."
+ ],
+ "paper": [
+  {
+   "head": [
+    "Dag één: grijs,",
+    "met misschien een vlok"
+   ],
+   "pic": 0,
+   "body": [
+    "5 graden. Vanmiddag laat",
+    "regen of natte sneeuw."
+   ],
+   "sources": [
+    "https://www.weeronline.nl/Europa/Nederland/Den-Helder/4058300",
+    "https://www.weeronline.nl/nieuws/31-12-2026-weekend-weer"
+   ]
+  },
+  {
+   "head": [
+    "De storm die Wende heet"
+   ],
+   "pic": null,
+   "body": [
+    "Zeven namen voor storm.",
+    "De laatste komt van Texel:",
+    "een verdwenen dorp.",
+    "Meest gezocht met Texel?",
+    "Het weer, en daarna",
+    "de vuurtoren!",
+    "(Tex. Courant)"
+   ],
+   "sources": [
+    "https://www.texelsecourant.nl/nieuws/algemeen/338554/terugblik-2026-knmi-geeft-storm-texelse-naam",
+    "https://www.texelsecourant.nl/nieuws/algemeen/338581/weer-en-vuurtoren-vaakst-gegoogled-in-combinatie-met-texel"
+   ]
+  },
+  {
+   "head": [
+    "Een stillere nacht"
+   ],
+   "pic": null,
+   "body": [
+    "Voor het eerst was vuurwerk",
+    "overal verboden. Minder",
+    "knallen, wel een dode in",
+    "Oldenzaal. (NOS)",
+    "2500 zakken voor het",
+    "vet van oliebollen.",
+    "(NL Times)"
+   ],
+   "sources": [
+    "https://drimble.nl/binnenlands-nieuws/109058683/vuurwerkdode-in-oldenzaal-bij-eerste-jaarwisseling-met-vuurwerkverbod.html",
+    "https://nos.nl/liveblog/2645965-dode-bij-vuurwerkincident-oldenzaal-hier-en-daar-hulpverleners-bekogeld-2027-komt-in-zicht",
+    "https://nltimes.nl/2026/12/31/amsterdam-residents-get-special-bags-collect-used-oliebollen-frying-oil"
+   ]
+  },
+  {
+   "head": [
+    "Maria onder de grond"
+   ],
+   "pic": null,
+   "body": [
+    "Nieuw dier in Brazilië: geen",
+    "poten, wel een naam. Maria",
+    "plantte ooit mee aan het bos.",
+    "(ScienceDaily, FAPESP)",
+    "En Antarctica zat vast",
+    "aan Texas, denken ze.",
+    "(SciTechDaily)"
+   ],
+   "sources": [
+    "https://www.sciencedaily.com/releases/2026/12/261216074032.htm",
+    "https://scitechdaily.com/scientists-discover-part-of-antarctica-was-once-attached-to-ancient-north-america/"
+   ]
+  },
+  {
+   "head": [
+    "Honderd jaar geleden:",
+    "liedjes van bloemen"
+   ],
+   "pic": 1,
+   "body": [
+    "Elke wagen was een lied.",
+    "Deze heette La Paloma."
+   ],
+   "sources": [
+    "https://calisphere.org/item/ark:/21198/zz002bxv2f/",
+    "https://www.visitpasadena.com/blog/rose-parade-history/",
+    "https://nhm.org/stories/petals-metal"
+   ]
+  }
+ ],
+ "star_tip": "na 22 uur: Jupiter, oosten",
+ "letter": {
+  "lines": [
+   "Assen, 1 jan. 1927",
+   "",
+   "Beste Wim. Eén kaart had",
+   "geen naam. Alleen: aan",
+   "de blauwe deur. Er zijn",
+   "er drie. Ik belde overal.",
+   "Nu heb ik drie koffie op.",
+   "Je Cor"
+  ],
+  "at": [
+   0,
+   0,
+   0.2,
+   1.9,
+   4.0,
+   6.2,
+   7.7,
+   9.1
+  ]
+ },
+ "play": {
+  "title": "De nacht van de Grietje",
+  "sub": "aflevering 7, de bel slaat 9-5-1"
+ },
+ "riddle": {
+  "lines": [
+   "Ik heb een hals, geen hoofd.",
+   "Ik heb armen, geen handen.",
+   "En jij past er precies in."
+  ],
+  "ask": "Wat ben ik, denk je?",
+  "answers": [
+   "een fles",
+   "een sneeuwpop",
+   "een trui"
+  ],
+  "good": 2,
+  "solution": "Gisteren: het was de trui."
+ },
+ "riddle_yesterday": {
+  "solution": "Gisteren: het was de klok.",
+  "good": 1
+ },
+ "puzzle": 3,
+ "slide_done": "de brandweer glimt weer",
+ "levels": null,
+ "treasure": {
+  "set": 1,
+  "n": 7,
+  "all": [
+   [
+    "koperen vuurtorentje",
+    "onderop staat een halve naam"
+   ],
+   [
+    "een oude foto",
+    "wie staat daar voor het hutje?"
+   ],
+   [
+    "sleutel zonder slot",
+    "er zit nat zand in de gaatjes"
+   ],
+   [
+    "brief, nooit verstuurd",
+    "aan iemand ver op zee"
+   ],
+   [
+    "kaart met een kruisje",
+    "het staat vlak bij de toren"
+   ],
+   [
+    "schelp met een datum",
+    "negen juni, maar welk jaar?"
+   ],
+   [
+    "portretje met een naam",
+    "dat gezicht, dat ken je"
+   ]
+  ]
+ },
+ "walk": {
+  "place": "Venetië, Italië, 05:30",
+  "line": "Zelfs de duiven slapen uit."
+ },
+ "diary": {
+  "today": [
+   "Bladzijde één. Ik schrijf",
+   "heel netjes. Voorlopig."
+  ],
+  "before": [
+   [
+    "2026-12-31",
+    [
+     "De klok staat in de tuin en",
+     "slaat wanneer hij wil. De",
+     "koekoek slaapt bij Clover."
+    ]
+   ],
+   [
+    "2026-12-30",
+    [
+     "De strijkplank hangt te",
+     "drogen. Harmen vraagt of",
+     "zijn hemd ook kan surfen."
+    ]
+   ],
+   [
+    "2026-12-29",
+    [
+     "De schapen logeren hier.",
+     "Harmen wilde ze tellen.",
+     "Bij drie sliep hij al."
+    ]
+   ],
+   [
+    "2026-12-28",
+    [
+     "Het bad ligt in de tuin.",
+     "De eend wil er niet uit.",
+     "Harmen gaf hem een muts."
+    ]
+   ],
+   [
+    "2026-12-27",
+    [
+     "Ik liep naar de regenboog",
+     "maar hij liep ook door.",
+     "Ik heb teruggezwaaid."
+    ]
+   ]
+  ]
+ },
+ "question": {
+  "ask": [
+   "Welk geluid mag er dit jaar",
+   "vaker zijn?"
+  ],
+  "tag": "Vaker",
+  "answers": [
+   "muziek",
+   "de zee",
+   "stilte"
+  ],
+  "reply": [
+   [
+    "Dan zet ik de radio op een",
+    "kier. Dag en nacht."
+   ],
+   [
+    "Die oefent al. Hoor maar.",
+    "Sjjj. Foutloos."
+   ],
+   [
+    "...",
+    "Dat was een stukje. Nog een?"
+   ]
+  ]
+ },
+ "tm": {
+  "take": "tijd",
+  "music": "tijdmuziek",
+  "parts": [
+   "Schud de sneeuwbol",
+   "1 januari 1927",
+   "Liedjes van bloemen",
+   "Zeven tegen zeven",
+   "Een pak van hout",
+   "De vlokken liggen stil"
+  ],
+  "marks": {
+   "SCHUD": "schudden",
+   "ZON": "Twaalf",
+   "MUTS": "stoel",
+   "BLOEM": "lied",
+   "DUIF": "duiven",
+   "LUIT": "luit",
+   "ZEVEN": "gelijk",
+   "KUST": "kust",
+   "HELM": "Brigitte",
+   "FLAUW": "flauwviel",
+   "NEGEN": "Negen",
+   "ZACHT": "zachtjes"
+  },
+  "fx": []
+ },
+ "dc": {
+  "take": "docu",
+  "music": "documuziek",
+  "parts": [
+   "Het nachtlampje",
+   "Een cadeau",
+   "Een tikje voor geluk",
+   "Tweeëntwintig minuten",
+   "Het geheim van Genève",
+   "Donker op de camera",
+   "Vier watt",
+   "Lang zal hij branden"
+  ],
+  "marks": {
+   "UIT": "uit",
+   "GLAS": "glas",
+   "TIK": "tikje",
+   "BAL": "schuimballen",
+   "KNIP": "Knip",
+   "DOOS": "doos",
+   "AAN": "aan",
+   "GELD": "boete",
+   "DUIZEND": "duizend",
+   "ZWART": "zwart",
+   "SNOER": "verlengsnoer",
+   "VIER": "Vier",
+   "TAART": "taart",
+   "ZING": "zongen"
+  },
+  "fx": []
+ },
+ "show": {
+  "parts": [
+   "Goeiemorgen",
+   "Harmen en het weer",
+   "Nieuws: Den Helder",
+   "Nieuws: Nederland",
+   "Nieuws: de wereld",
+   "Honderd jaar geleden",
+   "Het ochtendlied",
+   "Tot morgen"
+  ],
+  "tags": [
+   "DEN HELDER",
+   "NEDERLAND",
+   "DE WERELD",
+   "1927"
+  ],
+  "sources": [
+   "Tex. Courant",
+   "NOS, NL Times",
+   "ScienceDaily",
+   "tijdmachine"
+  ],
+  "g": "showg",
+  "h": "showh",
+  "bed": "showbed",
+  "seq": [
+   [
+    "g",
+    0,
+    1.6
+   ],
+   [
+    "h",
+    0,
+    0.35
+   ],
+   [
+    "g",
+    1,
+    0.6
+   ],
+   [
+    "h",
+    1,
+    0.4
+   ],
+   [
+    "g",
+    2,
+    0.35
+   ],
+   [
+    "h",
+    2,
+    0.4
+   ],
+   [
+    "g",
+    3,
+    0.9
+   ],
+   [
+    "h",
+    3,
+    0.4
+   ],
+   [
+    "g",
+    4,
+    0.3
+   ],
+   [
+    "h",
+    4,
+    0.35
+   ],
+   [
+    "g",
+    5,
+    0.4
+   ],
+   [
+    "g",
+    6,
+    1.2
+   ],
+   [
+    "h",
+    5,
+    0.5
+   ],
+   [
+    "g",
+    7,
+    0.6
+   ],
+   [
+    "h",
+    6,
+    0.4
+   ],
+   [
+    "g",
+    8,
+    1.2
+   ],
+   [
+    "h",
+    7,
+    0.7
+   ],
+   [
+    "g",
+    9,
+    0.9
+   ],
+   [
+    "h",
+    8,
+    0.4
+   ],
+   [
+    "g",
+    10,
+    1.2
+   ],
+   [
+    "h",
+    9,
+    0.5
+   ],
+   [
+    "g",
+    11,
+    0.7
+   ],
+   [
+    "h",
+    10,
+    0.4
+   ],
+   [
+    "g",
+    12,
+    1.2
+   ],
+   [
+    "h",
+    11,
+    0.4
+   ],
+   [
+    "g",
+    13,
+    0.35
+   ],
+   [
+    "h",
+    12,
+    0.4
+   ],
+   [
+    "g",
+    14,
+    1.1
+   ],
+   [
+    "song",
+    0,
+    0.5
+   ],
+   [
+    "g",
+    15,
+    0.6
+   ],
+   [
+    "h",
+    13,
+    0.5
+   ],
+   [
+    "g",
+    16,
+    0.7
+   ],
+   [
+    "h",
+    14,
+    0.4
+   ]
+  ],
+  "starts": [
+   0,
+   6,
+   11,
+   15,
+   19,
+   23,
+   27,
+   29
+  ],
+  "marks": {}
+ },
+ "song": {
+  "name": "Nog geen voetstap"
+ },
+ "arrival": 5,
+ "way_in": {
+  "g": "komg",
+  "h": "komh",
+  "hut": 0,
+  "outside": 1,
+  "landed": 2,
+  "answer": 3,
+  "wait": 0,
+  "dry": 1,
+  "live": 2,
+  "fx": "komgeluid",
+  "rush": "showbed",
+  "fx_at": 0
+ },
+ "takes": {
+  "krant": {
+   "voice": "glovia",
+   "paras": [
+    "[cheerful newsreader] De krant van vrijdag, één januari! Nummer één van een heel nieuwe stapel. Het wordt grijs, bij vijf graden. Eerst een buitje, dan lang droog. En aan het eind van de middag komt er regen. [whispers, excited] Of natte sneeuw. Ik hou mijn neus vast tegen het raam.",
+    "[warm newsreader] Stormen krijgen tegenwoordig een naam. Er liggen er zeven klaar, en de allerlaatste heet Wende. Dat is Texels! Zo heette ooit een dorp op het eiland, dat er niet meer is. [amused] En wat zoeken mensen het meest, samen met Texel? Het weer. En daarna de vuurtoren. [whispers] Die staat er al de hele tijd.",
+    "[calm, serious] Voor het eerst was vuurwerk in het hele land verboden. Er werd veel minder geknald dan andere jaren. Toch is er in Oldenzaal iemand overleden door vuurwerk. Daar ben ik even stil van. [pause] [warm, lighter] En in Amsterdam en Hilversum deelden ze zakken uit voor het vet van de oliebollen. Daar maken ze brandstof van. Dus ruik je straks een vrachtwagen... [giggles] dan weet je het.",
+    "[amazed] In Brazilië woont een dier onder de grond, zonder poten. Het lijkt op een slang, maar het is familie van de kikker. Nu heeft het een naam: Maria. [softly] Naar een vrouw die in slavernij leefde, en meehielp een heel bos te planten. Dat bos staat er nog. [playful] En een stuk van Antarctica zat ooit waarschijnlijk vast aan Texas. Zoek eens een pinguïn met laarzen.",
+    "[nostalgic] Honderd jaar geleden reden er in Californië wagens vol bloemen door de straat. En elke wagen was een lied. [tender] Deze heette La Paloma, de duif. Kom, we gaan kijken. Ik heb een sneeuwbol gevonden."
+   ]
+  },
+  "klein": {
+   "voice": "glovia",
+   "paras": [
+    "[curious, warm] Een heel nieuw jaar vol geluid. Welk geluid mag er vaker zijn?",
+    "[delighted] Dan zet ik de radio op een kier. Dag en nacht.",
+    "[softly] Die oefent al. Hoor maar. Sjjjj. [amused] Foutloos.",
+    "[long pause] [whispers] Dat was een stukje. Wil je er nog een?",
+    "[cheerful, cosy] Vrijdag, één januari. Het jaar zit nog in het plastic. [whispers] Zullen we het openmaken?",
+    "[confiding, amused] De klok staat in de tuin, en slaat wanneer hij wil. De koekoek slaapt bij Clover. [whispers] Ze doet alsof ze het niet merkt."
+   ]
+  },
+  "schat": {
+   "voice": "glovia",
+   "paras": [
+    "[curious] Het laatste laatje. Een portretje, zo klein als een postzegel. Nat haar, rode wangen, en gestreepte sokken. [pause] [softly, surprised] Maar... dat gezicht ken ik. Dat zie ik elke ochtend in de ketel. [whispers] En achterop staat de naam. Nu helemaal. Glovia."
+   ]
+  },
+  "brief": {
+   "voice": "glovia",
+   "paras": [
+    "[warm, reading a letter] Beste Wim. Eén kaart had geen naam. Alleen: aan de blauwe deur. Er zijn er drie. Ik belde overal. Nu heb ik drie koffie op. Je Cor.",
+    "[giggles] Een postbode die overal aanbelt. En die kaart? Die was natuurlijk voor de derde deur. [whispers] Of hij heeft hem zelf geschreven. Voor de koffie."
+   ]
+  },
+  "hoorspel": {
+   "voice": "harmen",
+   "paras": [
+    "[gruff] Aflevering zeven. Nieuw jaar. Zelfde trui.",
+    "[low, slowly] Ik roeide. Achter mij loste het strand op, als suiker in de thee. En voor mij was alleen maar mist. Geen schip. Geen lamp. Niets.",
+    "[quietly] Toen hield ik de schelp tegen mijn oor. [pause] Je hoort daar de zee in, zeggen ze. [hushed, awed] Ik hoorde een bel. Mijn eigen bel.",
+    "[tense, low] Ik telde de slagen. Negen. Vijf. Eén. [pause] Zo laat is het nooit. [slowly] Dat was geen tijd. Dat was een koers.",
+    "[tense] Ik draaide de boot, en trok aan de riemen tot ze kraakten. En de mist scheurde open. Daar lag de Grietje. En aan het touw van de bel hing een sok. Eentje maar. Nog nat.",
+    "[grumbles] Beneden riep er een: Harmen, waar was je? Je bent vijf minuten weg geweest. [softly] Vijf minuten. Mijn koffie was nog warm.",
+    "[softly, slowly] Jaren later stond ik op de dijk. Het was negen juni, en het woei. En daar kwam iemand aangerend. Veel te laat. Met één gestreepte sok aan.",
+    "[quietly] Ik zei: je bent laat. [long pause] En ze lachte. [gruffly, moved] Wie dat is, dat zeg ik niet. Die valt zo wel weer binnen. [pause] Morgen meer. Want die kaart had ook een achterkant."
+   ]
+  },
+  "storm": {
+   "kind": "sfx",
+   "prompt": "Seamless ambience: a small wooden rowing boat in thick fog on a flat sea at night, slow oars dipping and dripping, wood creaking softly, tiny waves against the hull, a muffled old ship's bell far away now and then, a wide and lonely but calm silence, no voices, no music"
+  },
+  "tijd": {
+   "voice": "glovia",
+   "paras": [
+    "[whispers] Kijk, een sneeuwbol. Er zit een straatje in. [playful] En als je gaat schudden, dan sneeuwt het... achteruit! Hou je vast aan het glas. [excited] Honderd jaar, daar gaan we!",
+    "[storytelling] Zaterdag, één januari negentienzevenentwintig. In De Bilt is het vijf graden, met een westenwind. En de zon? [amused] Die schijnt de hele dag bij elkaar twaalf minuten. Twaalf! [giggles] Dus zet je stoel klaar, en knipper niet.",
+    "[amazed] In Californië is het warm. Door de straten van Pasadena rijdt een stoet van bloemen. Elke wagen is een lied. [tender] Op deze hangen witte duiven boven een tuin, en een man met een hoed speelt op een luit. [whispers] Je kunt het lied dus ruiken.",
+    "[excited, sports reporter] En 's middags: football! Stanford tegen Alabama. Bijna afgelopen, zeven tegen nul. En dan, in de laatste minuten... gelijk! Zeven tegen zeven! [delighted] Voor het eerst hoort heel Amerika een wedstrijd op de radio, van kust tot kust. [playful] Dus heel Amerika springt tegelijk van de bank.",
+    "[mysterious] In Berlijn ligt een film klaar over de stad van de toekomst. Metropolis. Daarin speelt Brigitte Helm een robot. [serious] Het pak was hard, en zo strak dat ze er een keer in flauwviel. [softly] Negen dagen later ging de film draaien. De meeste mensen vonden er niks aan. [whispers] Nu is hij wereldberoemd. Soms moet je gewoon wachten.",
+    "[hushed] Het wordt stil in de bol. De vlokken zakken, zachtjes, op de daken. [tender] Alles wat toen nieuw was, is nu oud. En alles wat nu nieuw is... [playful] dat ben jij vandaag. Kom, we zetten hem terug. Niet meer schudden, hoor. [whispers] Nou ja. Eén keer."
+   ]
+  },
+  "docu": {
+   "voice": "glovia",
+   "paras": [
+    "[mysterious] In een brandweerkazerne in Californië brandt een lampje. Overdag, en 's nachts. Niemand doet het uit. [amused] En nee, ze zijn het niet vergeten. Het brandt daar al sinds negentienhonderdeen.",
+    "[storytelling] Het was een cadeau. Een man in het stadje Livermore verkocht zijn stroombedrijf, en gaf de brandweer een lamp. Met de mond geblazen glas, en een draadje van kool erin. [warm] Zestig watt. Genoeg om 's nachts je laarzen te vinden.",
+    "[amused] Jarenlang keek niemand ernaar om. De brandweermannen gaven hem in het voorbijgaan een tikje, voor geluk. En ze gooiden er met schuimballen naar. [gasps] Naar een lamp die ouder was dan hun opa! [whispers] Hij gaf geen kik.",
+    "[tense, playful] In negentienzesenzeventig moest hij verhuizen. Losdraaien durfde niemand. Dus: knip! Het snoer door. De lamp ging in een speciale doos, met een stoet brandweerwagens eromheen. [hushed] Tweeëntwintig minuten was hij donker. [delighted] En toen ging hij weer aan.",
+    "[conspiratorial] Nu het gekke. In negentienvierentwintig zaten de grote lampenmakers bij elkaar in Genève. Philips was er ook bij. En ze spraken af: een lamp mag nog maar duizend uur branden. [dry] Maakte je een lamp die langer meeging? Dan kreeg je een boete. [amused] Gelukkig had niemand dat aan ons lampje verteld.",
+    "[tense, low] Dan, een avond in mei, tweeduizenddertien. De lamp heeft zijn eigen camera, en iedereen kan meekijken. En dan wordt het beeld... zwart. [long pause] [softly] Bijna tien uur lang. In de ochtend komt er een elektricien, met een verlengsnoer. [delighted] En kijk! De lamp was helemaal niet stuk. Het kastje met de stroom was stuk.",
+    "[tender] Hij geeft nu nog vier watt. Vier! Dat is een nachtlampje. [curious] Hoe hij het volhoudt, weet niemand helemaal zeker. Een dikke draad, denken ze. Weinig stroom. En bijna nooit aan en uit. [whispers] Rustig aan doen, dus.",
+    "[warm] Afgelopen zomer werd hij honderdvijfentwintig. Er kwamen mensen naar de kazerne, en ze zongen voor hem. Voor een lamp! [giggles] Een taart met kaarsjes leek me geen goed idee. Straks blaast iemand de verkeerde uit. [softly] Misschien is dat wel een mooi voornemen. Niet het felste licht zijn. Maar er morgen gewoon weer zijn."
+   ]
+  },
+  "showg": {
+   "voice": "glovia",
+   "paras": [
+    "[bright, festive] Gelukkig nieuwjaar! Dit is Radio Offline, de allereerste van tweeduizend zevenentwintig. Ik heb dit jaar nog niks fout gedaan!",
+    "[amused] Klein feitje. Als het hier zes uur in de ochtend is, slaat het in New York twaalf uur. En dan valt daar dertienhonderdzestig kilo confetti uit de lucht. Dat is zo zwaar als een auto!",
+    "[teasing] Heb jij al een goed voornemen, Harmen?",
+    "[curious] Nou, kijk dan eens naar buiten. Wat voor weer heeft het nieuwe jaar aan?",
+    "[gasps, delighted] Sneeuw?!",
+    "[cheerful] En de wind draait naar het oosten. Dus: muts op, en een hand omhoog. Wie de eerste vlok vangt, mag een wens doen!",
+    "[news voice, warm] Den Helder en Texel. Zware stormen krijgen een naam van het KNMI. Er liggen er zeven klaar. En de laatste komt van Texel: Wende! Zo heette heel vroeger een dorp op het eiland, dat nu verdwenen is.",
+    "[curious, warm] En wat zoeken mensen op internet, samen met het woord Texel? Het meest: het weer. Maar in zeven van de elf maanden stond er iets anders bovenaan. De vuurtoren!",
+    "[news voice, serious, calm] Nederland. Voor het eerst was vuurwerk afsteken in het hele land verboden. Er is veel minder geknald dan andere jaren. Maar niet overal bleef het rustig. In Oldenzaal is iemand overleden door vuurwerk. De politie onderzoekt wat er is gebeurd.",
+    "[lighter, cheerful] Dan iets uit de keuken. In Amsterdam en Hilversum kregen mensen speciale zakken, voor het vet van de oliebollen. Zo'n vijfentwintighonderd stuks! Want vet in de gootsteen wordt een prop. En uit een zak wordt het brandstof.",
+    "[news voice, amazed] De wereld. In Brazilië is een nieuw dier beschreven. Het lijkt op een slang, maar het is familie van de kikker, en het woont onder de grond. [softly] Het heet Maria. Naar een vrouw die in slavernij leefde, en met tien anderen meer dan honderdduizend bomen plantte. Dat bos bij Rio staat er nog.",
+    "[excited] En onderzoekers uit Texas vonden iets geks. Een stuk van Antarctica zat vijfhonderd miljoen jaar geleden waarschijnlijk vast aan Noord-Amerika. Vlak bij Texas! De stenen passen bij elkaar, en de fossielen ook.",
+    "[nostalgic] Honderd jaar geleden, op één januari negentienzevenentwintig, reed er in Californië een stoet vol bloemen. Het thema was: liedjes in bloemen. Elke wagen was een lied. Op eentje hingen witte duiven boven een tuin.",
+    "[playful] Welk lied zou jij zijn, Harmen?",
+    "[warm] En nu het ochtendlied. Voor een dag waar nog niemand overheen gelopen is. Nog geen voetstap!",
+    "[whispers] Harmen... er staan laarzen in de verse dag.",
+    "[warm, happy] Tot morgen! Dan is het jaar twee dagen oud, en kan het al bijna lopen."
+   ]
+  },
+  "showh": {
+   "voice": "harmen",
+   "paras": [
+    "[dry] De dag is nog lang.",
+    "[grumbles] En wie veegt dat op?",
+    "[gruffly] Ja. Geen.",
+    "[grumbles] Een grijze jas. Vijf graden, en straks vier. Vanochtend een buitje, dan droog. Aan het eind van de middag regen. En misschien natte sneeuw.",
+    "[dry] Natte. Dat is regen met praatjes.",
+    "[gruffly] Vroeger had een storm geen naam. Wij riepen gewoon: bukken.",
+    "[grumbles] Die hoef je niet te zoeken. Die zwaait zelf.",
+    "[serious, low] Dat is verdrietig. Pas een beetje op elkaar.",
+    "[pleased, gruff] Dus ergens rijdt straks een vrachtwagen op mijn oliebol.",
+    "[softly, gruff] Dan is dat een goede naam.",
+    "[dry] Een pinguïn met een cowboyhoed. Ik zeg niks.",
+    "[grumbles] Duiven boven je hoofd. Dan hou ik mijn pet op.",
+    "[pause] [gruffly] Iets met veel rust erin.",
+    "[grumbles] Iemand moet de eerste zijn.",
+    "[softly] Dan loopt het harder dan ik. [pause] Gelukkig nieuwjaar."
+   ]
+  },
+  "komg": {
+   "voice": "glovia",
+   "paras": [
+    "[gasps] Te laat! En het jaar is pas net begonnen! [mischievous] Wacht. Daar staat een fles kinderbubbels. Zo groot als een schuur. Ik ga gewoon even... op de kurk zitten.",
+    "[shouting] Niet schudden, Harmen! Niet schu... [screaming, delighted] Ik vlieeeeg! Waar zit de rem op een kurk?",
+    "[out of breath] Hoi. [pause] Gelukkig nieuwjaar. Ik plak.",
+    "[proud] Eén knal. En helemaal zonder vuurwerk!"
+   ]
+  },
+  "komh": {
+   "voice": "harmen",
+   "paras": [
+    "[grumbles] Nieuw jaar. [pause] Zelfde lege stoel.",
+    "[dry] Er drijft een kurk in mijn koffie.",
+    "[gruffly] Lik de microfoon schoon. We zijn live."
+   ]
+  },
+  "wandeling": {
+   "kind": "sfx",
+   "prompt": "Seamless ambience: an empty narrow canal in Venice before sunrise in winter fog, dark water lapping gently against old stone steps, moored gondolas knocking softly and their ropes creaking, a few slow footsteps echoing over a small bridge far away, one deep church bell in the distance, a pigeon shuffling its wings, no voices, no music"
+  },
+  "showbed": {
+   "kind": "music",
+   "prompt": "Instrumental only, no vocals. 45 seconds. Bright first-morning-of-the-year radio bed, 98 bpm, bubbly vibraphone, muted pizzicato strings, soft hand percussion, a fat happy tuba answering a small piccolo, tiny cork-pop sounds as percussion, cosy and funny, steady level, easy to talk over, loops well"
+  },
+  "tijdmuziek": {
+   "kind": "music",
+   "prompt": "Instrumental only, no vocals. 45 seconds. Inside a snow globe to New Year's Day 1927: starts with a glittering celesta and swirling harp, then a grey cosy Dutch harmonium with a wink, then a warm Spanish-Californian guitar habanera with castanets, then a quick 1920s college marching band far away on an old radio, then cold mysterious Berlin strings with a mechanical pulse, then the celesta again, slow and tender, snow settling, gentle film music, steady level under a storyteller"
+  },
+  "documuziek": {
+   "kind": "music",
+   "prompt": "Instrumental only, no vocals. 45 seconds. Small warm documentary about an old light bulb that never goes out: a soft glowing electric piano and a low steady hum, brushed drums, upright bass, a shy clarinet melody, a playful slide guitar for the firemen, a short sneaky bassoon passage, then a held breath of almost silence, then the clarinet comes back hopeful with a music box, steady level under a storyteller"
+  },
+  "lied": {
+   "kind": "music",
+   "prompt": "60 seconds. Slow smoky Dutch late-night vocal jazz in G minor that turns to warm B flat major in the chorus, 72 bpm with a lazy swing, brushed drums, double bass, a sparse grand piano, a breathy muted trumpet, close intimate female vocal, the very first quiet morning of a new year on an empty dike by the sea under a grey sky that may bring wet snow, tender and hopeful, sung in Dutch with clear words. Sing every line once. Short 6 second intro with muted trumpet and bass, verse, chorus, verse, the ending is the same trumpet and bass figure as the intro so it can go round.\n\nLyrics:\nStil op de dijk, de eerste dag\nhet jaar heeft nog geen vlekken\nde zee doet of ze slapen mag\nde wolken zijn haar dekken\n\nNog geen voetstap, nog geen woord\neen dag zo nieuw, zo vrij\nloop maar zachtjes, loop maar door\ner is nog plek erbij\n\nVijf graden, en een lucht van lood\nmisschien komt er wat sneeuw\nik deel mijn allereerste brood\nmet een verkouden meeuw",
+   "lyrics": [
+    [
+     "Stil op de dijk, de eerste dag",
+     ""
+    ],
+    [
+     "het jaar heeft nog geen vlekken",
+     ""
+    ],
+    [
+     "de zee doet of ze slapen mag",
+     ""
+    ],
+    [
+     "de wolken zijn haar dekken",
+     ""
+    ],
+    [
+     "Nog geen voetstap,",
+     "nog geen woord"
+    ],
+    [
+     "een dag zo nieuw, zo vrij",
+     ""
+    ],
+    [
+     "loop maar zachtjes,",
+     "loop maar door"
+    ],
+    [
+     "Vijf graden,",
+     "en een lucht van lood"
+    ],
+    [
+     "misschien komt er wat sneeuw",
+     ""
+    ],
+    [
+     "ik deel mijn allereerste brood",
+     ""
+    ],
+    [
+     "met een verkouden meeuw",
+     ""
+    ]
+   ],
+   "name": "Nog geen voetstap"
+  },
+  "komgeluid": {
+   "kind": "sfx",
+   "prompt": "Cartoon sound: a giant bottle being shaken and fizzing louder and louder, one enormous cork pop, a long whistling flight through the air with a slide whistle going up and down, then a crash into a wooden door and a big wet foamy splash with bubbles fizzing out"
+  }
+ },
+ "clips": {
+  "question": [
+   "klein",
+   0
+  ],
+  "replies": [
+   [
+    "klein",
+    1
+   ],
+   [
+    "klein",
+    2
+   ],
+   [
+    "klein",
+    3
+   ]
+  ],
+  "hello": [
+   "klein",
+   4
+  ],
+  "diary": [
+   "klein",
+   5
+  ],
+  "paper": [
+   [
+    "krant",
+    0
+   ],
+   [
+    "krant",
+    1
+   ],
+   [
+    "krant",
+    2
+   ],
+   [
+    "krant",
+    3
+   ],
+   [
+    "krant",
+    4
+   ]
+  ],
+  "letter": [
+   "brief",
+   0,
+   1
+  ],
+  "treasure": [
+   "schat",
+   0
+  ],
+  "play": {
+   "take": "hoorspel",
+   "paras": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "bed": "storm",
+   "gap": 0.9,
+   "marks": {
+    "STRAND": [
+     "strand",
+     1
+    ],
+    "SCHELP": [
+     "schelp",
+     1
+    ],
+    "BEL": [
+     "bel",
+     1
+    ],
+    "NEGEN": [
+     "Negen",
+     1
+    ],
+    "VIJF": [
+     "Vijf",
+     1
+    ],
+    "EEN": [
+     "Eén",
+     1
+    ],
+    "KOERS": [
+     "koers",
+     1
+    ],
+    "SCHEUR": [
+     "scheurde",
+     1
+    ],
+    "SOK": [
+     "sok",
+     1
+    ],
+    "RIEP": [
+     "riep",
+     1
+    ],
+    "KOFFIE": [
+     "koffie",
+     1
+    ],
+    "DIJK": [
+     "dijk",
+     1
+    ],
+    "REN": [
+     "aangerend",
+     1
+    ],
+    "LAAT": [
+     "laat",
+     3
+    ],
+    "LACH": [
+     "lachte",
+     1
+    ],
+    "KAART": [
+     "kaart",
+     1
+    ]
+   }
+  },
+  "walk": "wandeling",
+  "song": "lied"
+ },
+ "songs": []
+}

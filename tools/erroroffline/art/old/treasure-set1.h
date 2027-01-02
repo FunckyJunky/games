@@ -1,0 +1,21 @@
+/* set 1: the copper lighthouse (26 December 2026 - 1 January 2027)
+ * the seven finds of this week; bitem(k,x,y) draws find k in a 40x28 picture */
+static void bitem(int k,int x,int y){ /* the find itself, in a 40x28 picture */
+ u32 bg[7]={0x3a2438,0xb8a080,0x3f5a58,0xc8b088,0xd8c090,0x4f86a0,0x6d3a40};for(int j=0;j<26;j++)for(int i=0;i<38;i++)put(x+i,y+j,dk(bg[k],1.12f-.008f*i-.008f*j+.14f*(ns(i*.4f,j*.4f)-.5f)));int cx=x+19;
+ if(k==0){for(int j=-11;j<12;j++)for(int i=-16;i<17;i++){float d=sqrtf(i*i+j*j);if((B4[j&3][i&3]+.5f)/16<.8f*expf(-d/8.f))put(cx+i,y+12+j,0xa0584a);}mini(cx,y+23,1);}
+ if(k==1){for(int j=0;j<10;j++)rect(cx-12,y+13+j,20,1,j%3?0x6a5238:0x4a3828);for(int j=0;j<7;j++)rect(cx-13+j,y+12-j,22-2*j,1,0x3a2c20);rect(cx-6,y+16,5,7,0x2a1e16);rect(cx+10,y+13,3,10,0x3a2c20);rect(cx+10,y+10,3,3,0xe0d0b0);rect(x,y+23,38,3,0x8a7454);}
+ if(k==2){for(int a=0;a<28;a++)rect(cx-9+5*cosf(a*.2244f),y+12+5*sinf(a*.2244f),2,2,a<14?0xb07a30:0xf6d080);rect(cx-3,y+12,17,2,0xf0c060);rect(cx-3,y+14,17,1,0x9a6a2c);rect(cx+9,y+14,2,4,0xe0a848);rect(cx+13,y+14,2,5,0xe0a848);}
+ if(k==3){rect(cx-14,y+4,28,18,0xf4ead0);for(int i=0;i<14;i++){put(cx-14+i,y+4+i*.7f,0xa89070);put(cx+13-i,y+4+i*.7f,0xa89070);}disc(cx,y+14,3.4f,3.4f,(const u32[]){0x7a1f1c,0xb0323a,0xe05a50},3,1,1);}
+ if(k==4){for(int i=0;i<38;i++){int h=9+5*ns(i*.16f,3);for(int j=h;j<26;j++)if(((i+j)&3)==0)put(x+i,y+j,0xa8905c);put(x+i,y+h,0x6a5238);}for(int i=0;i<16;i++)if(i%3)put(x+6+i,y+20-i*.5f+2*sinf(i*.7f),0x6a3a28);for(int i=-3;i<4;i++){rect(cx+8+i,y+13+i,2,1,0xc03a2a);rect(cx+8+i,y+13-i,2,1,0xc03a2a);}}
+ if(k==5){for(int j=0;j<16;j++){float w=12*sinf((j+2)/18.f*2.4f);for(int i=-w;i<=w;i++)put(cx+i,y+5+j,((int)(i/(w+.1f)*5+20)&1)?0xf0b8a0:0xfff0dc);}rect(cx-3,y+20,7,2,0xe0a088);}
+ if(k==6){rect(cx-11,y+2,23,22,0xe0b050);rect(cx-10,y+3,21,20,0xfff0b0);rect(cx-9,y+4,19,18,0x3a5a68);po(cx,y+12,6,7,0x4a3038,0x2c1c24,0x1a1016);po(cx,y+13,4,5,0xffe4c8,0xf4c4a0,0xc88c6c);rect(cx-2,y+12,1,2,0x1a1016);rect(cx+2,y+12,1,2,0x1a1016);for(int i=0;i<4;i++)rect(cx-7+i,y+20+i/2,14-2*i+i,1,i&1?0xf4ece0:0xa8c0bc);}
+}
+/* threads on the pin board: which finds belong together */
+static const u8 SG[7][2]={{0,3},{1,3},{1,4},{2,4},{3,5},{3,4},{4,6}};
+#define TRSN 7
+/* today's find (7: a small portrait with a whole name on the back), big, on the velvet cushion: x = middle, y = top of the cushion. Every few seconds it turns round by itself */
+static void treasure_big(int x,int y){static const u32 GD[8]={0x4a2c10,0x7a5018,0xa87828,0xd0a03c,0xecc45c,0xfce490,0xfff6cc,0xffffff};float a=fmodf(ot,8),f=ss(3,4,a)-ss(7,8,a),c=cosf(f*3.1416f),ac=fmaxf(.04f,fabsf(c));int X=x,Y=y-35+(int)roundf(sinf(ot*1.1f)),rug=c<0;for(int j=0;j<8;j++)for(int i=-34;i<35;i++)if(((i+j)&1)&&fabsf(i)<(34-j*2)*ac+4)put(x+i,y-2+j,0x140a10);
+ for(int j=-36;j<=36;j++)for(int i=-30;i<=30;i++){float u=i/30.f,v=j/36.f,d=u*u+v*v;if(d>1)continue;int px_2=X+(int)roundf(i*ac);if(d>.70f){float g=atan2f(j,i);put(px_2,Y+j,rp(GD,8,3.9f-1.7f*(u+v)+1.3f*sinf(g*22)+(d>.93f||d<.75f?-1.4f:0),i,j));}else if(rug)put(px_2,Y+j,rp(GD,8,2.3f+.5f*sinf(j*.9f)-.5f*(u+v)+(hf(i,j)>.95f?1:0),i,j));
+  else{/* the painting: sea behind her, wet dark hair, red cheeks */u32 b=j<2?mix(0x2c4658,0x7aa0a4,(j+30)/32.f):rp((const u32[]){0x16303c,0x24505c,0x3c7078,0x6a9a98},4,1.5f+sinf(j*1.1f+i*.12f),i,j);float hx=i/11.f,hy=(j+4)/13.f,fx=i/8.2f,fy=(j+1)/10.f;if(hx*hx+hy*hy<1||(fabsf(i)>6&&fabsf(i)<11&&j>-4&&j<12))b=((i*3+j)&7)<2?0x5a4048:0x2c1e26;if(fx*fx+fy*fy<1&&j>-8)b=i>4?0xdca080:0xf8d0ac;if(j>9&&abs(i)<7+(j-9)*1.2f)b=((j/3)&1)?0xe8e0d0:0xa8bcb8;if(j>9&&abs(i)<3-(j-9)*.4f)b=0xf0bc98;int kn=fmodf(ot,3.7f)<.15f;if(j>=-1-!kn*2&&j<=0&&(i==-3||i==3||i==4||i==-4))b=0x1a1218;if((j==4||j==3)&&(abs(i)==5||abs(i)==6))b=0xe87868;if(j==6&&abs(i)<3)b=0xa83848;if(abs(i)>6&&abs(i)<11-(j>12)&&j>8&&j<19)b=((i*3+j)&7)<2?0x5a4048:0x2c1e26;if(j==5&&abs(i)==3)b=0xa83848;put(px_2,Y+j,b);}}
+ /* a ring to hang it on, and light that walks over the gold */for(int k=0;k<20;k++)rect(X+5*ac*cosf(k*.314f)-1,Y-41+5*sinf(k*.314f),2,2,0xecc45c);{float g=ot*.7f;int GX=X+27*ac*cosf(g),GY=Y+32*sinf(g);rect(GX,GY-3,1,7,0xffffff);rect(GX-3,GY,7,1,0xffffff);}
+ if(rug&&ac>.8f){T("Glovia",X-tlen("Glovia",1)/2+1,Y-11,1,0xfff6cc);T("Glovia",X-tlen("Glovia",1)/2,Y-12,1,0x4a2c10);for(int i=-16;i<17;i++)put(X+i,Y+7+(int)(1.4f*sinf(i*.7f)),0x7a5018);}}

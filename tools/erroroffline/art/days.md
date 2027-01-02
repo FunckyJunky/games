@@ -104,3 +104,18 @@
 - show facts: 1360 kilos of confetti in New York; Harmen has no good intentions, wet snow is rain with a big mouth, a lorry that drives on his oliebol, a penguin with a cowboy hat, a song with a lot of rest in it, his boots in the fresh day
 - way in: on the cork of a bottle of children's bubbles as big as a shed; foam to her knees, the cork in his coffee
 - greeting: Friday, the year is still in its plastic
+## 2027-01-02, number 8, code 395
+- paper: a day with stripes (shower, sun, shower), 7 degrees, north-west 5; the fiftieth New Year's dive at Julianadorp with about 600 people, Texel too, Christmas trees collected on 12 January; the first New Year without fireworks had two faces: 110 houses on fire instead of 232, more arrests, six times less fine dust in the cities, 200 animal reports instead of 309 (told seriously); the brain of Berry's bobtail squid grows 200 times, six in ten keep their resolutions (Stockholm); the first sermon on the French radio, 1927
+- letter: Bas, at sea in the south, to Riek: tomorrow the moon bites the sun, says the cook, and he never believes the cook
+- song: Tussen twee buien (Celtic folk ballad in 6/8, guitar, low whistle, cello; the dike shines like a fish, one round under the rainbow, a drop dances on a hat). No songs for the phone (credits)
+- radio play 8: the back of the map shows the hut, three little figures and a hatch; he rolls up the rug: a button of his own coat and a hole where a ring was; he knocks three times, nine and five come back; a stair with salt, a harbour under the dune, the white boat, three cups, one empty: "for who is still to come" (in the picture: a green wet hand with the key). Set 2 of the finds begins with the ring of that hatch
+- question: you get an island of your own, what may not come on it: haste, alarm clocks, visitors
+- diary: the cork floats in the ditch, a frog is captain, she has no ticket (1)
+- time machine: Sunday 2 January 1927 through a puddle: nearly six degrees all day in De Bilt, a day like lukewarm tea; the first religious broadcast on Radio Paris ("over the roofs"); the eclipse of 3 January 1927, a ring of less than three seconds over the empty ocean, only an albatross; wet socks
+- documentary: Surtsey: the cook of the Isleifur II sees smoke, 10 km of ash, three French journalists for a quarter of an hour, Surtur, sea rocket, the tomato plant and how it came there, potatoes, half of it is gone
+- riddle: opens when it rains, cries in the hall = the umbrella; slide picture: the squid that thinks so hard that it gives light
+- find 1 of set 2 "the harbour under the hut": a copper ring of a hatch. Planned: 2 stub of a candle in a sardine tin, 3 coffee cup without a name, 4 brush with sea blue paint, 5 rowlock, 6 page of a logbook, 7 the name plate of the boat
+- walk: a waterhole in Etosha, Namibia, at 06:15: elephants, zebras, francolins
+- show facts: a tomato plant on an island; the weather cannot choose; Harmen also loses needles (forty years), a squid's cap does not fit any more, he intends to keep grumbling, his bike lies in the ground
+- way in: under the ground like a mole, two wrong holes, sorry mister mole, a worm on her helmet gets a chair
+- greeting: Saturday, it rains and then it does not
