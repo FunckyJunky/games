@@ -25,7 +25,7 @@ async function nominatim(env, la, lo, tag, q) {
   const j = await get(env, "https://nominatim.openstreetmap.org/search?" + new URLSearchParams({ q: v ? `[${v[1].replace(/_/g, " ")}]` : q, viewbox: [lo - w, la + h, lo + w, la - h].map((x) => x.toFixed(3)).join(","), bounded: "1", extratags: "1", addressdetails: "1", format: "jsonv2", limit: "20" }));
   return arr(j).filter((x) => ["shop", "amenity", "leisure", "tourism", "office", "craft"].includes(x.category)).map((x) => row({ ...(x.extratags || {}), [x.category]: x.type, "addr:street": x.address?.road, "addr:housenumber": x.address?.house_number }, x.lat, x.lon, x.name));
 }
-export async function shops(env, la, lo, words, take) {
+export async function shops(env, la, lo, words, take, places) {   // places = with where they are (src/vikno.js)
   const q = one(words, 60), a = +la.toFixed(3), o = +lo.toFixed(3); if (!q) return { ok: false, error: "what" };
   const tag = (KINDS.find(([r]) => r.test(q)) || [])[1] || "", key = new Request("https://error.blue/api/glo/shops-cache?" + new URLSearchParams({ a, o, q: tag || q.toLowerCase() })), hit = await caches.default.match(key); let l = null;
   if (hit) l = await hit.json();
@@ -35,5 +35,5 @@ export async function shops(env, la, lo, words, take) {
     if (!l) return { ok: false, error: "busy" };
     await caches.default.put(key, new Response(JSON.stringify(l), { headers: { "content-type": "application/json", "cache-control": "public, max-age=43200" } }));
   }
-  const seen = new Set(); return { ok: true, items: l.filter((x) => x.n || tag).map(({ la: y, lo: x, ...p }) => ({ ...p, m: metres(la, lo, y, x) })).sort((x, y) => x.m - y.m).filter((x) => { const k = x.n + x.s; if (x.n && seen.has(k)) return false; seen.add(k); return true; }).slice(0, 10) };
+  const seen = new Set(); return { ok: true, items: l.filter((x) => x.n || tag).map(({ la: y, lo: x, ...p }) => ({ ...p, ...(places ? { la: y, lo: x } : {}), m: metres(la, lo, y, x) })).sort((x, y) => x.m - y.m).filter((x) => { const k = x.n + x.s; if (x.n && seen.has(k)) return false; seen.add(k); return true; }).slice(0, places ? 30 : 10) };
 }

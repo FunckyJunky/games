@@ -40,6 +40,10 @@ public/                 the website
                         mindReminder in src/index.js) and shows the home-screen steps for the phone it runs on.
                         One self-contained index.html + manifest and icons, its own home-screen app (scope /mind/).
                         The same page also runs as a Claude artifact: <meta name="mm-site"> switches texts and storage
+  other/vikonce/        ВІКОНЦЕ (error.blue/other/vikonce, unlisted, noindex): a little window for two, where Claude shows things: messages,
+                        photos, one shopping list, maps, and whole pages Claude writes itself (closed iframe, no internet). Dutch for the
+                        maker, Ukrainian for the other. New things for the other are a draft first ("Stuur maar"). Personal links (#in=, once),
+                        a connector per person, and the same tools in the Glovia connector (src/vikno.js, D1 tables vik_*)
   mix/                  CROSSFADE (error.blue/mix, APPS tab, logo `mix`): two YouTube decks (paste, drop or remember a link,
                         youtu.be / watch / shorts / embed, ?t= start) with a crossfader between them. Smooth (equal power)
                         or sharp curve, FADE TO A/B over 4/8/16 s, per-deck volume, seek, -10/+10, level meters, keys.

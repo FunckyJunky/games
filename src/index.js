@@ -81,6 +81,7 @@ import { handleFeed } from "./feed.js";
 import { handleMend, mendCron } from "./mend.js";
 import { handleWhoami } from "./whoami.js";
 import { handlePraat } from "./praat.js";
+import { handleVikno, setViknoPush } from "./vikno.js";
 import { handleMc } from "./mc.js";
 import { handleNova } from "./nova.js";
 import { handleMax } from "./max.js";
@@ -855,6 +856,7 @@ async function handlePush(request, env, url) {
 }
 // FUNDA WATCH sends its notifications with the same Web Push code (src/funda.js)
 const fundaPush = (env) => ({ send: sendPush, ok: (endpoint) => pushEndpointOk(endpoint, env.PUSH_LOCAL_TEST === "1") });
+setViknoPush(fundaPush);
 // and so does HOME FRONT (a screen wrote in its CHAT: src/homefront.js)
 setHfPush({ send: sendPush, ok: pushEndpointOk });
 // MICRO.OCO: somebody is coming closer (src/micro.js)
@@ -1227,6 +1229,8 @@ export default {
       if (path.startsWith("/api/mc/")) return await handleMc(request, env, url);
       // Praat (error.blue/other/praat): a simple Claude for on a phone, only with a personal link (src/praat.js)
       if (path === "/api/praat" || path.startsWith("/api/praat/")) return await handlePraat(request, env, url, fundaPush(env), ctx);
+      // Віконце (error.blue/other/vikonce): a little window for two, where Claude shows things, only with a personal link (src/vikno.js)
+      if (path === "/api/vikno" || path.startsWith("/api/vikno/")) return await handleVikno(request, env, url, fundaPush(env), ctx);
       // m.glovia: the same Glovia as three dots, for on the go
       if (/^\/(other\/glovia\/)?m\.glovia\/?$/.test(path)) return await miniPage(env, url);
       // Glovia, the voice companion (error.blue/other/glovia): her memory of places and days (src/glo.js)

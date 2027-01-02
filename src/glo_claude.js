@@ -9,6 +9,7 @@ import { allOf } from "./glo_music.js";
 import { readRow, take, linkHash, news } from "./glo.js";
 import { ring, ahead } from "./glo_bell.js";
 import { hutText } from "./online.js";
+import { viknoOf, viknoTools, viknoUse, viknoPush } from "./vikno.js";
 import { record } from "./glo_log.js";
 import { lastSaid, findSaid, forgetSaid, addSaid } from "./glo_said.js";
 
@@ -138,15 +139,16 @@ export async function gloClaude(request, env, key) {
   if (!l) return json({ error: "not found" }, 404);
   if (request.method === "DELETE") return new Response(null, { status: 204 });
   if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
-  let m; const raw = await request.text(); try { if (raw.length > 60000) throw 0; m = JSON.parse(raw); } catch (e) { return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400); }
+  let m; const raw = await request.text(); try { if (raw.length > 6e5) throw 0; m = JSON.parse(raw); } catch (e) { return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400); }
   const one = async (r) => {
     if (!r || typeof r !== "object" || r.id === undefined || r.id === null || !r.method) return null;      // a notification, or an answer
     const ok = (result) => ({ jsonrpc: "2.0", id: r.id, result }), no = (code, message) => ({ jsonrpc: "2.0", id: r.id, error: { code, message } }), p = r.params || {};
     if (r.method === "initialize") return ok({ protocolVersion: VERSIONS.includes(p.protocolVersion) ? p.protocolVersion : "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "glovia", title: "Glovia", version: "1.0.0" },
       instructions: "Glovia is an AI companion character that the person made for themselves, with her own log of their life: moments, places, people and a daily journal. When they greet or ask for Glovia, or for Barnaby the old sailor, Harmen the fisherman or HJ-3 the ship computer, call wake_glovia first and then talk as that character, keeping the log up to date with the other tools. In other chats, use her tools only when they ask about their log or journal, with one exception: when you make or change something for one of their projects (a game, app, site or device), call project_update when you start, when it is done, and when you wait for their answer, with its state, so that Glovia can tell them how it goes." });
     if (r.method === "ping") return ok({});
-    if (r.method === "tools/list") return ok({ tools: TOOLS });
+    if (r.method === "tools/list") { const h = await viknoOf(env, l.k).catch(() => null); return ok({ tools: h ? [...TOOLS, ...viknoTools(h, "me")] : TOOLS }); }   // and their window for two (src/vikno.js), for whom has one
     if (r.method === "tools/call") {
+      if (String(p.name).startsWith("window_")) try { const h = await viknoOf(env, l.k); if (!h) return no(-32602, "Unknown tool"); if (!(await take(env, l.k, "c", CALLS, 5000))) throw "That was enough for today."; return ok({ content: await viknoUse(env, h, "me", p.name, p.arguments || {}, viknoPush(env)) }); } catch (e) { if (typeof e !== "string") console.log("vikno", String(e).slice(0, 200)); return ok({ isError: true, content: [{ type: "text", text: typeof e === "string" ? e : "That did not work. Try once more." }] }); }
       if (!TOOLS.some((t) => t.name === p.name)) return no(-32602, "Unknown tool");
       try { const o = await call(env, l, p.name, p.arguments || {}); return ok({ content: [{ type: "text", text: o.t }], ...(o.isError ? { isError: true } : {}) }); }
       catch (e) { console.log("glo claude", String(e).slice(0, 200)); return ok({ isError: true, content: [{ type: "text", text: "That did not work. Try once more." }] }); }
