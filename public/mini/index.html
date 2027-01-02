@@ -281,8 +281,12 @@ $('speed').oninput = () => { $('spv').textContent = $('speed').value; };
 $('speed').onchange = () => job(cst, async () => { const r = (await ask('SPEED ' + $('speed').value, /^(OK|ERR)/)).pop(); cst(r.startsWith('OK') ? 'Speed ' + $('speed').value + '.' : 'MOUSE.EXE is not on the board.', r.startsWith('OK') ? 'ok' : 'err'); });
 
 $('flash').onclick = async () => {
-  let done = false; const p = cur, withWifi = sync(p);
+  let done = false, p = cur; const withWifi = sync(p);
   await job(state, async () => {
+    try {      // a page that stayed open since before an update would write the old program: look first what is newest
+      const r = await fetch('programs.json?t=' + Date.now(), { cache: 'no-store' }), l = r.ok ? (await r.json()).programs : null, q = l && l.find((x) => x.id === p.id);
+      if (q) { if (q.version !== p.version) log('Newer version: ' + q.name + ' ' + q.version); programs = l; p = cur = q; draw(); show(); lock(true); }
+    } catch (_) {}
     const parts = await files(p); await monStop(); bar(0); let tr = null, ld = null;
     try {
       tr = new Transport(await pickPort(), false); ld = new ESPLoader({ transport: tr, baudrate: 921600, romBaudrate: 115200, terminal: { clean() {}, writeLine: log, write: log } });
