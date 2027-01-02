@@ -17,10 +17,10 @@ const ok = (n, v) => { console.log((v ? 'ok      ' : 'FAILED  ') + n); if (!v) b
     Object.defineProperty(navigator, 'serial', { value: { getPorts: async () => [port], requestPort: async () => port, addEventListener() {} } });
   }, key);
   await p.goto(U + '/mini/'); await p.waitForSelector('.prog');
-  const at = (id) => p.locator('.prog').nth(ids.indexOf(id)); const ids = (await (await fetch(U + '/mini/programs.json')).json()).programs.map((x) => x.id); ok('four programs', await p.locator('.prog').count() === 4 && ids.join() === 'mouse,buddy,glovia,factory');
+  const at = (id) => p.locator('.prog').nth(ids.indexOf(id)); const ids = (await (await fetch(U + '/mini/programs.json')).json()).programs.map((x) => x.id); ok('five programs', await p.locator('.prog').count() === 5 && ids.join() === 'mouse,buddy,glovia,air,factory');
   const sw = p.locator('input[role=switch]');
-  ok('ours can sync, factory not', !(await sw.nth(0).isDisabled()) && !(await sw.nth(1).isDisabled()) && !(await sw.nth(2).isDisabled()) && await sw.nth(3).isDisabled());
-  ok('factory says why', /not possible/.test(await p.locator('.sw').nth(3).textContent()));
+  ok('ours can sync, factory not', !(await sw.nth(0).isDisabled()) && !(await sw.nth(1).isDisabled()) && !(await sw.nth(2).isDisabled()) && !(await sw.nth(3).isDisabled()) && await sw.nth(4).isDisabled());
+  ok('factory says why', /not possible/.test(await p.locator('.sw').nth(4).textContent()));
   ok('no wifi step while it is off', !(await p.locator('#wifibox').isVisible())); if (out) await p.screenshot({ path: out + '/page-usb.png', fullPage: true });
   await sw.nth(0).click(); ok('switching on', /\+ WIFI SYNC/.test(await p.textContent('#flash')) && await p.locator('#wifibox').isVisible());
   await at('factory').locator('input[type=radio]').evaluate((e) => e.click()); ok('factory: no wifi in the button', (await p.textContent('#flash')) === 'FLASH FACTORY.BIN OVER USB');
@@ -37,7 +37,7 @@ const ok = (n, v) => { console.log((v ? 'ok      ' : 'FAILED  ') + n); if (!v) b
   if (out) await p.screenshot({ path: out + '/page-wifi.png', fullPage: true });
   await p.click('#send'); await p.waitForTimeout(800); const w = await next(); ok('the board is told', w.app === 'buddy' && w.path === '/mini/programs/buddy/buddy-wifi.bin');
   const f = await fetch(U + w.path); const d = Buffer.from(await f.arrayBuffer()); ok('the file is right, never cached', d.length === w.size && require('crypto').createHash('md5').update(d).digest('hex') === w.md5 && f.headers.get('cache-control') === 'no-store');
-  Object.assign(board, { app: 'buddy', done: w.n }); ok('told once', (await next()).n === 0);
+  Object.assign(board, { app: 'buddy', v: w.ver, done: w.n }); ok('told once', (await next()).n === 0);
   await p.waitForFunction(() => /over WiFi\./.test(document.getElementById('state').textContent), null, { timeout: 15000 }); ok('the page sees it', true);
   const post = (k, app) => fetch(U + '/api/mini/send', { method: 'POST', headers: { 'x-mini-key': k }, body: JSON.stringify({ app }) }).then((r) => r.status);
   ok('factory over wifi refused', await post(key, 'factory') === 400); ok('unknown key refused', await post('0'.repeat(32), 'mouse') === 404); ok('no key refused', await post('x', 'mouse') === 401);

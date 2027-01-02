@@ -124,6 +124,46 @@
       }
     },
     {
+      "id": "air",
+      "name": "AIR.EXE",
+      "version": "1.0",
+      "built": "2027-01-02",
+      "about": "The board as an air mouse: point it at your screen like a TV remote and the pointer goes there. The BOOT button clicks, held it is the right click. The whole glass is the scroll wheel and a tap is a click, also with the screen off, which saves the battery. Over Bluetooth, no driver: pick ERROR AIR.",
+      "shot": "programs/air/screen.png",
+      "parts": [
+        {
+          "path": "programs/air/bootloader.bin",
+          "size": 20720,
+          "md5": "e41ad171bdace0bbd6ab803997589bc9",
+          "offset": 0
+        },
+        {
+          "path": "programs/air/partitions.bin",
+          "size": 3072,
+          "md5": "801ba71678a964614657a6d8fbc6baca",
+          "offset": 32768
+        },
+        {
+          "path": "programs/air/boot_app0.bin",
+          "size": 8192,
+          "md5": "e6327541e2dc394ca2c3b3280ac0f39f",
+          "offset": 57344
+        },
+        {
+          "path": "programs/air/air.bin",
+          "size": 816144,
+          "md5": "e2b3e74978f0438c6d709aafca0e8bec",
+          "offset": 65536
+        }
+      ],
+      "wifi": {
+        "path": "programs/air/air-wifi.bin",
+        "size": 1622080,
+        "md5": "999e6e10f8c04f47d7c23f669e0fb134",
+        "offset": 65536
+      }
+    },
+    {
       "id": "factory",
       "name": "FACTORY.BIN",
       "version": "2026-11-19",

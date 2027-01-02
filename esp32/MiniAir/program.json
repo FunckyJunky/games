@@ -1,0 +1,6 @@
+{
+  "id": "air",
+  "name": "AIR.EXE",
+  "versionDefine": "AIR_VERSION",
+  "about": "The board as an air mouse: point it at your screen like a TV remote and the pointer goes there. The BOOT button clicks, held it is the right click. The whole glass is the scroll wheel and a tap is a click, also with the screen off, which saves the battery. Over Bluetooth, no driver: pick ERROR AIR."
+}
