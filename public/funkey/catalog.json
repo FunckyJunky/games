@@ -2,6 +2,22 @@
   "device": "FunKey S",
   "programs": [
     {
+      "id": "allofus",
+      "name": "All of Us",
+      "version": "1.0",
+      "built": "2027-01-02",
+      "about": "You are not one bird. You are all of them: a flock that flies as one body. Every evening somebody counts, and every evening one is missing.",
+      "category": "game",
+      "desktop": "allofus.funkey-s.desktop",
+      "folder": "Applications",
+      "opk": "opk/allofus.opk",
+      "size": 1286144,
+      "sha256": "5ec28c32e1908a58f831355e80078671ea672763e72d1dda0ea226bea29026c1",
+      "icon": "icons/allofus.png",
+      "shot": "shots/allofus.png",
+      "notes": "New. Fly a whole flock through eleven evenings: be a small ball, be a wide sheet, and find out what a thousand birds can do together. With a trailer, voices, a guide on the screen, autosave, 30 small secrets, and more to play after the story."
+    },
+    {
       "id": "ralgrub",
       "name": "Ralgrub",
       "version": "1.0",
@@ -530,7 +546,7 @@
       "shot": "shots/reel.png"
     }
   ],
-  "updated": "2027-01-02T01:42Z",
+  "updated": "2027-01-02T03:26Z",
   "errorsync": {
     "version": "2.2.0",
     "url": "errorsync/errorsync-windows.zip",

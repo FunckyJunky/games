@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=All of Us
+Comment=You are a flock of a thousand birds, and one is missing
+Exec=allofus
+Icon=allofus
+Terminal=false
+Type=Application
+Categories=games;
+StartupNotify=true
+

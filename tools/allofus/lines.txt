@@ -1,0 +1,52 @@
+# ElevenLabs v4.  O the other flock (Mama Ifeanyi), C the one who counts (Robert), H the falcon (Zara), G Ona, the girl (Candy)
+# id | speaker | text
+t1|C|One bird is a dot.
+t2|C|A hundred birds are a cloud.
+t3|C|A thousand birds are an idea.
+t4|H|I only need one of you.
+t5|C|Every evening, I count us.
+t6|C|And every evening, somebody is missing.
+a1|C|I am the one who counts. Somebody has to.
+a2|C|Wake the others. We do not fly without them.
+a3|C|Six hundred. And one is missing.
+a4|C|I am never wrong about numbers. We will find her.
+b1|C|Fog. She must be on the other side.
+b2|C|Call, and listen. The fog will answer.
+b3|C|Seven hundred and fifty. One is still missing.
+c1|C|Do not look up. She is here.
+c2|H|So many of you. And so badly counted.
+c3|H|You are not birds. You are smoke. I give up.
+c4|H|I count you every evening, you know. You are all there.
+c5|C|Falcons lie. One is missing.
+k1|C|So many lights. Where are the stars?
+k2|C|Somebody has to turn this off. We have feet.
+k3|C|Look. The stars of the Great Bird. One is missing there, too.
+d1|C|There is a girl on that roof. She draws us.
+d2|C|Hold still, everybody. We are a fish.
+d3|C|She counted us too. One too many. Children!
+e1|C|Snow. Stay close. The ones on the outside are cold.
+e2|H|Tonight I am too cold to be dangerous.
+e3|C|We change places. Everybody is in the middle sometimes.
+n1|C|Other birds! They speak with the whole body. Answer them.
+n2|O|Good evening! We are five hundred. One is missing.
+n3|C|Strange. We are nine hundred. One is missing here, too.
+n4|O|Everybody I meet is missing one. What a year!
+f1|C|That is our girl! She went out to look for us.
+f2|C|She has no sail. Then we will be the sail.
+f3|G|You came! You all came!
+f4|C|One thousand. And one is missing.
+m1|G|My dad is still out there! Birds, ring the bell!
+m2|C|A bell is only a very heavy bird. Push!
+m3|G|Papa! The birds brought you home!
+m4|C|Seven boats went out. Seven came home. That is how it should be.
+g1|C|In the storm. That is where she must be.
+g2|C|Stay together! Stay with me!
+g3|C|Eight hundred. Three hundred. Sixty. Six.
+g4|C|One.
+h1|C|Hello? It is only me.
+h2|H|There you are. Number one thousand and one.
+h3|H|You count everybody. But who counts you?
+h4|C|Oh. It was me. I never counted myself.
+h5|C|Look. They kept a place for me.
+i1|G|Nine hundred ninety-nine. One thousand. One thousand and one!
+i2|C|One thousand and one. That is all of us.
